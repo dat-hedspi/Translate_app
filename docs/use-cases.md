@@ -1,7 +1,7 @@
 # Đặc tả use case: Ứng dụng dịch realtime cho cuộc họp
 
 > Nguồn: docs/srs.md v1.2 · Cập nhật: 2026-12-07
-> Tác nhân: **Người dùng** (nhân viên hoặc phiên dịch viên cài app, ROLE-01/02), **Dịch vụ bên thứ 3**: Azure AI Speech, Azure AI Translator (IF-SW-01, 02) và Claude Code chạy nền trên máy (IF-SW-03, kiểm tra bản dịch theo ngữ cảnh và tạo memo). Khách hàng chỉ là người nói, không thao tác trên app.
+> Tác nhân: **Người dùng** (nhân viên hoặc phiên dịch viên cài app, ROLE-01/02), **Dịch vụ bên thứ 3**: Soniox nhận dạng và dịch (IF-SW-01, 02) và Claude Code chạy nền trên máy (IF-SW-03, kiểm tra bản dịch theo ngữ cảnh và tạo memo). Khách hàng chỉ là người nói, không thao tác trên app.
 
 ## Sơ đồ use case
 
@@ -72,7 +72,7 @@ graph LR
 **Luồng chính**
 1. Người dùng mở Kiểm tra thiết bị và chọn nguồn âm, thiết bị micro.
 2. Hệ thống thu thử, hiển thị mức âm và lời nhận dạng thử.
-3. Hệ thống kiểm tra Internet, key Azure và trạng thái Claude Code (đã cài, đã đăng nhập), báo kết quả từng mục.
+3. Hệ thống kiểm tra Internet, key Soniox và trạng thái Claude Code (đã cài, đã đăng nhập), báo kết quả từng mục.
 
 **Luồng ngoại lệ**
 - 2a. Hệ điều hành chưa cấp quyền micro/thu âm hệ thống → hệ thống báo và hướng dẫn cấp quyền (FR-AUD-007).
@@ -330,8 +330,8 @@ graph LR
 ### UC-14: Cấu hình API key và Claude Code
 
 - **Tác nhân:** Người dùng, Dịch vụ bên thứ 3
-- **Mô tả:** Nhập key Azure của người dùng, hệ thống kiểm tra và lưu an toàn; kiểm tra Claude Code sẵn sàng.
-- **Tiền điều kiện:** Người dùng có tài khoản Azure (Speech, Translator) và đã cài Claude Code.
+- **Mô tả:** Nhập key Soniox của người dùng, hệ thống kiểm tra và lưu an toàn; kiểm tra Claude Code sẵn sàng.
+- **Tiền điều kiện:** Người dùng có tài khoản Soniox đã nạp tiền và đã cài Claude Code.
 - **Hậu điều kiện:** Key hợp lệ được lưu mã hóa, hiển thị che; biết trạng thái Claude Code.
 - **Truy vết:** FR-CFG-001..004, FR-CFG-007, NFR-SEC-002, NFR-SEC-004
 

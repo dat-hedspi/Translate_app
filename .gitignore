@@ -11,3 +11,4 @@ playwright-report/
 *.mp3
 *.m4a
 tests/fixtures/audio/
+tests/fixtures/stt/

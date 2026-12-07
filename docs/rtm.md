@@ -1,6 +1,6 @@
 # Ma trận truy vết yêu cầu (RTM)
 
-> Nguồn: docs/srs.md v1.2, docs/use-cases.md, docs/architecture.md, docs/implementation-plan.md · Cập nhật: 2026-12-07
+> Nguồn: docs/srs.md v1.3, docs/use-cases.md, docs/architecture.md, docs/implementation-plan.md · Cập nhật: 2026-12-07
 > **Design ref**: ADR và module trong architecture.md. **Plan ref**: chunk trong implementation-plan.md. **Test ref**: `AT-Cxx` = kiểm thử nghiệm thu của chunk, `NT-xx` = kiểm thử phi chức năng (implementation-plan.md §5). Ghi kết quả test thật thì ghi thêm vào cột Test ref, không ghi đè.
 > Nguồn yêu cầu: `B<n>` = brief gốc; `USER-P<phase>-<n>` = quyết định của người dùng (SRS §1.2, §3.1, §3.3); `CON-xx` = ràng buộc SRS §2.5.
 
@@ -118,11 +118,11 @@
 | FR-EXP-005 | Nếu người dùng chọn xuất memo cho cuộc họp chưa có memo → báo và cho người dùng tạo memo trước | Must | Active | USER-P2-18 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
 | FR-EXP-006 | Nếu không lưu được file (không có quyền ghi, ổ đĩa đầy) → báo lỗi và cho chọn nơi lưu khác | Must | Active | USER-P2-18 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
 | FR-EXP-007 | Trong khi cuộc họp ở trạng thái Đang họp, Tạm dừng hoặc Gián đoạn → không cho xuất cuộc họp đó | Must | Active | USER-P2-18 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
-| FR-CFG-001 | Khi người dùng nhập API key và vùng (region) của dịch vụ Azure (nhận dạng giọng nói, dịch) trong Cài… | Must | Active | B8, USER-P2-16, USER-P4-4 | UC-14 | ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
+| FR-CFG-001 | Khi người dùng nhập API key của dịch vụ nhận dạng giọng nói và dịch (Soniox) trong Cài đặt và bấm Lư… | Must | Active | B8, USER-P2-16, USER-P4-4, USER-P4-7 | UC-14 | ADR-003, ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
 | FR-CFG-002 | Nếu key không hợp lệ → không lưu key và báo lý do dịch vụ trả về | Must | Active | USER-P2-16 | UC-14 | ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
 | FR-CFG-003 | Khi hiển thị key đã lưu → che key, chỉ hiện 4 ký tự cuối | Must | Active | USER-P2-18 | UC-14 | ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
 | FR-CFG-004 | Khi người dùng thay hoặc xóa key → áp dụng cho cuộc họp tiếp theo | Must | Active | USER-P2-16 | UC-14 | ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
-| FR-CFG-005 | Trong khi chưa có key Azure hợp lệ cho nhận dạng giọng nói và dịch → không cho bắt đầu cuộc họp và h… | Must | Active | USER-P2-16, USER-P4-1 | UC-01, UC-02 | ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
+| FR-CFG-005 | Trong khi chưa có key hợp lệ cho dịch vụ nhận dạng giọng nói và dịch → không cho bắt đầu cuộc họp và… | Must | Active | USER-P2-16, USER-P4-1 | UC-01, UC-02 | ADR-003, ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
 | FR-CFG-006 | Nếu dịch vụ từ chối key (hết hạn, bị thu hồi) hoặc báo hết hạn mức trong lúc họp → báo rõ dịch vụ nà… | Must | Active | USER-P2-18, USER-P4-1 | UC-06 | ADR-005, ADR-007; M-SETTINGS | C09 | AT-C09 |
 | FR-CFG-007 | Khi người dùng mở Cài đặt hoặc Kiểm tra thiết bị → kiểm tra Claude Code đã được cài và đăng nhập trê… | Must | Active | USER-P4-5, USER-P4-6 | UC-01, UC-14 | ADR-004; M-CCRUNNER, M-SETTINGS | C05, C19 | AT-C05, AT-C19 |
 | FR-SYS-001 | có bộ cài đặt cho Windows, macOS và Linux | Must | Active | B4, CON-01 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
@@ -150,7 +150,7 @@
 | NFR-SEC-001 | Lịch sử cuộc họp, ghi chú, memo, từ điển lưu trên máy ở dạng mã hóa, gắn với tài khoản đăng nhập hệ … | Must | Active | USER-P3-5 | — | ADR-005 | C04 | NT-07 |
 | NFR-SEC-002 | API key được lưu mã hóa theo cùng cơ chế NFR-SEC-001, không ghi ra log hay file xuất | Must | Active | USER-P2-16, USER-P2-18 | UC-14 | ADR-005 | C05 | NT-07 |
 | NFR-SEC-003 | Mọi dữ liệu gửi tới dịch vụ bên thứ 3 và nơi phát hành cập nhật được mã hóa đường truyền. Chuẩn cụ t… | Must | Active | USER-P1-6 | — | ADR-007 | C16 | NT-07 |
-| NFR-SEC-004 | Dịch vụ Azure dùng cho cuộc họp có điều khoản không dùng nội dung để huấn luyện (xác minh ở C02). Vớ… | Must | Active | CON-03, USER-P1-6, USER-P4-4; TBD-12 | UC-14 | ADR-003, ADR-004 | C02, C03, C05, C19 | NT-10 |
+| NFR-SEC-004 | Dịch vụ nhận dạng và dịch dùng cho cuộc họp có điều khoản không dùng nội dung để huấn luyện. Đã xác … | Must | Active | CON-03, USER-P1-6, USER-P4-4; TBD-12 | UC-14 | ADR-003, ADR-004 | C02, C03, C05, C19 | NT-10 |
 | NFR-SEC-005 | Âm thanh giữ tạm (FR-TRN-014) được xóa khỏi máy ngay sau khi dịch bù xong hoặc khi cuộc họp bị xóa | Must | Active | USER-P2-1, USER-P2-19 | UC-06, UC-12 | ADR-005; M-BUFFER | C09 | NT-07 |
 | NFR-COMP-001 | Chạy được trên Windows 10, Windows 11, macOS 13 trở lên, Ubuntu 22.04 trở lên. Bản Linux khác không … | Must | Active | B4, USER-P3-6 | — | ADR-001, ADR-002 | C01, C16, C17 | NT-08 |
 | NFR-COMP-002 | Thu được âm thanh của Zoom, Microsoft Teams, Google Meet (bản desktop và bản chạy trên trình duyệt) … | Must | Active | USER-P1-2 | — | ADR-001, ADR-002 | C01, C17 | NT-08 |

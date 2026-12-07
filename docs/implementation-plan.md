@@ -1,6 +1,6 @@
 # Kế hoạch triển khai theo chunk (cho AI vibe code)
 
-> Phiên bản: 1.1 · Ngày: 2026-12-07 · Đầu vào: [srs.md](srs.md) v1.2, [architecture.md](architecture.md), [use-cases.md](use-cases.md)
+> Phiên bản: 1.2 · Ngày: 2026-12-07 · Đầu vào: [srs.md](srs.md) v1.3, [architecture.md](architecture.md), [use-cases.md](use-cases.md)
 > Người làm: một người + AI (Claude Code). Mục tiêu: có bản dùng được trong họp thật sớm nhất, rồi mới đủ tính năng.
 > Mỗi chunk là một lần giao việc cho AI. Kết thúc chunk phải có test xanh và một commit. Mã `AT-Cxx` là bộ kiểm thử nghiệm thu của chunk; `NT-xx` là kiểm thử phi chức năng (mục 5). RTM cột Plan ref / Test ref trỏ tới các mã này.
 
@@ -24,7 +24,7 @@ gantt
     C00 Khởi tạo           :c00, 0, 1
     C01 Thu âm 3 OS        :c01, after c00, 3
     C02 PoC STT            :c02, after c01, 2
-    C03 Dịch Claude        :c03, after c02, 2
+    C03 Dịch realtime      :c03, after c02, 2
     section M1 Dùng được
     C04 Lưu trữ            :c04, after c03, 1
     C05 Cài đặt/key        :c05, after c04, 1
@@ -66,7 +66,7 @@ Có thể dùng pipeline `myself-dev-all` (phân tích → thiết kế → code
 - Code bằng Claude Code với gói Claude của bạn (đăng nhập hoặc `claude setup-token`).
 - App không dùng Claude API. Kiểm tra theo ngữ cảnh và memo gọi Claude Code đã đăng nhập trên máy, tính vào hạn mức gói.
 - Mọi test dùng `FakeSttProvider` / `FakeTranslator` / `FakeClaudeCodeRunner`, không gọi dịch vụ thật.
-- Azure Speech + Translator dùng gói miễn phí (5 giờ âm thanh, 2 triệu ký tự mỗi tháng). Chỉ C02, C03, C17, C18 và lúc dùng thật mới tiêu hạn mức.
+- Soniox nhận dạng + dịch trả theo mức dùng (~$0,12–0,18/giờ âm thanh, xem architecture §5). Chỉ C02, C03, C17, C18 và lúc dùng thật mới tốn tiền.
 
 ## 3. Danh sách chunk
 
@@ -104,35 +104,33 @@ Có thể dùng pipeline `myself-dev-all` (phân tích → thiết kế → code
 ### C02: PoC nhận dạng giọng nói + bộ đo
 - **Mục tiêu:** chọn nhà cung cấp STT bằng số liệu.
 - **Yêu cầu:** FR-TRN-001..004, FR-SPK-001, 005, FR-TRN-013 (độ tin cậy), FR-TRN-009 (nhận diện ngôn ngữ); NFR-ACC-003, NFR-ACC-004, NFR-PERF-001, NFR-SEC-004.
-- **Việc cần làm:**
+- **Việc cần làm** (sửa v1.2: tra cứu cho thấy Azure F0 không đáp ứng, người dùng chọn Soniox, USER-P4-7):
   - Interface `SttProvider` (ADR-003); `FakeSttProvider` đọc kịch bản JSON.
-  - `AzureSttProvider` (ConversationTranscriber, nhận diện ngôn ngữ liên tục giữa nguồn/đích, phrase list).
-  - Thêm 1 ứng viên (Soniox hoặc Deepgram) nếu Azure không đạt.
-  - `scripts/eval-stt.ts`: chạy file WAV mẫu + transcript chuẩn → CER/WER, độ chính xác người nói, thời gian chữ tạm đầu tiên.
-  - Chuẩn bị bộ mẫu theo TBD-02 đề xuất. Âm thanh mẫu không commit lên git.
+  - `SonioxSttProvider` (WebSocket, `stt-rt-v6`, nhận diện ngôn ngữ, phân biệt người nói, `context.terms`, dịch bật/tắt được) + `SonioxSegmenter` ghép token thành câu.
+  - `scripts/eval-stt.ts`: chạy file WAV mẫu + transcript chuẩn → CER/WER, độ chính xác người nói, nhận diện ngôn ngữ, độ trễ chữ đầu tiên; `--probe` thử key và 2 phiên đồng thời. `scripts/make-stt-sample.ts` ghép đoạn ghi âm ngắn thành hội thoại mẫu có thời gian chuẩn.
+  - Chuẩn bị bộ mẫu theo TBD-02 đề xuất. Âm thanh mẫu không commit lên git (`tests/fixtures/stt/` đã gitignore).
   - Đọc điều khoản dữ liệu của nhà cung cấp, ghi kết luận vào ADR-003 (CON-03).
-  - Xác minh hạn mức miễn phí hiện hành của Azure Speech và Azure Translator, ghi vào architecture §5.
+  - Ghi chi phí vào architecture §5.
 - **AT-C02:**
-  - Unit: FakeStt phát đúng chuỗi partial → final.
+  - Unit: FakeStt phát đúng chuỗi partial → final; SonioxSegmenter, SonioxSttProvider (socket giả), bộ đo CER/WER / người nói.
   - Báo cáo `docs/poc-stt.md` có bảng số liệu và kết luận chọn nhà cung cấp.
 - **NT-02:** đạt ngưỡng TBD-04 đề xuất; nếu không đạt thì ghi số đo được và quyết định.
 - **Ước tính:** 2 ngày.
 
-### C03: Dịch realtime bằng Azure Translator + bộ đo
-- **Mục tiêu:** mỗi câu có bản dịch máy trong ≤ 3 giây, áp đúng từ điển.
+### C03: Ghép bản dịch Soniox theo câu + bộ đo dịch
+- **Mục tiêu:** mỗi câu chốt có bản dịch trong ≤ 3 giây, áp đúng từ điển.
 - **Yêu cầu:** FR-TRN-005, 006, 008, 009; NFR-PERF-002, NFR-SEC-004.
-- **Việc cần làm:**
-  - Interface `Translator`; `FakeTranslator`; `AzureTranslator` theo ADR-004.
-  - Áp từ điển bằng dynamic dictionary của Azure Translator.
-  - Dịch câu tạm có giới hạn tần suất (≥ 1,5 giây, câu dài thêm ≥ 30%).
-  - Đếm số ký tự đã gửi trong tháng, lưu vào settings (để C05 hiển thị).
-  - `scripts/eval-mt.ts`: dịch bộ câu mẫu, xuất CSV chấm điểm (nguồn, bản dịch, cột "đúng ý / sai nhẹ / sai ý") để người chấm điền. Đây là tỷ lệ **bản dịch máy**, chỉ báo cáo.
-  - `scripts/eval-latency.ts`: phát lại âm thanh mẫu qua STT + dịch, đo từ lúc dứt câu tới lúc có bản dịch.
+- **Việc cần làm** (sửa v1.2):
+  - Đọc kết quả chạy thật của C02 với `--translate` (`tests/fixtures/stt/out/*.result.json`) để biết thứ tự token dịch so với lời gốc; chọn quy tắc ghép bản dịch vào từng câu, ghi vào ADR-004.
+  - Module M-MT: nhận `SttEvent` (câu + bản dịch), phát `{segmentId, translation, final}`; câu khác cặp ngôn ngữ thì "Không dịch (khác ngôn ngữ nguồn)" (FR-TRN-009).
+  - Từ điển qua `context.translation_terms` (FR-TRN-008).
+  - Interface `Translator` + `FakeTranslator` (cho test và cho phương án dự phòng Azure Translator; chưa viết bản Azure trừ khi cần).
+  - `scripts/eval-mt.ts`: xuất CSV chấm điểm (nguồn, bản dịch, cột "đúng ý / sai nhẹ / sai ý") để người chấm điền. Đây là tỷ lệ **bản dịch máy**, chỉ báo cáo.
+  - Đo từ lúc dứt câu tới lúc có bản dịch (mở rộng `eval-stt`).
 - **AT-C03:**
-  - Unit: câu khác ngôn ngữ nguồn không gọi dịch (FR-TRN-009).
-  - Thuật ngữ trong từ điển được đánh dấu đúng trong request gửi Azure.
-  - Bộ đếm ký tự tăng đúng.
-- **NT-03:** ≥ 90% câu ≤ 3 giây. Ghi `docs/poc-mt.md` kèm tỷ lệ đúng ý của bản dịch máy và số ký tự/giờ thực đo.
+  - Unit: ghép bản dịch đúng câu theo các kịch bản token ghi từ dữ liệu thật; câu khác cặp ngôn ngữ không có bản dịch (FR-TRN-009).
+  - Thuật ngữ trong từ điển nằm đúng trong `translation_terms` của cấu hình gửi Soniox.
+- **NT-03:** ≥ 90% câu ≤ 3 giây. Ghi `docs/poc-mt.md` kèm tỷ lệ đúng ý của bản dịch máy và chi phí/giờ thực đo.
 - **Ước tính:** 1,5 ngày.
 
 ### C04: Lưu trữ mã hóa
@@ -148,17 +146,17 @@ Có thể dùng pipeline `myself-dev-all` (phân tích → thiết kế → code
   - Kill tiến trình giữa lúc ghi → mở lại, mất ≤ 1 câu.
 - **Ước tính:** 1 ngày.
 
-### C05: Cài đặt, key Azure, trạng thái Claude Code
-- **Mục tiêu:** nhập và kiểm tra key Azure; biết Claude Code có sẵn sàng không.
+### C05: Cài đặt, key Soniox, trạng thái Claude Code
+- **Mục tiêu:** nhập và kiểm tra key Soniox; biết Claude Code có sẵn sàng không.
 - **Yêu cầu:** FR-CFG-001..005, FR-CFG-007; NFR-SEC-002, NFR-SEC-004.
 - **Việc cần làm:**
-  - Màn Cài đặt: key + region Azure (Speech, Translator), kiểm tra bằng lời gọi nhỏ, hiển thị che 4 ký tự cuối.
+  - Màn Cài đặt: key Soniox, kiểm tra bằng một phiên ngắn, hiển thị che 4 ký tự cuối.
   - Mục "Claude Code": trạng thái đã cài / đã đăng nhập (dùng bộ kiểm tra của M-CCRUNNER; nếu C19 chưa làm thì tạm kiểm tra bằng lệnh xem phiên bản); nhắc tắt cài đặt dùng dữ liệu để cải thiện mô hình.
-  - Hiển thị số giờ âm thanh / số ký tự đã dùng trong tháng so với hạn mức miễn phí (đề xuất, chưa có trong SRS; bỏ được nếu muốn nhanh).
-  - Chặn bắt đầu họp khi thiếu key Azure; thiếu Claude Code thì chỉ cảnh báo.
+  - Hiển thị số giờ âm thanh đã dùng trong tháng và chi phí ước tính (đề xuất, chưa có trong SRS; bỏ được nếu muốn nhanh).
+  - Chặn bắt đầu họp khi thiếu key Soniox; thiếu Claude Code thì chỉ cảnh báo.
 - **AT-C05:**
   - Unit: key không hợp lệ không được lưu; key lưu đã mã hóa; không xuất hiện trong log.
-  - E2E: chưa có key Azure → nút Bắt đầu bị chặn kèm hướng dẫn; không có Claude Code → vẫn bắt đầu được, có cảnh báo.
+  - E2E: chưa có key Soniox → nút Bắt đầu bị chặn kèm hướng dẫn; không có Claude Code → vẫn bắt đầu được, có cảnh báo.
 - **Ước tính:** 1 ngày.
 
 ### C06: Màn hình tạo cuộc họp
@@ -347,8 +345,8 @@ Có thể dùng pipeline `myself-dev-all` (phân tích → thiết kế → code
 | ID | Rủi ro | Khả năng / ảnh hưởng | Phương án |
 |---|---|---|---|
 | R-01 | Không thu được âm thanh hệ thống trên macOS/Linux | Trung bình / Cao | Helper Swift ScreenCaptureKit; Linux dùng `parec`. Cùng lắm: macOS bản đầu chỉ hỗ trợ micro (cần bạn đồng ý đổi phạm vi) |
-| R-02 | STT tiếng Việt / phân biệt người nói chưa đủ tốt | Trung bình / Cao | So 2–3 nhà cung cấp ở C02; dùng phrase list từ từ điển; khuyến nghị micro tốt |
-| R-03 | Bản dịch máy Azure sai nhiều (kính ngữ Nhật, đại từ), người dùng đọc nhầm trước khi Claude sửa | Trung bình / Trung bình | Nhãn "chưa kiểm tra" rõ ràng; kiểm tra theo lô nhỏ; câu bị sửa được làm nổi bật |
+| R-02 | STT tiếng Việt / phân biệt người nói chưa đủ tốt | Trung bình / Cao | Đo Soniox bằng `eval-stt` ở C02; thử tắt endpoint detection (`--no-endpoint`) nếu người nói kém; `context.terms` từ từ điển; khuyến nghị micro tốt; adapter cho phép đổi nhà cung cấp |
+| R-03 | Bản dịch máy (Soniox) sai nhiều (kính ngữ Nhật, đại từ), người dùng đọc nhầm trước khi Claude sửa | Trung bình / Trung bình | Nhãn "chưa kiểm tra" rõ ràng; kiểm tra theo lô nhỏ; câu bị sửa được làm nổi bật |
 | R-04 | Hết hạn mức gói Claude giữa cuộc họp dài | Trung bình / Trung bình | Giữ bản dịch máy, kiểm tra bù sau họp (FR-TRN-021, 022); đo mức tiêu hao ở C17; tăng kích thước lô nếu cần |
 | R-05 | CON-03 "không lưu" không đạt với tài khoản cá nhân | Cao / Trung bình | TBD-12: nới CON-03 hoặc tránh dùng với cuộc họp mật |
 | R-06 | Không có máy Windows/macOS để test âm thanh | Trung bình / Cao | Mượn máy thật cho C01, C11, C16, C17; CI chỉ build và test unit |
@@ -356,7 +354,8 @@ Có thể dùng pipeline `myself-dev-all` (phân tích → thiết kế → code
 | R-08 | Code AI viết thiếu kiểm soát, lỗi tích tụ | Trung bình / Trung bình | Test bắt buộc mỗi chunk, Fake provider, CI, review cuối mỗi mốc |
 | R-09 | Pháp lý khi ghi họp với khách (TBD-06) | Trung bình / Cao | Luôn thông báo; hỏi trước với khách có NDA; không dùng nếu khách từ chối |
 | R-10 | Không ký số → cảnh báo bảo mật, auto-update macOS không chạy | Cao / Thấp | Chấp nhận cho dùng cá nhân; mua chứng chỉ khi cần |
-| R-11 | Vượt hạn mức miễn phí Azure (5 giờ âm thanh là nút thắt) | Cao nếu họp nhiều / Thấp (chi phí) | Hiển thị mức đã dùng (C05); tắt chế độ "cả hai" khi không cần; chấp nhận trả theo mức dùng |
+| R-11 | Chi phí Soniox cao hơn ước tính (giá dịch chưa rõ, chế độ "cả hai" gấp đôi) | Trung bình / Thấp (~$0,18/giờ/nguồn) | Hiển thị giờ đã dùng (C05); tắt chế độ "cả hai" khi không cần; đối chiếu hóa đơn tháng đầu; dự phòng Azure Translator cho phần dịch |
+| R-14 | Soniox đổi giao thức / model (vd `stt-rt-v5` tự chuyển sang v6 từ 2026-12-15; trường `api_key` bị từ chối từ 2027-01-15) | Trung bình / Trung bình | Bọc trong `SonioxSttProvider`; ghi phiên bản đã kiểm chứng; test socket giả bám tài liệu |
 | R-12 | Claude Code đổi cờ dòng lệnh hoặc hành vi sau khi cập nhật | Trung bình / Trung bình | Bọc trong `ClaudeCodeRunner`; test kiểm tra trên phiên bản đang cài; ghi phiên bản đã kiểm chứng |
 | R-13 | Dùng gói Claude cho việc gọi tự động bị giới hạn chặt hơn hoặc điều khoản thay đổi | Thấp–Trung bình / Trung bình | Chỉ dùng cá nhân; interface `Translator` / `MemoGenerator` cho phép chuyển sang Claude API khi cần |
 

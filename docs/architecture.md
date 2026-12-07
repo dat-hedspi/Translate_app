@@ -1,10 +1,11 @@
 # Kiến trúc đề xuất: Ứng dụng dịch realtime cho cuộc họp
 
-> Phiên bản: 1.2 · Ngày: 2026-12-07 · Đầu vào: [srs.md](srs.md) v1.2
+> Phiên bản: 1.3 · Ngày: 2026-12-07 · Đầu vào: [srs.md](srs.md) v1.3
 > v1.1: dịch realtime bằng Azure Translator; kiểm tra theo ngữ cảnh và memo bằng Claude Code chạy nền (gói Claude của người dùng); bỏ Claude API.
 > v1.2: cập nhật ADR-002 theo kết quả spike C01 (Linux dùng `parec`; Windows/macOS dùng loopback của Electron; khung gửi qua `ipcRenderer.send`).
+> v1.3: C02 đổi nhà cung cấp sang **Soniox** cho nhận dạng và dịch trong cùng một luồng (ADR-003, ADR-004, §5); người dùng chốt (USER-P4-7).
 > Bối cảnh: dự án cá nhân, toàn bộ code do AI viết (vibe code), ưu tiên ra bản dùng được nhanh nhất.
-> Các ADR ở trạng thái **Đề xuất**. ADR-002 đã cập nhật sau spike C01 (chốt từng OS khi có kết quả test tay, xem [test-log.md](test-log.md)); ADR-003 chốt sau C02 (xem [implementation-plan.md](implementation-plan.md)).
+> Các ADR ở trạng thái **Đề xuất**. ADR-002 đã cập nhật sau spike C01 (chốt từng OS khi có kết quả test tay, xem [test-log.md](test-log.md)); ADR-003 đã chọn Soniox ở C02, chờ số đo NT-02 (xem [implementation-plan.md](implementation-plan.md)).
 
 ## 1. Tổng quan
 
@@ -21,7 +22,7 @@ graph LR
         SES["M-SESSION: máy trạng thái cuộc họp, điều phối pipeline"]
         AUD["M-AUDIO: thu micro / âm thanh hệ thống → PCM 16 kHz mono"]
         STT["M-STT: adapter nhận dạng giọng nói"]
-        MT["M-MT: dịch realtime (Azure Translator + từ điển)"]
+        MT["M-MT: ghép bản dịch Soniox theo câu + từ điển"]
         VER["M-VERIFY: kiểm tra bản dịch theo ngữ cảnh, theo lô"]
         MEMO["M-MEMO: tạo memo"]
         CCR["M-CCRUNNER: chạy Claude Code nền"]
@@ -33,16 +34,15 @@ graph LR
         UPD["M-UPDATE: electron-updater"]
     end
     HELPER["Native helper macOS (Swift, ScreenCaptureKit) — chỉ khi cần"]
-    AZ["Azure AI Speech (STT)"]
-    AZT["Azure AI Translator"]
+    SX["Soniox realtime (nhận dạng + dịch, WebSocket)"]
     CC["Claude Code CLI trên máy (gói Claude của người dùng)"]
     GH["GitHub Releases"]
 
     Renderer <-- "IPC có kiểu (contextBridge)" --> Main
     AUD --> SES
     HELPER -. "PCM qua stdout" .-> AUD
-    SES --> STT --> AZ
-    SES --> MT --> AZT
+    SES --> STT --> SX
+    STT --> MT --> SES
     SES --> VER --> CCR
     SES --> MEMO --> CCR
     CCR --> CC
@@ -52,7 +52,7 @@ graph LR
     UPD --> GH
 ```
 
-**Luồng realtime một câu:** micro / âm thanh hệ thống → M-AUDIO (PCM 16 kHz) → M-STT (stream; nhận về câu tạm, câu chốt, ngôn ngữ, người nói, độ tin cậy) → M-SESSION (ghi segment vào M-STORE) → M-MT (Azure Translator, áp từ điển) → M-STORE → đẩy sự kiện qua IPC → renderer vẽ hai khung. Song song, M-VERIFY gom câu chưa kiểm tra mỗi 20 giây / 8 câu, gửi kèm ngữ cảnh cho Claude Code chạy nền; bản dịch được sửa thì cập nhật DB và UI (FR-TRN-007, 018..022).
+**Luồng realtime một câu:** micro / âm thanh hệ thống → M-AUDIO (PCM 16 kHz) → M-STT (Soniox, một luồng; nhận về câu tạm, câu chốt, ngôn ngữ, người nói, độ tin cậy và token bản dịch) → M-MT (ghép bản dịch vào câu) → M-SESSION (ghi segment và bản dịch vào M-STORE) → đẩy sự kiện qua IPC → renderer vẽ hai khung. Song song, M-VERIFY gom câu chưa kiểm tra mỗi 20 giây / 8 câu, gửi kèm ngữ cảnh cho Claude Code chạy nền; bản dịch được sửa thì cập nhật DB và UI (FR-TRN-007, 018..022).
 
 ## 2. Quyết định kiến trúc (ADR)
 
@@ -83,25 +83,40 @@ graph LR
 - **Module:** `src/main/audio/` (`AudioSource`, `AudioCaptureService`, `LinuxSystemSource`, `permissions`), `src/renderer/audio/` (worklet, `capture.ts`), `src/shared/audio/` (resample, PCM, WAV).
 - **Trạng thái:** Linux **chốt**. Windows, macOS **chờ test tay** theo [test-log.md](test-log.md).
 
-### ADR-003: Nhận dạng giọng nói (STT) qua adapter
-- **Interface `SttProvider`:** `start(lang, candidates, phraseList) → stream` các sự kiện `{partial | final, text, lang, speaker, confidence, tStart, tEnd}`.
-- **Tiêu chí chọn**, đo bằng script ở C02:
+### ADR-003: Nhận dạng giọng nói (STT) qua adapter: chọn Soniox
+- **Interface `SttProvider`** (`src/main/providers/stt/types.ts`): `start({languages, phraseList, translation?}) → SttSession` với `write(pcm)`, `stop()`, `onEvent`, `onError`. Sự kiện: câu `partial | final` `{segmentId, text, lang, speaker, confidence, tStart, tEnd}` và `translation {finalText, pendingText, lang}`. Bản giả: `FakeSttProvider` đọc kịch bản JSON.
+- **Tiêu chí chọn:**
   1. Có tiếng Việt, Nhật, Anh, streaming, ra câu tạm.
-  2. Nhận diện ngôn ngữ liên tục giữa 2 ứng viên (cần cho FR-TRN-009).
+  2. Nhận diện ngôn ngữ liên tục (FR-TRN-009).
   3. Phân biệt người nói realtime.
-  4. Có phrase list / custom vocabulary để tăng độ chính xác bằng từ điển (FR-TRN-008).
+  4. Có custom vocabulary (FR-TRN-008).
   5. Điều khoản: không lưu, không dùng để huấn luyện (CON-03).
-  6. Độ chính xác (NFR-ACC-004), độ trễ, chi phí theo giờ.
-- **Đề xuất mặc định:** **Azure AI Speech** (ConversationTranscriber, có phân biệt người nói realtime, nhận diện ngôn ngữ liên tục, phrase list, có SDK JavaScript). Có gói miễn phí giới hạn số giờ mỗi tháng, đủ cho PoC (xác minh hạn mức ở C02).
-- **Ứng viên so sánh:** Soniox, Deepgram. Mọi thông tin về hỗ trợ tiếng Việt, điều khoản và giá **phải xác minh lại ở C02**; tài liệu này không khẳng định.
-- **Trạng thái:** chốt sau C02. Adapter giúp đổi nhà cung cấp mà không sửa phần còn lại.
+  6. Độ chính xác (NFR-ACC-004), độ trễ, chi phí.
+- **Kết quả tra cứu ở C02** (tài liệu chính thức, đọc ngày 2026-12-07; chi tiết và nguồn ở [poc-stt.md](poc-stt.md)):
 
-### ADR-004: Dịch realtime bằng Azure Translator, kiểm tra theo ngữ cảnh và memo bằng Claude Code chạy nền
+| Tiêu chí | Azure AI Speech, gói F0 | Soniox `stt-rt-v6` |
+|---|---|---|
+| 3 ngôn ngữ, streaming, câu tạm | Có | Có |
+| Nhận diện ngôn ngữ liên tục | Có (tối đa 10 ngôn ngữ) | Có, theo từng token |
+| Phân biệt người nói realtime | Bảng giới hạn ghi F0 "Not applicable"; S0 tính phí riêng theo giờ | Có, tối đa 15 người, đã gồm trong giá |
+| Số phiên đồng thời | **1, không nâng được** (chế độ "Cả hai" cần 2) | 10 |
+| Custom vocabulary | Phrase list | `context.terms`, `translation_terms` |
+| Dịch trong cùng luồng | Không có kèm phân biệt người nói | Có (`one_way` / `two_way`) |
+| Không huấn luyện, không lưu | Có ("does not use customer data to improve its Speech models"; logging tắt sẵn) | Có ("never used to improve Soniox models"; realtime không lưu) |
+| Giá | F0: 5 giờ âm thanh/tháng miễn phí; giá S0 chưa lấy được số | $0,12/giờ (gồm người nói, ngôn ngữ); dịch tính theo token |
+
+- **Quyết định (người dùng chốt 2026-12-07, USER-P4-7):** **Soniox** qua WebSocket `wss://stt-rt.soniox.com/transcribe-websocket`, model `stt-rt-v6`, gói `ws` trong main process, xác thực bằng header `Authorization: Bearer`. Adapter: `SonioxSttProvider` + `SonioxSegmenter` (ghép token thành câu theo `<end>` / `<fin>` / đổi người nói).
+- **Đã loại:** Azure AI Speech. Gói F0 không chạy được chế độ "Cả hai" và không có phân biệt người nói realtime; S0 tính thêm phí phân biệt người nói và vẫn cần dịch vụ dịch riêng. Adapter Azure viết thử ở C02 đã bỏ (chưa từng chạy với key thật).
+- **Trạng thái:** đã chọn, **chờ số đo NT-02** trên bộ mẫu thật (`npm run eval:stt`). Nếu không đạt ngưỡng thì ghi số đo vào poc-stt.md và quyết định lại; adapter giúp đổi nhà cung cấp mà không sửa phần còn lại.
+
+### ADR-004: Dịch realtime bằng Soniox, kiểm tra theo ngữ cảnh và memo bằng Claude Code chạy nền
 - **Bối cảnh:** dự án cá nhân, muốn không phát sinh chi phí API (USER-P4-5, USER-P4-6). Người dùng đã có gói Claude.
-- **Dịch realtime (FR-TRN-005, 006, 008, 009) — interface `Translator`, bản thật `AzureTranslator`:**
-  - Azure AI Translator, gói F0 miễn phí 2 triệu ký tự/tháng (tra ngày 2026-12-07; xác minh lại ở C02).
-  - Áp từ điển bằng cơ chế dynamic dictionary của Azure Translator (đánh dấu thuật ngữ kèm cách dịch cố định trong câu gửi đi).
-  - Bản dịch tạm: chỉ dịch lại khi câu dài thêm ≥ 30% và cách lần trước ≥ 1,5 giây, để tiết kiệm ký tự.
+- **Dịch realtime (FR-TRN-005, 006, 008, 009), sửa v1.3:**
+  - Soniox dịch ngay trong luồng nhận dạng: `translation: {type: "two_way", language_a, language_b}` theo cặp ngôn ngữ nguồn – đích của cuộc họp. Ngôn ngữ thứ ba chỉ được ghi lời gốc, không dịch, khớp FR-TRN-009.
+  - Từ điển: `context.translation_terms` (`{source, target}`) và `context.terms`, gửi một lần khi bắt đầu phiên.
+  - Ghép bản dịch vào từng câu: tài liệu Soniox chỉ nói token dịch đến sau lời gốc "chunk by chunk", không gióng 1-1, không có dấu hiệu hết câu. Cách ghép làm ở **C03** dựa trên dữ liệu chạy thật ghi ở C02.
+  - Interface `Translator` vẫn giữ cho phương án dự phòng **Azure AI Translator** (gói F0 2 triệu ký tự/tháng, dynamic dictionary) nếu tắt phần dịch của Soniox. Chỉ viết khi cần.
+  - Chi phí: ~$0,06/giờ cho phần dịch (BA ước tính từ giá token; trang giá Soniox tự mâu thuẫn, xác nhận bằng hóa đơn thật).
 - **Kiểm tra theo ngữ cảnh (FR-TRN-007, 018..022) — module M-VERIFY:**
   - Gom câu chốt chưa kiểm tra, mỗi 20 giây hoặc 8 câu.
   - Gửi kèm: chủ đề, từ điển, 10–20 câu trước (lời gốc + bản dịch đã chốt).
@@ -124,7 +139,7 @@ graph LR
   - Mỗi lô kiểm tra và memo tính vào hạn mức gói Claude của bạn; hết hạn mức thì app chạy theo FR-TRN-021.
 - **Dữ liệu:**
   - Nội dung gửi qua Claude Code dùng gói cá nhân chịu điều khoản người dùng cá nhân của Anthropic; phải tắt cài đặt cho phép dùng dữ liệu để cải thiện mô hình (NFR-SEC-004, TBD-12).
-  - Azure: xác minh điều khoản dữ liệu ở C02.
+  - Soniox: đã xác minh ở C02, không dùng dữ liệu để huấn luyện, chế độ realtime không lưu (NFR-SEC-004).
 - **Phương án đã loại:**
   - Claude API: chất lượng và tốc độ tốt nhất, nhưng phát sinh chi phí; giữ lại làm phương án nâng cấp vì cùng interface `Translator` / `MemoGenerator`.
   - Gọi Claude Code từng câu: chậm và tốn hạn mức.
@@ -189,7 +204,7 @@ graph LR
 |---|---|---|
 | M-AUDIO | AUD | ADR-002 |
 | M-STT | TRN-001..004, 013, SPK-001, 004, 005 | ADR-003 |
-| M-MT | TRN-005, 006, 008, 009 | ADR-004 |
+| M-MT | TRN-005, 006, 008, 009 (Soniox trong luồng STT; ghép bản dịch theo câu) | ADR-004 |
 | M-VERIFY | TRN-007, 018..022 | ADR-004 |
 | M-CCRUNNER | dùng chung cho M-VERIFY, M-MEMO; CFG-007 | ADR-004 |
 | M-SESSION | MEET, TRN-010..012, 014..017 | ADR-007 |
@@ -204,12 +219,12 @@ graph LR
 
 ## 5. Chi phí vận hành ước tính (TBD-05)
 
-Hạn mức miễn phí tra ngày 2026-12-07 trên trang giá của Azure; phải xác minh lại ở C02 vì có thể thay đổi.
+Sửa v1.3. Giá tra trên soniox.com/pricing ngày 2026-12-07; xác nhận lại bằng hóa đơn sau tháng dùng đầu tiên.
 
-| Hạng mục | Miễn phí mỗi tháng | Tiêu hao ước tính | Đủ cho |
+| Hạng mục | Đơn giá | Tiêu hao ước tính | Ví dụ 20 giờ họp / tháng |
 |---|---|---|---|
-| Azure AI Speech (nhận dạng realtime) | 5 giờ âm thanh | 1 giờ họp = 1 giờ âm thanh mỗi nguồn; chế độ "cả hai" = 2 giờ | ~5 giờ họp (~2,5 giờ nếu thu cả micro và âm thanh hệ thống) |
-| Azure AI Translator | 2 triệu ký tự | ~30–40 nghìn ký tự/giờ (câu chốt) + bản dịch tạm ×2–3 | ~20 giờ họp có bản dịch tạm, ~50 giờ nếu tắt bản dịch tạm |
+| Soniox nhận dạng (đã gồm người nói, nhận diện ngôn ngữ) | $2 / 1 triệu token âm thanh (~30.000 token/giờ) + $4 / 1 triệu token chữ (~15.000 token/giờ) = **$0,12/giờ** | 1 giờ họp = 1 giờ âm thanh mỗi nguồn; chế độ "Cả hai" = 2 luồng | $2,4 (một nguồn) / $4,8 (cả hai) |
+| Soniox dịch trong luồng | Tính theo token chữ đầu ra (trang giá tự mâu thuẫn) | BA ước tính **~$0,06/giờ** | ~$1,2 / ~$2,4 |
 | Claude Code (kiểm tra + memo) | Nằm trong gói Claude sẵn có | ~100–180 lô kiểm tra/giờ + 1 memo | Tùy hạn mức gói; đo ở C17 |
 
-**Kết luận:** trong hạn mức thì không tốn thêm tiền. **Nút thắt là 5 giờ âm thanh của Azure Speech**: họp nhiều hơn mức đó mỗi tháng thì phần nhận dạng giọng nói phải trả theo giờ âm thanh (xem bảng giá Azure). App cần hiển thị số giờ / ký tự đã dùng trong tháng để bạn chủ động (đề xuất thêm ở C05, chưa có trong SRS).
+**Kết luận:** khoảng **$0,18/giờ họp mỗi nguồn âm** (ước tính), tức ~$3,6/tháng nếu họp 20 giờ với một nguồn, ~$7,2 nếu dùng chế độ "Cả hai". Soniox trả trước (nạp tiền hoặc tự động nạp), không có phí tháng, không thấy credit miễn phí cho tài khoản API. App nên hiển thị số giờ đã dùng trong tháng (đề xuất thêm ở C05, chưa có trong SRS).

@@ -36,3 +36,40 @@ describe('WAV', () => {
     expect(view.getInt16(48, true)).toBe(32767);
   });
 });
+
+describe('đọc WAV', () => {
+  it('đọc lại đúng file do encodeWav tạo', async () => {
+    const { decodeWav } = await import('../../src/shared/audio/wav');
+    const samples = new Int16Array([0, 1000, -1000, 32767]);
+    const decoded = decodeWav(encodeWav(samples, 16000));
+    expect(decoded.sampleRate).toBe(16000);
+    expect(Array.from(decoded.channels[0] ?? [])).toEqual([0, 1000 / 32768, -1000 / 32768, 32767 / 32768]);
+  });
+
+  it('đọc WAV stereo 16-bit và bỏ qua chunk lạ', async () => {
+    const { decodeWav } = await import('../../src/shared/audio/wav');
+    const mono = encodeWav(new Int16Array([100, 200]), 48000);
+    // Dựng stereo: chỉnh header thành 2 kênh, chèn chunk "LIST" trước "data".
+    const data = new Uint8Array([100, 0, 200, 0, 44, 1, 88, 2]); // L=100,R=200,L=300,R=600
+    const list = new Uint8Array([76, 73, 83, 84, 2, 0, 0, 0, 0, 0]);
+    const out = new Uint8Array(36 + list.length + 8 + data.length);
+    out.set(mono.subarray(0, 36));
+    const v = new DataView(out.buffer);
+    v.setUint32(4, out.length - 8, true);
+    v.setUint16(22, 2, true);
+    v.setUint32(28, 48000 * 4, true);
+    v.setUint16(32, 4, true);
+    out.set(list, 36);
+    out.set([100, 97, 116, 97], 36 + list.length);
+    v.setUint32(40 + list.length, data.length, true);
+    out.set(data, 44 + list.length);
+    const decoded = decodeWav(out);
+    expect(decoded.channels).toHaveLength(2);
+    expect(Math.round((decoded.channels[1]?.[1] ?? 0) * 32768)).toBe(600);
+  });
+
+  it('báo lỗi khi không phải WAV PCM', async () => {
+    const { decodeWav } = await import('../../src/shared/audio/wav');
+    expect(() => decodeWav(new Uint8Array(10))).toThrow();
+  });
+});

@@ -1,6 +1,6 @@
 # Đặc tả yêu cầu phần mềm (SRS): Ứng dụng dịch realtime cho cuộc họp
 
-> Phiên bản: 1.2 · Trạng thái: Finalized (sửa đổi) · Cập nhật: 2026-12-07
+> Phiên bản: 1.3 · Trạng thái: Finalized (sửa đổi) · Cập nhật: 2026-12-07
 > Cú pháp yêu cầu: EARS-VI
 
 ## Lịch sử thay đổi
@@ -9,6 +9,7 @@
 | 1.0 | 2026-12-07 | BA (Claude) cùng người dùng | Bản đặc tả đầu tiên từ brief B1–B8 và phỏng vấn yêu cầu: 121 FR / 11 vùng, 22 NFR, 15 use case, 11 TBD. |
 | 1.1 | 2026-12-07 | BA (Claude) cùng người dùng | Bối cảnh đổi thành dự án cá nhân, code bằng AI (USER-P4-1..4). Sửa FR-CFG-001, 005, 006 (key của người dùng, 2 dịch vụ); DEP-01. Điền giá trị đề xuất áp dụng tạm cho NFR-ACC-003/004, NFR-PERF-001..004 và TBD-01..11; thêm TBD-12, TBD-13. Không xóa ID nào. |
 | 1.2 | 2026-12-07 | BA (Claude) cùng người dùng | Đổi cách dịch và memo để giảm chi phí (USER-P4-5, USER-P4-6): dịch realtime bằng Azure Translator; Claude Code chạy nền (gói Claude của người dùng) kiểm tra bản dịch theo ngữ cảnh và tạo memo. Sửa FR-TRN-007, FR-CFG-001, FR-CFG-005, NFR-ACC-001, NFR-SEC-004, DEP-01, USER-P4-4. Thêm FR-TRN-018..022, FR-MEMO-013, FR-CFG-007, NFR-PERF-005. |
+| 1.3 | 2026-12-07 | BA (Claude) cùng người dùng | Đổi nhà cung cấp sau tra cứu ở C02 (USER-P4-7): **Soniox** nhận dạng giọng nói và dịch trong cùng một luồng, thay Azure AI Speech + Azure AI Translator. Lý do: gói miễn phí F0 của Azure Speech chỉ cho 1 phiên đồng thời (không chạy được chế độ "Cả hai") và không có phân biệt người nói realtime. Sửa USER-P4-4, USER-P4-6, DEP-01, FR-CFG-001, FR-CFG-005, IF-SW-01, IF-SW-02, NFR-SEC-004, TBD-05. Thêm USER-P4-7. |
 
 ## 1. Giới thiệu
 ### 1.1 Mục đích tài liệu
@@ -35,9 +36,10 @@ Mọi yêu cầu có cột **Nguồn**: `B<n>` là mục trong brief gốc (mụ
 | USER-P4-1 | **Sửa đổi v1.1:** đây là **dự án cá nhân**, dùng trong các cuộc họp công việc của người dùng. Thay cho phần "công cụ nội bộ công ty" ở USER-P1-1; các phần còn lại của USER-P1-1 giữ nguyên. Không có IT cấp key: người dùng tự có tài khoản dịch vụ. | Người dùng, 2026-12-07 |
 | USER-P4-2 | Toàn bộ code do AI viết (vibe code), làm theo chunk trong `docs/implementation-plan.md`; ưu tiên ra bản dùng được sớm nhất. | Người dùng, 2026-12-07 |
 | USER-P4-3 | Người dùng giao BA/kiến trúc đề xuất công nghệ và giá trị cho các TBD; giá trị đề xuất được áp dụng tạm để triển khai, chốt lại sau PoC (C02, C03). | Người dùng, 2026-12-07 |
-| USER-P4-4 | Nhà cung cấp (sửa v1.2, chờ chốt sau PoC): **Azure AI Speech** cho nhận dạng giọng nói, **Azure AI Translator** cho dịch realtime, **Claude Code chạy nền** (đăng nhập bằng gói Claude của người dùng) cho kiểm tra bản dịch theo ngữ cảnh và memo. Không dùng Claude API. Xem docs/architecture.md ADR-003, ADR-004. | Người dùng, 2026-12-07 |
+| USER-P4-4 | Nhà cung cấp (sửa v1.3, chờ số đo NT-02): **Soniox** (API realtime) cho nhận dạng giọng nói và dịch realtime trong cùng một luồng; Azure AI Translator là phương án dự phòng cho phần dịch; **Claude Code chạy nền** (đăng nhập bằng gói Claude của người dùng) cho kiểm tra bản dịch theo ngữ cảnh và memo. Không dùng Claude API. Xem docs/architecture.md ADR-003, ADR-004. | Người dùng, 2026-12-07 |
 | USER-P4-5 | Memo tạo bằng **Claude Code chạy nền** (gói của người dùng), tự tạo khi kết thúc họp; không có Claude Code thì sao chép prompt để tạo memo ở ứng dụng Claude khác. Chỉ dùng cá nhân. | Người dùng, 2026-12-07 |
-| USER-P4-6 | Dịch realtime bằng **Azure Translator** (hạn mức miễn phí 2 triệu ký tự/tháng); ngay sau đó **Claude Code chạy nền kiểm tra và sửa bản dịch theo ngữ cảnh** trong lúc họp. BA đề xuất kiểm tra theo lô (mỗi 20 giây hoặc 8 câu) vì gọi từng câu không khả thi về tốc độ và hạn mức gói. | Người dùng + BA đề xuất, 2026-12-07 |
+| USER-P4-6 | Dịch realtime bằng **Soniox** ngay trong luồng nhận dạng (sửa v1.3; trước đó: Azure Translator); ngay sau đó **Claude Code chạy nền kiểm tra và sửa bản dịch theo ngữ cảnh** trong lúc họp. BA đề xuất kiểm tra theo lô (mỗi 20 giây hoặc 8 câu) vì gọi từng câu không khả thi về tốc độ và hạn mức gói. | Người dùng + BA đề xuất, 2026-12-07 |
+| USER-P4-7 | Chọn **Soniox làm cả nhận dạng và dịch** (thay Azure). Chấp nhận chi phí theo mức dùng: ~$0,12/giờ âm thanh cho nhận dạng (đã gồm phân biệt người nói, nhận diện ngôn ngữ), phần dịch tính thêm theo token (BA ước tính ~$0,06/giờ, chưa xác nhận); nạp tiền trước, không phí tháng. Phần dịch bật/tắt được bằng cấu hình để có thể chuyển sang Azure Translator. | Người dùng, 2026-12-07 |
 
 **Trong phạm vi:** thu âm từ micro và âm thanh hệ thống; nhận dạng giọng nói và dịch realtime giữa Việt, Anh, Nhật; hiển thị 2 khung; quản lý phiên họp; lịch sử; memo; xuất file; cấu hình dịch vụ bên thứ 3; cài đặt trên 3 hệ điều hành.
 
@@ -103,7 +105,7 @@ graph LR
 | Lịch sử | HIS | Danh sách, tìm kiếm, xem, sửa, xóa | 12 |
 | Memo | MEMO | Tự tạo khi kết thúc, 4 phần, tiếng Việt, sửa, tạo lại, sao chép prompt dự phòng | 13 |
 | Xuất file | EXP | Word (.docx): memo / bản ghi | 7 |
-| Cấu hình dịch vụ | CFG | Key Azure, trạng thái Claude Code | 7 |
+| Cấu hình dịch vụ | CFG | Key Soniox, trạng thái Claude Code | 7 |
 | Cài đặt & thiết lập chung | SYS | Bộ cài 3 OS, cập nhật, kiểm tra thiết bị | 9 |
 
 ### 2.3 Nhóm người dùng và đặc điểm
@@ -132,7 +134,7 @@ Vì app chạy trên máy cá nhân và không có đăng nhập, app **không p
 ### 2.6 Giả định và phụ thuộc
 | ID | Giả định / phụ thuộc | Người chấp nhận | Nguồn |
 |---|---|---|---|
-| DEP-01 | **Phụ thuộc:** người dùng có tài khoản Azure (AI Speech + AI Translator; gói miễn phí: 5 giờ âm thanh nhận dạng và 2 triệu ký tự dịch mỗi tháng, vượt thì trả theo mức dùng) và Claude Code đã cài, đăng nhập bằng gói Claude của người dùng. Kiểm tra theo ngữ cảnh và memo dùng hạn mức của gói. | Người dùng, 2026-12-07 | B8, USER-P4-4..6 |
+| DEP-01 | **Phụ thuộc:** người dùng có tài khoản Soniox đã nạp tiền (trả theo mức dùng, xem USER-P4-7; sửa v1.3) và Claude Code đã cài, đăng nhập bằng gói Claude của người dùng. Kiểm tra theo ngữ cảnh và memo dùng hạn mức của gói. | Người dùng, 2026-12-07 | B8, USER-P4-4..7 |
 | DEP-02 | **Phụ thuộc:** có kết nối Internet trong cuộc họp; mất mạng thì chỉ dịch bù được trong 10 phút (NFR-REL-002). | Người dùng, 2026-12-07 | USER-P3-4 |
 
 ## 3. Yêu cầu cụ thể
@@ -330,11 +332,11 @@ Một **câu** là đơn vị nhận dạng và dịch. Câu có hai trạng th�
 
 | ID | Yêu cầu | Ưu tiên | Trạng thái | Nguồn | Ghi chú / quy tắc |
 |---|---|---|---|---|---|
-| FR-CFG-001 | Khi người dùng nhập API key và vùng (region) của dịch vụ Azure (nhận dạng giọng nói, dịch) trong Cài đặt và bấm Lưu, hệ thống phải kiểm tra key với dịch vụ tương ứng và báo key hợp lệ hay không hợp lệ. | Must | Active | B8, USER-P2-16, USER-P4-4 | Sửa v1.2. Không có mạng thì báo "chưa kiểm tra được". |
+| FR-CFG-001 | Khi người dùng nhập API key của dịch vụ nhận dạng giọng nói và dịch (Soniox) trong Cài đặt và bấm Lưu, hệ thống phải kiểm tra key với dịch vụ tương ứng và báo key hợp lệ hay không hợp lệ. | Must | Active | B8, USER-P2-16, USER-P4-4, USER-P4-7 | Sửa v1.3. Không có mạng thì báo "chưa kiểm tra được". |
 | FR-CFG-002 | Nếu key không hợp lệ thì hệ thống phải không lưu key và báo lý do dịch vụ trả về. | Must | Active | USER-P2-16 | |
 | FR-CFG-003 | Khi hiển thị key đã lưu, hệ thống phải che key, chỉ hiện 4 ký tự cuối. | Must | Active | USER-P2-18 | Lưu trữ an toàn: NFR-SEC-002. |
 | FR-CFG-004 | Khi người dùng thay hoặc xóa key, hệ thống phải áp dụng cho cuộc họp tiếp theo. | Must | Active | USER-P2-16 | |
-| FR-CFG-005 | Trong khi chưa có key Azure hợp lệ cho nhận dạng giọng nói và dịch, hệ thống phải không cho bắt đầu cuộc họp và hướng dẫn người dùng nhập key còn thiếu. | Must | Active | USER-P2-16, USER-P4-1 | Sửa v1.2. Thiếu Claude Code không chặn cuộc họp (FR-TRN-021). |
+| FR-CFG-005 | Trong khi chưa có key hợp lệ cho dịch vụ nhận dạng giọng nói và dịch, hệ thống phải không cho bắt đầu cuộc họp và hướng dẫn người dùng nhập key còn thiếu. | Must | Active | USER-P2-16, USER-P4-1 | Sửa v1.3. Thiếu Claude Code không chặn cuộc họp (FR-TRN-021). |
 | FR-CFG-006 | Nếu dịch vụ từ chối key (hết hạn, bị thu hồi) hoặc báo hết hạn mức trong lúc họp thì hệ thống phải báo rõ dịch vụ nào và lý do, hướng dẫn người dùng kiểm tra tài khoản dịch vụ, và giữ nguyên phần đã ghi. | Must | Active | USER-P2-18, USER-P4-1 | Sửa v1.1. |
 | FR-CFG-007 | Khi người dùng mở Cài đặt hoặc Kiểm tra thiết bị, hệ thống phải kiểm tra Claude Code đã được cài và đăng nhập trên máy hay chưa, báo trạng thái và hướng dẫn cài đặt/đăng nhập. | Must | Active | USER-P4-5, USER-P4-6 | |
 
@@ -378,15 +380,15 @@ Danh sách màn hình chi tiết và luồng màn hình: dùng skill `myself-scr
 #### 3.2.3 Giao tiếp phần mềm / bên thứ 3
 | ID | Hệ thống / bên ngoài | Chiều | Thông tin | Thời điểm | Nguồn |
 |---|---|---|---|---|---|
-| IF-SW-01 | Dịch vụ nhận dạng giọng nói (bên thứ 3) | Gửi âm thanh → nhận văn bản, ngôn ngữ, người nói, độ tin cậy | Âm thanh cuộc họp | Liên tục khi Đang họp; dịch bù sau mất mạng | B8, USER-P2-16 |
-| IF-SW-02 | Azure AI Translator | Gửi câu + từ điển → nhận bản dịch | Văn bản câu | Mỗi câu (tạm và chốt) | B8, USER-P4-6 |
+| IF-SW-01 | Dịch vụ nhận dạng giọng nói (Soniox) | Gửi âm thanh → nhận văn bản, ngôn ngữ, người nói, độ tin cậy; kèm bản dịch nếu bật (sửa v1.3) | Âm thanh cuộc họp | Liên tục khi Đang họp; dịch bù sau mất mạng | B8, USER-P2-16 |
+| IF-SW-02 | Dịch realtime: Soniox (trong luồng IF-SW-01, từ điển qua `translation_terms`); dự phòng Azure AI Translator (sửa v1.3) | Âm thanh (Soniox) hoặc câu + từ điển (Azure) → nhận bản dịch | Âm thanh / văn bản câu | Liên tục khi Đang họp | B8, USER-P4-6 |
 | IF-SW-03 | Claude Code chạy nền trên máy (gói Claude của người dùng) | Gửi lô câu + ngữ cảnh → nhận bản dịch đã kiểm tra; gửi bản ghi → nhận memo | Văn bản câu, bản ghi | Mỗi 20 giây / 8 câu khi họp; khi kết thúc họp | B7, B8, USER-P4-5, USER-P4-6 |
 | IF-SW-04 | Ứng dụng họp online (Zoom, Teams, Meet) | Vào | Chỉ âm thanh phát ra trên máy; **không tích hợp trực tiếp** | Khi Đang họp | USER-P1-2 |
 | IF-SW-05 | Microsoft Word (.docx) | Ra | File memo / bản ghi | Khi xuất | USER-P2-15 |
 | IF-SW-06 | Microsoft Excel (.xlsx) | Vào / ra | File từ điển theo mẫu | Khi nhập/xuất từ điển | USER-P2-11 |
 | IF-SW-07 | Nơi phát hành bản cập nhật | Vào | Thông tin phiên bản mới, bộ cài | Khi khởi động app | USER-P2-17; vị trí: TBD-07 |
 
-IF-SW-01, 02 dùng chung một tài khoản Azure; IF-SW-03 dùng Claude Code đã cài trên máy (USER-P4-4).
+IF-SW-01, 02 dùng chung một tài khoản Soniox (sửa v1.3); IF-SW-03 dùng Claude Code đã cài trên máy (USER-P4-4).
 
 #### 3.2.4 Giao tiếp truyền thông
 | ID | Yêu cầu | Nguồn |
@@ -425,7 +427,7 @@ IF-SW-01, 02 dùng chung một tài khoản Azure; IF-SW-03 dùng Claude Code đ
 | NFR-SEC-001 | Bảo mật | Lịch sử cuộc họp, ghi chú, memo, từ điển lưu trên máy ở dạng mã hóa, gắn với tài khoản đăng nhập hệ điều hành; chép file dữ liệu sang máy hoặc tài khoản khác thì không đọc được. | Must | USER-P3-5 |
 | NFR-SEC-002 | Bảo mật | API key được lưu mã hóa theo cùng cơ chế NFR-SEC-001, không ghi ra log hay file xuất. | Must | USER-P2-16, USER-P2-18 |
 | NFR-SEC-003 | Bảo mật | Mọi dữ liệu gửi tới dịch vụ bên thứ 3 và nơi phát hành cập nhật được mã hóa đường truyền. Chuẩn cụ thể: Basic Design. | Must | USER-P1-6 |
-| NFR-SEC-004 | Bảo mật | Dịch vụ Azure dùng cho cuộc họp có điều khoản không dùng nội dung để huấn luyện (xác minh ở C02). Với Claude Code dùng gói cá nhân, cài đặt cho phép Anthropic dùng dữ liệu để cải thiện mô hình phải được tắt; app nhắc người dùng kiểm tra cài đặt này khi thiết lập (FR-CFG-007). | Must | CON-03, USER-P1-6, USER-P4-4; TBD-12 |
+| NFR-SEC-004 | Bảo mật | Dịch vụ nhận dạng và dịch dùng cho cuộc họp có điều khoản không dùng nội dung để huấn luyện. Đã xác minh ở C02 (sửa v1.3): Soniox ghi "never used to improve Soniox models", chế độ realtime không lưu âm thanh và văn bản (docs.soniox.com/security-and-privacy). Với Claude Code dùng gói cá nhân, cài đặt cho phép Anthropic dùng dữ liệu để cải thiện mô hình phải được tắt; app nhắc người dùng kiểm tra cài đặt này khi thiết lập (FR-CFG-007). | Must | CON-03, USER-P1-6, USER-P4-4; TBD-12 |
 | NFR-SEC-005 | Bảo mật | Âm thanh giữ tạm (FR-TRN-014) được xóa khỏi máy ngay sau khi dịch bù xong hoặc khi cuộc họp bị xóa. | Must | USER-P2-1, USER-P2-19 |
 | NFR-COMP-001 | Tương thích | Chạy được trên Windows 10, Windows 11, macOS 13 trở lên, Ubuntu 22.04 trở lên. Bản Linux khác không cam kết, không kiểm thử. | Must | B4, USER-P3-6 |
 | NFR-COMP-002 | Tương thích | Thu được âm thanh của Zoom, Microsoft Teams, Google Meet (bản desktop và bản chạy trên trình duyệt) trên cả ba hệ điều hành. | Must | USER-P1-2 |
@@ -461,7 +463,7 @@ IF-SW-01, 02 dùng chung một tài khoản Azure; IF-SW-03 dùng Claude Code đ
 | TBD-02 | Bộ mẫu đo độ chính xác: số cuộc họp/số câu cho mỗi chiều dịch, ai cung cấp, ai chấm "đúng ý". | Không nghiệm thu được NFR-ACC-001. | Người dùng + QA | Tự thu (có sự đồng ý) các đoạn họp/hội thoại mẫu: Nhật→Việt và Anh→Việt mỗi chiều ≥ 200 câu; 4 chiều còn lại mỗi chiều ≥ 50 câu. Người chấm: bạn + 1 người biết tiếng (phiên dịch viên/đồng nghiệp). Thang: đúng ý / sai nhẹ / sai ý; "đúng ý" mới tính đạt. |
 | TBD-03 | Tỷ lệ câu phải đạt độ trễ ≤ 3 giây (vd 90% hay 95% số câu). | NFR-PERF-002 chưa kiểm thử được. | Người dùng, sau PoC | ≥ 90% câu ≤ 3 giây, ≥ 99% câu ≤ 5 giây (đã đưa vào NFR-PERF-002). |
 | TBD-04 | Chỉ tiêu độ chính xác nhận dạng giọng nói và phân biệt người nói. | Chọn nhà cung cấp chưa có tiêu chí. | PoC | JA CER ≤ 10%, EN WER ≤ 10%, VI WER ≤ 15%; người nói đúng ≥ 85% câu (đã đưa vào NFR-ACC-003/004). Chốt sau C02. |
-| TBD-05 | Nhà cung cấp dịch vụ bên thứ 3, ngân sách và bên chi trả chi phí sử dụng. | Chặn PoC và phát triển phần dịch. | Quản lý / IT | Sửa v1.2: Azure AI Speech + Azure AI Translator (trong hạn mức miễn phí: 0 đồng) + Claude Code dùng gói Claude sẵn có (không phát sinh thêm). Vượt hạn mức Azure thì trả theo mức dùng. Chi tiết: architecture.md §5. |
+| TBD-05 | Nhà cung cấp dịch vụ bên thứ 3, ngân sách và bên chi trả chi phí sử dụng. | Chặn PoC và phát triển phần dịch. | Quản lý / IT | Sửa v1.3: Soniox nhận dạng + dịch, trả theo mức dùng (~$0,12–0,18/giờ họp mỗi nguồn âm, xem USER-P4-7) + Claude Code dùng gói Claude sẵn có. Người dùng tự chi trả. Chi tiết: architecture.md §5. |
 | TBD-06 | Pháp chế xác nhận: ghi lại và gửi nội dung họp ra dịch vụ nước ngoài (NĐ 13/2023, APPI, NDA với khách); có cần khách đồng ý bằng văn bản không. | Có thể không được dùng app với một số khách. | Pháp chế / bảo mật | Không tự giải được (pháp lý). Tạm áp dụng: luôn thông báo cho người tham gia (FR-MEET-007); với khách có NDA thì hỏi trước; khách từ chối thì không dùng app trong cuộc họp đó. |
 | TBD-07 | Nơi phát hành bộ cài và bản cập nhật (máy chủ nội bộ, kho chia sẻ…), ai phát hành. | Chưa làm được FR-SYS-002/003. | IT | GitHub Releases của repo cá nhân + electron-updater (ADR-006). |
 | TBD-08 | Thời gian tạo memo tối đa chấp nhận được. | NFR-PERF-003 chưa có số. | Basic Design / người dùng | ≤ 60 giây (họp 1 giờ), ≤ 3 phút (họp 4 giờ) (đã đưa vào NFR-PERF-003). |

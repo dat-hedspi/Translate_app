@@ -16,7 +16,7 @@ App desktop (Electron + TypeScript + React) dịch realtime cuộc họp Việt 
 - API key, CSDL, mọi lời gọi mạng chỉ ở main process. Renderer chỉ gọi qua `src/shared/ipc-contract.ts`.
 - Không ghi nội dung cuộc họp hay API key vào log.
 - Mọi nhà cung cấp ngoài (STT, dịch, Claude Code) đi qua interface (`SttProvider`, `Translator`, `ClaudeCodeRunner`, `MemoGenerator`) và có bản Fake. Test unit/E2E chỉ dùng Fake: không gọi API thật, không tốn tiền.
-- App **không dùng Claude API**. Dịch realtime bằng Azure Translator; kiểm tra bản dịch theo ngữ cảnh và memo gọi CLI Claude Code đã đăng nhập sẵn trên máy, chỉ qua `ClaudeCodeRunner` (ADR-004).
+- App **không dùng Claude API**. Nhận dạng giọng nói và dịch realtime bằng Soniox trong cùng một luồng (ADR-003, ADR-004); kiểm tra bản dịch theo ngữ cảnh và memo gọi CLI Claude Code đã đăng nhập sẵn trên máy, chỉ qua `ClaudeCodeRunner` (ADR-004).
 - `ClaudeCodeRunner` chạy trong thư mục tạm rỗng, không cho Claude dùng công cụ, chỉ trao đổi văn bản/JSON, có timeout, kiểm tra schema bằng zod. App không đọc, không lưu token của gói Claude.
 - Cờ dòng lệnh của Claude Code lấy từ tài liệu hiện hành, không viết theo trí nhớ.
 - Bản dịch Claude thấy không hợp lý phải được thay ngay trong ô dịch (màn hình hai khung, cửa sổ nhỏ, DB); không ghi đè bản dịch người dùng đã sửa tay.
