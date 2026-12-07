@@ -1,0 +1,26 @@
+# Đóng gói (ADR-001, ADR-006). Chưa ký số ở C00; ký số và auto-update làm ở C16.
+appId: vn.local.translateapp
+productName: Dịch họp
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - package.json
+asarUnpack: []
+win:
+  target: nsis
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+mac:
+  target:
+    - target: dmg
+      arch: [x64, arm64]
+  category: public.app-category.productivity
+linux:
+  executableName: translate-app
+  target: [AppImage, deb]
+  category: Office
+  maintainer: translate-app
+publish: null

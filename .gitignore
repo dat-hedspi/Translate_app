@@ -1,0 +1,13 @@
+node_modules/
+out/
+release/
+dist/
+test-results/
+playwright-report/
+*.log
+.DS_Store
+# Âm thanh mẫu và dữ liệu họp thật không bao giờ commit (CLAUDE.md)
+*.wav
+*.mp3
+*.m4a
+tests/fixtures/audio/
