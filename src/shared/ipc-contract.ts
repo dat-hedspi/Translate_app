@@ -1,8 +1,11 @@
 /**
  * Hợp đồng IPC có kiểu giữa renderer và main (CLAUDE.md: renderer chỉ gọi qua file này).
- * Mỗi kênh khai báo kiểu tham số và kiểu kết quả. Main đăng ký handler theo đúng map này,
- * preload chỉ cho phép gọi các kênh có trong `IPC_CHANNELS`.
+ * - `IpcContract`: renderer gọi main và chờ kết quả (invoke).
+ * - `IpcSendContract`: renderer đẩy dữ liệu sang main, không chờ (vd khung âm thanh).
+ * - `IpcEventContract`: main đẩy sự kiện sang renderer.
+ * Preload chỉ cho phép các kênh có trong các danh sách `*_CHANNELS` bên dưới.
  */
+import type { AudioSourceKind, CaptureMode } from './audio/types';
 
 export interface AppInfo {
   name: string;
@@ -10,26 +13,108 @@ export interface AppInfo {
   platform: string;
 }
 
+/** Lý do không thu được một nguồn âm (FR-AUD-007). Renderer đổi sang hướng dẫn theo hệ điều hành. */
+export type PermissionReason =
+  'mic-denied' | 'screen-denied' | 'system-audio-denied' | 'linux-tool-missing' | 'capture-failed';
+
+export interface PermissionIssue {
+  source: AudioSourceKind;
+  reason: PermissionReason;
+}
+
+export interface StartCaptureRequest {
+  mode: CaptureMode;
+}
+
+export type StartCaptureResult =
+  | {
+      ok: true;
+      /** Các nguồn renderer phải tự thu và gửi khung qua `audio:frame`. */ rendererCaptures: AudioSourceKind[];
+    }
+  | { ok: false; issues: PermissionIssue[] };
+
+export interface RecordingFile {
+  kind: AudioSourceKind;
+  path: string;
+  seconds: number;
+}
+
+export interface MonitorVolumeInfo {
+  /** null khi không phải Linux hoặc không đọc được. */
+  percent: number | null;
+}
+
 export interface IpcContract {
   /** Kênh mẫu C00: lấy thông tin app. */
   'app:get-info': { args: []; result: AppInfo };
+  'audio:start': { args: [StartCaptureRequest]; result: StartCaptureResult };
+  'audio:stop': { args: []; result: undefined };
+  /** Ghi thử N giây (màn hình debug C01), mỗi nguồn một file WAV. */
+  'audio:record': { args: [{ seconds: number }]; result: RecordingFile[] };
+  'audio:open-recordings-folder': { args: []; result: undefined };
+  'audio:get-monitor-volume': { args: []; result: MonitorVolumeInfo };
+  'audio:set-monitor-volume-full': { args: []; result: MonitorVolumeInfo };
+}
+
+export interface IpcSendContract {
+  /** Khung PCM 16 kHz mono Int16, 100 ms, renderer → main. */
+  'audio:frame': [kind: AudioSourceKind, pcm: ArrayBuffer];
+  /** Renderer báo nguồn âm của nó bị lỗi / mất thiết bị / bị từ chối quyền. */
+  'audio:renderer-error': [kind: AudioSourceKind, reason: 'device-lost' | PermissionReason];
+}
+
+export interface IpcEventContract {
+  'audio:level': { kind: AudioSourceKind; level: number };
+  'audio:device-lost': { kind: AudioSourceKind };
 }
 
 export type IpcChannel = keyof IpcContract;
 export type IpcArgs<C extends IpcChannel> = IpcContract[C]['args'];
 export type IpcResult<C extends IpcChannel> = IpcContract[C]['result'];
+export type IpcSendChannel = keyof IpcSendContract;
+export type IpcEventChannel = keyof IpcEventContract;
 
-export const IPC_CHANNELS = ['app:get-info'] as const satisfies readonly IpcChannel[];
+export const IPC_CHANNELS = [
+  'app:get-info',
+  'audio:start',
+  'audio:stop',
+  'audio:record',
+  'audio:open-recordings-folder',
+  'audio:get-monitor-volume',
+  'audio:set-monitor-volume-full',
+] as const satisfies readonly IpcChannel[];
+export const IPC_SEND_CHANNELS = ['audio:frame', 'audio:renderer-error'] as const satisfies readonly IpcSendChannel[];
+export const IPC_EVENT_CHANNELS = ['audio:level', 'audio:device-lost'] as const satisfies readonly IpcEventChannel[];
 
-export function isIpcChannel(value: unknown): value is IpcChannel {
-  return typeof value === 'string' && (IPC_CHANNELS as readonly string[]).includes(value);
+// Bắt lỗi lúc typecheck nếu thêm kênh vào contract mà quên khai báo trong danh sách.
+type Missing<All, Listed> = Exclude<All, Listed>;
+const _checkInvoke: Missing<IpcChannel, (typeof IPC_CHANNELS)[number]> extends never ? true : never = true;
+const _checkSend: Missing<IpcSendChannel, (typeof IPC_SEND_CHANNELS)[number]> extends never ? true : never = true;
+const _checkEvent: Missing<IpcEventChannel, (typeof IPC_EVENT_CHANNELS)[number]> extends never ? true : never = true;
+void _checkInvoke;
+void _checkSend;
+void _checkEvent;
+
+function inList<T extends string>(list: readonly T[], value: unknown): value is T {
+  return typeof value === 'string' && (list as readonly string[]).includes(value);
 }
+
+export const isIpcChannel = (v: unknown): v is IpcChannel => inList(IPC_CHANNELS, v);
+export const isIpcSendChannel = (v: unknown): v is IpcSendChannel => inList(IPC_SEND_CHANNELS, v);
+export const isIpcEventChannel = (v: unknown): v is IpcEventChannel => inList(IPC_EVENT_CHANNELS, v);
 
 /** API mà preload đưa vào `window.api`. */
 export interface RendererApi {
   invoke<C extends IpcChannel>(channel: C, ...args: IpcArgs<C>): Promise<IpcResult<C>>;
+  send<C extends IpcSendChannel>(channel: C, ...args: IpcSendContract[C]): void;
+  /** Đăng ký nhận sự kiện từ main; trả về hàm hủy đăng ký. */
+  on<C extends IpcEventChannel>(channel: C, listener: (payload: IpcEventContract[C]) => void): () => void;
 }
 
 export type IpcHandlers = {
   [C in IpcChannel]: (...args: IpcArgs<C>) => IpcResult<C> | Promise<IpcResult<C>>;
+};
+
+export type IpcSendHandlers = {
+  [C in IpcSendChannel]: (...args: IpcSendContract[C]) => void;
 };

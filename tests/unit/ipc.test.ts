@@ -1,33 +1,72 @@
 import { describe, expect, it } from 'vitest';
-import { IPC_CHANNELS, isIpcChannel } from '../../src/shared/ipc-contract';
+import {
+  IPC_CHANNELS,
+  IPC_SEND_CHANNELS,
+  isIpcChannel,
+  isIpcEventChannel,
+  isIpcSendChannel,
+  type IpcHandlers,
+} from '../../src/shared/ipc-contract';
 import { registerIpcHandlers, type IpcRegistrar } from '../../src/main/ipc';
 import { readAppInfo } from '../../src/main/app-info';
+
+const notUsed = () => {
+  throw new Error('không dùng trong test');
+};
+
+const handlers: IpcHandlers = {
+  'app:get-info': () => readAppInfo({ getName: () => 'translate-app', getVersion: () => '0.1.0', platform: 'linux' }),
+  'audio:start': notUsed,
+  'audio:stop': notUsed,
+  'audio:record': notUsed,
+  'audio:open-recordings-folder': notUsed,
+  'audio:get-monitor-volume': notUsed,
+  'audio:set-monitor-volume-full': notUsed,
+};
+
+function fakeIpc() {
+  const invoke = new Map<string, (...args: unknown[]) => unknown>();
+  const send = new Map<string, (...args: unknown[]) => void>();
+  const ipc: IpcRegistrar = {
+    handle: (channel, listener) => invoke.set(channel, (...args) => listener({} as never, ...args)),
+    on: (channel, listener) => send.set(channel, (...args) => listener({} as never, ...args)),
+  };
+  return { ipc, invoke, send };
+}
 
 describe('hợp đồng IPC', () => {
   it('C00: chỉ chấp nhận kênh có trong hợp đồng', () => {
     expect(isIpcChannel('app:get-info')).toBe(true);
     expect(isIpcChannel('fs:read')).toBe(false);
     expect(isIpcChannel(42)).toBe(false);
+    expect(isIpcSendChannel('audio:frame')).toBe(true);
+    expect(isIpcSendChannel('app:get-info')).toBe(false);
+    expect(isIpcEventChannel('audio:level')).toBe(true);
   });
 
   it('C00: đăng ký đủ handler và kênh mẫu trả về thông tin app', async () => {
-    const registered = new Map<string, (...args: unknown[]) => unknown>();
-    const fakeIpc: IpcRegistrar = {
-      handle: (channel, listener) => {
-        registered.set(channel, (...args) => listener({} as never, ...args));
-      },
-    };
-
-    registerIpcHandlers(fakeIpc, {
-      'app:get-info': () =>
-        readAppInfo({ getName: () => 'translate-app', getVersion: () => '0.1.0', platform: 'linux' }),
-    });
-
-    expect([...registered.keys()]).toEqual([...IPC_CHANNELS]);
-    await expect(Promise.resolve(registered.get('app:get-info')?.())).resolves.toEqual({
+    const { ipc, invoke } = fakeIpc();
+    registerIpcHandlers(ipc, handlers);
+    expect([...invoke.keys()]).toEqual([...IPC_CHANNELS]);
+    await expect(Promise.resolve(invoke.get('app:get-info')?.())).resolves.toEqual({
       name: 'translate-app',
       version: '0.1.0',
       platform: 'linux',
     });
+  });
+
+  it('C01: đăng ký kênh send và chặn người gửi không hợp lệ', () => {
+    const { ipc, invoke, send } = fakeIpc();
+    const frames: unknown[] = [];
+    registerIpcHandlers(
+      ipc,
+      handlers,
+      { 'audio:frame': (kind) => frames.push(kind), 'audio:renderer-error': () => undefined },
+      () => false,
+    );
+    expect([...send.keys()]).toEqual([...IPC_SEND_CHANNELS]);
+    send.get('audio:frame')?.('mic', new ArrayBuffer(2));
+    expect(frames).toEqual([]);
+    expect(() => invoke.get('app:get-info')?.()).toThrow('Người gửi IPC không hợp lệ');
   });
 });

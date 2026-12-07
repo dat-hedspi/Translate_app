@@ -11,6 +11,61 @@
 body {
   margin: 0;
 }
-.home {
+.nav {
+  display: flex;
+  gap: 8px;
+  padding: 8px 24px;
+  border-bottom: 1px solid #8884;
+}
+.nav button[aria-current='true'] {
+  font-weight: 600;
+}
+.page {
   padding: 24px;
+  max-width: 900px;
+}
+.muted {
+  opacity: 0.7;
+}
+fieldset {
+  border: 1px solid #8886;
+  margin-bottom: 12px;
+}
+.radio {
+  margin-right: 16px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+  max-width: 480px;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.alert {
+  border: 1px solid #d9534f;
+  background: #d9534f22;
+  padding: 8px 12px;
+  border-radius: 4px;
+}
+.meter {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  align-items: center;
+  margin: 8px 0;
+}
+.meter-track {
+  height: 14px;
+  background: #8883;
+  border-radius: 7px;
+  overflow: hidden;
+}
+.meter-fill {
+  height: 100%;
+  background: #2e9d5b;
+  transition: width 80ms linear;
 }

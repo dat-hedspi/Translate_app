@@ -12,7 +12,8 @@ type Leaves<T, P extends string = ''> = {
 
 export type MessageKey = Leaves<Messages>;
 
-export function t(key: MessageKey): string {
+/** Lấy chuỗi; `{name}` trong chuỗi được thay bằng `params.name`. */
+export function t(key: MessageKey, params?: Record<string, string | number>): string {
   let node: unknown = vi;
   for (const part of key.split('.')) {
     if (typeof node !== 'object' || node === null || !(part in node)) {
@@ -20,5 +21,6 @@ export function t(key: MessageKey): string {
     }
     node = (node as Record<string, unknown>)[part];
   }
-  return typeof node === 'string' ? node : key;
+  if (typeof node !== 'string') return key;
+  return params ? node.replace(/\{(\w+)\}/g, (m, name: string) => (name in params ? String(params[name]) : m)) : node;
 }

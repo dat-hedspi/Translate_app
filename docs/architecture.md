@@ -1,9 +1,10 @@
 # Kiến trúc đề xuất: Ứng dụng dịch realtime cho cuộc họp
 
-> Phiên bản: 1.1 · Ngày: 2026-12-07 · Đầu vào: [srs.md](srs.md) v1.2
+> Phiên bản: 1.2 · Ngày: 2026-12-07 · Đầu vào: [srs.md](srs.md) v1.2
 > v1.1: dịch realtime bằng Azure Translator; kiểm tra theo ngữ cảnh và memo bằng Claude Code chạy nền (gói Claude của người dùng); bỏ Claude API.
+> v1.2: cập nhật ADR-002 theo kết quả spike C01 (Linux dùng `parec`; Windows/macOS dùng loopback của Electron; khung gửi qua `ipcRenderer.send`).
 > Bối cảnh: dự án cá nhân, toàn bộ code do AI viết (vibe code), ưu tiên ra bản dùng được nhanh nhất.
-> Các ADR ở trạng thái **Đề xuất**. ADR-002 và ADR-003 chỉ chốt sau chunk spike C01, C02 (xem [implementation-plan.md](implementation-plan.md)).
+> Các ADR ở trạng thái **Đề xuất**. ADR-002 đã cập nhật sau spike C01 (chốt từng OS khi có kết quả test tay, xem [test-log.md](test-log.md)); ADR-003 chốt sau C02 (xem [implementation-plan.md](implementation-plan.md)).
 
 ## 1. Tổng quan
 
@@ -64,18 +65,23 @@ graph LR
 - **Áp dụng cho:** toàn bộ FR; FR-SYS-001, FR-DSP-011.
 
 ### ADR-002: Thu âm thanh
-- **Micro:** `getUserMedia` + AudioWorklet trong một cửa sổ ẩn (hoặc renderer). Bật `echoCancellation` và `noiseSuppression`, resample về PCM 16 kHz mono, gửi sang main qua IPC (MessagePort).
-- **Âm thanh hệ thống:**
+- **Micro:** `getUserMedia` + AudioWorklet trong renderer. Bật `echoCancellation`, `noiseSuppression`, `autoGainControl`. Worklet trộn về mono, luồng chính của renderer resample về PCM 16 kHz mono Int16 (`StreamingResampler`, windowed-sinc, có lọc chống méo), gửi khung 100 ms sang main qua `ipcRenderer.send('audio:frame')`.
+  - *Đổi so với v1.1:* bỏ MessagePort. 10 khung / giây / nguồn, mỗi khung 3,2 KB, nên IPC thường là đủ và đơn giản hơn. Nếu C17 đo thấy trễ thì mới chuyển sang MessagePort.
+- **Âm thanh hệ thống (kết quả spike C01, Electron 45.6.1):**
 
-| OS | Cách làm đề xuất | Phương án dự phòng |
-|---|---|---|
-| Windows 10/11 | `desktopCapturer` / `setDisplayMediaRequestHandler` với audio loopback | Native addon WASAPI loopback |
-| macOS 13+ | Dùng loopback của Electron nếu bản Electron đang dùng hỗ trợ trên macOS (kiểm tra ở C01) | Helper Swift dùng ScreenCaptureKit (`SCStream`, `capturesAudio`), xuất PCM ra stdout; cần quyền Screen Recording |
-| Ubuntu 22.04+ | Nguồn "Monitor of …" của PulseAudio/PipeWire như một thiết bị vào | Gọi `parec`/`pw-record` làm child process |
+| OS | Cách làm đã chọn | Bằng chứng | Phương án dự phòng |
+|---|---|---|---|
+| Windows 10/11 | `setDisplayMediaRequestHandler` trả `audio: 'loopback'`; renderer gọi `getDisplayMedia`, bỏ track video | Tài liệu Electron 45 (`electron.d.ts`, `Streams.audio`): loopback "currently only supported on Windows". **Chưa test tay** | Native addon WASAPI loopback |
+| macOS 14.2+ | Như Windows. Từ Electron 39, Chromium dùng CoreAudio Tap trên macOS 14.2+. Cần khóa `NSAudioCaptureUsageDescription` trong Info.plist (đã thêm vào electron-builder) và quyền "System Audio Recording"; thiếu quyền thì track ở trạng thái `ended`, app báo `system-audio-denied` | Tài liệu desktopCapturer bản hiện hành; PR electron#53646. **Chưa test tay** | Helper Swift ScreenCaptureKit |
+| macOS 13–14.1 | Chưa rõ loopback có chạy không (CoreAudio Tap cần 14.2) | Chưa có | Helper Swift ScreenCaptureKit (`SCStream`, `capturesAudio`) nếu test tay thất bại |
+| Ubuntu 22.04+ | Main process chạy `parec --device=@DEFAULT_MONITOR@ --format=s16le --rate=16000 --channels=1 --raw`; PulseAudio / PipeWire (pipewire-pulse) tự đổi định dạng | Spike trên Ubuntu + PulseAudio: thu được tiếng phát ra (RMS 0,09–0,16). Chromium **không** liệt kê nguồn "Monitor of …" làm micro; loopback qua `getDisplayMedia` lần được lần lỗi `Invalid capture constraints` | Thiếu `parec` thì hướng dẫn `sudo apt install pulseaudio-utils`. Không dùng `pw-record` vì bản đang có không ghi rõ cách xuất raw ra stdout |
 
-- **"Cả hai" (FR-AUD-003):** hai luồng riêng, mỗi luồng một phiên STT. Nhờ vậy biết chắc nguồn âm của từng câu (FR-SPK-004) và tránh trộn tiếng.
+- **Bẫy trên Linux:** âm lượng của nguồn monitor có thể bị đặt rất thấp (máy dev: 8%, −66 dB), khi đó thu được gần như im lặng. App đọc mức này bằng `pactl get-source-volume @DEFAULT_MONITOR@`, cảnh báo khi dưới 50% và có nút "Đặt về 100%". App chỉ đổi khi người dùng bấm nút.
+- **Quyền (FR-AUD-007):** main kiểm tra trước khi thu: micro trên macOS / Windows qua `systemPreferences.getMediaAccessStatus` (macOS hỏi nếu chưa quyết định), Screen Recording trên macOS, `parec` trên Linux. Renderer báo thêm lỗi chỉ phát hiện được khi mở luồng (từ chối micro, track `ended`). Quyền `media` chỉ cấp cho trang của app.
+- **"Cả hai" (FR-AUD-003):** hai luồng riêng, mỗi luồng một phiên STT. Nhờ vậy biết chắc nguồn âm của từng câu (FR-SPK-004) và tránh trộn tiếng. Spike Linux: hai file ghi riêng, tiếng phát ra chỉ có ở luồng hệ thống khi dùng tai nghe.
 - **Rủi ro:** micro thu lại tiếng loa khi họp online, sinh câu trùng. Khuyến nghị dùng tai nghe; C09 có thêm bước lọc câu trùng giữa hai nguồn trong khoảng 2 giây.
-- **Trạng thái:** chốt sau spike C01.
+- **Module:** `src/main/audio/` (`AudioSource`, `AudioCaptureService`, `LinuxSystemSource`, `permissions`), `src/renderer/audio/` (worklet, `capture.ts`), `src/shared/audio/` (resample, PCM, WAV).
+- **Trạng thái:** Linux **chốt**. Windows, macOS **chờ test tay** theo [test-log.md](test-log.md).
 
 ### ADR-003: Nhận dạng giọng nói (STT) qua adapter
 - **Interface `SttProvider`:** `start(lang, candidates, phraseList) → stream` các sự kiện `{partial | final, text, lang, speaker, confidence, tStart, tEnd}`.

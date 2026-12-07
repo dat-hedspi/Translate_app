@@ -3,11 +3,61 @@
     "title": "Dịch họp realtime",
     "tagline": "Dịch trực tiếp cuộc họp Việt, Anh, Nhật"
   },
+  "nav": {
+    "home": "Trang chủ",
+    "audioDebug": "Kiểm tra âm thanh (tạm)"
+  },
   "home": {
     "heading": "Xin chào",
     "versionLabel": "Phiên bản",
     "platformLabel": "Hệ điều hành",
     "loading": "Đang tải…",
     "loadError": "Không lấy được thông tin ứng dụng."
+  },
+  "audio": {
+    "heading": "Kiểm tra thu âm",
+    "note": "Màn hình tạm để kiểm tra thu âm trên từng hệ điều hành. Các bản ghi thử chỉ lưu trên máy này.",
+    "modeLabel": "Nguồn âm",
+    "mode": {
+      "mic": "Micro",
+      "system": "Âm thanh hệ thống",
+      "both": "Cả hai"
+    },
+    "deviceLabel": "Thiết bị micro",
+    "defaultDevice": "Mặc định của hệ thống",
+    "noDevice": "Không tìm thấy micro nào",
+    "start": "Bắt đầu thu",
+    "stop": "Dừng",
+    "starting": "Đang khởi động…",
+    "levelMic": "Mức âm micro",
+    "levelSystem": "Mức âm hệ thống",
+    "record": "Ghi thử 10 giây",
+    "recording": "Đang ghi…",
+    "recordedFiles": "File đã ghi",
+    "seconds": "giây",
+    "openFolder": "Mở thư mục bản ghi",
+    "cannotStart": "Chưa thể bắt đầu thu âm",
+    "deviceLost": {
+      "mic": "Mất kết nối micro. Kiểm tra thiết bị rồi bấm Bắt đầu thu lại.",
+      "system": "Ngừng thu được âm thanh hệ thống. Bấm Bắt đầu thu lại."
+    },
+    "monitorLow": "Âm lượng nguồn thu âm thanh hệ thống (Monitor) đang ở {percent}%, có thể thu được rất nhỏ hoặc im lặng.",
+    "monitorFix": "Đặt về 100%",
+    "error": "Có lỗi khi thu âm."
+  },
+  "guide": {
+    "micDenied": {
+      "mac": "macOS chưa cho phép dùng micro. Mở Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Micro, bật cho Dịch họp, rồi mở lại app.",
+      "win": "Windows đang chặn micro. Mở Cài đặt → Quyền riêng tư & bảo mật → Micro, bật \"Truy cập micro\" và \"Cho phép ứng dụng máy tính truy cập micro\", rồi thử lại.",
+      "linux": "Không mở được micro. Kiểm tra micro đã cắm, không bị ứng dụng khác chiếm, và được chọn trong Cài đặt → Âm thanh."
+    },
+    "screenDenied": {
+      "mac": "macOS chưa cho phép thu âm thanh hệ thống. Mở Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Ghi màn hình & âm thanh hệ thống, bật cho Dịch họp, rồi mở lại app."
+    },
+    "systemAudioDenied": {
+      "mac": "macOS chưa cho phép ghi âm thanh hệ thống. Mở Cài đặt hệ thống → Quyền riêng tư & Bảo mật → Ghi màn hình & âm thanh hệ thống, bật mục \"Chỉ âm thanh hệ thống\" cho Dịch họp, rồi mở lại app."
+    },
+    "linuxToolMissing": "Cần lệnh parec để thu âm thanh hệ thống. Mở Terminal và chạy: sudo apt install pulseaudio-utils",
+    "captureFailed": "Không thu được nguồn âm này. Kiểm tra thiết bị phát (loa / tai nghe) đang bật rồi thử lại."
   }
 }

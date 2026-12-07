@@ -19,3 +19,9 @@ describe('i18n tiếng Việt', () => {
     for (const s of strings) expect(s.trim()).not.toBe('');
   });
 });
+
+describe('i18n tham số', () => {
+  it('thay {percent} trong chuỗi', () => {
+    expect(t('audio.monitorLow', { percent: 8 })).toContain('8%');
+  });
+});

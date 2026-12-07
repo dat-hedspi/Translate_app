@@ -1,8 +1,48 @@
-import { join } from 'node:path';
-import { app, BrowserWindow, ipcMain, shell } from 'electron';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import {
+  app,
+  BrowserWindow,
+  desktopCapturer,
+  ipcMain,
+  session,
+  shell,
+  systemPreferences,
+  type WebContents,
+} from 'electron';
+import type { IpcEventChannel, IpcEventContract } from '@shared/ipc-contract';
 import vi from '../renderer/i18n/vi.json';
 import { readAppInfo } from './app-info';
+import { AudioCaptureService } from './audio/capture-service';
+import { isParecAvailable, LinuxSystemSource } from './audio/linux-system-source';
+import { getMonitorVolumePercent, setMonitorVolumeFull } from './audio/linux-monitor-volume';
+import { checkCapturePermissions, type MediaAccessProbe } from './audio/permissions';
+import { clampRecordSeconds, isCaptureMode, isRendererError, isSourceKind, toPcmFrame } from './audio/validate';
 import { registerIpcHandlers } from './ipc';
+
+let mainWindow: BrowserWindow | null = null;
+
+/**
+ * Chỉ dùng cho E2E (bản chưa đóng gói): thư mục dữ liệu tạm và bỏ qua hộp thoại quyền của hệ điều hành,
+ * vì E2E dùng micro giả của Chromium (--use-fake-device-for-media-stream).
+ */
+const e2e = !app.isPackaged && process.env['TRANSLATE_APP_E2E'] === '1';
+const e2eUserData = process.env['TRANSLATE_APP_USER_DATA'];
+if (e2e && e2eUserData) app.setPath('userData', e2eUserData);
+
+function sendEvent<C extends IpcEventChannel>(
+  target: WebContents | undefined,
+  channel: C,
+  payload: IpcEventContract[C],
+) {
+  if (target && !target.isDestroyed()) target.send(channel, payload);
+}
+
+function isAppUrl(url: string): boolean {
+  const devUrl = process.env['ELECTRON_RENDERER_URL'];
+  if (!app.isPackaged && devUrl && url.startsWith(new URL(devUrl).origin)) return true;
+  return url.startsWith('file://');
+}
 
 function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
@@ -25,6 +65,9 @@ function createMainWindow(): BrowserWindow {
     if (url.startsWith('https://')) void shell.openExternal(url);
     return { action: 'deny' };
   });
+  win.webContents.on('will-navigate', (e, url) => {
+    if (!isAppUrl(url)) e.preventDefault();
+  });
 
   const devUrl = process.env['ELECTRON_RENDERER_URL'];
   if (!app.isPackaged && devUrl) {
@@ -35,17 +78,110 @@ function createMainWindow(): BrowserWindow {
   return win;
 }
 
-void app.whenReady().then(() => {
-  registerIpcHandlers(ipcMain, {
-    'app:get-info': () =>
-      readAppInfo({ getName: () => app.getName(), getVersion: () => app.getVersion(), platform: process.platform }),
+/** Quyền media chỉ cấp cho trang của app; thu âm thanh hệ thống trên Windows/macOS qua loopback (ADR-002). */
+function setupMediaPermissions(): void {
+  const ses = session.defaultSession;
+  ses.setPermissionRequestHandler((_wc, permission, callback, details) => {
+    const origin = 'requestingUrl' in details ? details.requestingUrl : '';
+    callback(permission === 'media' && isAppUrl(origin));
   });
+  ses.setPermissionCheckHandler(
+    (_wc, permission, requestingOrigin) => permission === 'media' && isAppUrl(requestingOrigin),
+  );
 
-  createMainWindow();
+  ses.setDisplayMediaRequestHandler((_request, callback) => {
+    if (process.platform === 'linux') {
+      callback(null); // Linux dùng parec ở main (spike C01).
+      return;
+    }
+    desktopCapturer.getSources({ types: ['screen'] }).then(
+      (sources) => {
+        const first = sources[0];
+        callback(first ? { video: first, audio: 'loopback' } : null);
+      },
+      () => callback(null),
+    );
+  });
+}
+
+function createAudioService(): AudioCaptureService {
+  const probe: MediaAccessProbe = {
+    getMediaAccessStatus: (type) =>
+      e2e || process.platform === 'linux' ? 'granted' : systemPreferences.getMediaAccessStatus(type),
+    askForMediaAccess: (type) =>
+      process.platform === 'darwin' ? systemPreferences.askForMediaAccess(type) : Promise.resolve(true),
+  };
+  const service = new AudioCaptureService({
+    platform: process.platform,
+    checkPermissions: async (mode) =>
+      checkCapturePermissions({
+        mode,
+        platform: process.platform,
+        probe,
+        linuxToolAvailable: process.platform !== 'linux' || (await isParecAvailable()),
+      }),
+    createLinuxSystemSource: () => new LinuxSystemSource(),
+    writeFile: async (path, data) => {
+      await mkdir(dirname(path), { recursive: true });
+      await writeFile(path, data);
+    },
+    recordingsDir: join(app.getPath('userData'), 'debug-recordings'),
+    now: () => new Date(),
+  });
+  service.on('level', (e) => sendEvent(mainWindow?.webContents, 'audio:level', e));
+  service.on('device-lost', (e) => sendEvent(mainWindow?.webContents, 'audio:device-lost', e));
+  return service;
+}
+
+void app.whenReady().then(() => {
+  setupMediaPermissions();
+  const audio = createAudioService();
+  const recordingsDir = join(app.getPath('userData'), 'debug-recordings');
+
+  registerIpcHandlers(
+    ipcMain,
+    {
+      'app:get-info': () =>
+        readAppInfo({ getName: () => app.getName(), getVersion: () => app.getVersion(), platform: process.platform }),
+      'audio:start': (req) => {
+        if (!isCaptureMode(req?.mode)) throw new Error('Chế độ thu không hợp lệ');
+        return audio.start({ mode: req.mode });
+      },
+      'audio:stop': async () => {
+        await audio.stop();
+        return undefined;
+      },
+      'audio:record': (req) => audio.record(clampRecordSeconds(req)),
+      'audio:open-recordings-folder': async () => {
+        await mkdir(recordingsDir, { recursive: true });
+        await shell.openPath(recordingsDir);
+        return undefined;
+      },
+      'audio:get-monitor-volume': async () => ({
+        percent: process.platform === 'linux' ? await getMonitorVolumePercent() : null,
+      }),
+      'audio:set-monitor-volume-full': async () => ({
+        percent: process.platform === 'linux' ? await setMonitorVolumeFull() : null,
+      }),
+    },
+    {
+      'audio:frame': (kind, pcm) => {
+        const frame = toPcmFrame(pcm);
+        if (isSourceKind(kind) && frame) audio.pushRendererFrame(kind, frame);
+      },
+      'audio:renderer-error': (kind, reason) => {
+        if (isSourceKind(kind) && isRendererError(reason)) audio.reportRendererFailure(kind);
+      },
+    },
+    (event) => mainWindow !== null && event.sender.id === mainWindow.webContents.id,
+  );
+
+  mainWindow = createMainWindow();
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createMainWindow();
+    if (BrowserWindow.getAllWindows().length === 0) mainWindow = createMainWindow();
   });
+  app.on('before-quit', () => void audio.stop());
 });
 
 app.on('window-all-closed', () => {

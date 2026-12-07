@@ -18,6 +18,10 @@ mac:
     - target: dmg
       arch: [x64, arm64]
   category: public.app-category.productivity
+  # FR-AUD-007 / ADR-002: macOS cần lời giải thích khi xin quyền micro và ghi âm thanh hệ thống (14.2+).
+  extendInfo:
+    NSMicrophoneUsageDescription: Dịch họp cần micro để nghe và dịch lời nói trong cuộc họp.
+    NSAudioCaptureUsageDescription: Dịch họp cần thu âm thanh hệ thống để dịch lời nói từ ứng dụng họp online.
 linux:
   executableName: translate-app
   target: [AppImage, deb]
