@@ -19,8 +19,13 @@ import { getMonitorVolumePercent, setMonitorVolumeFull } from './audio/linux-mon
 import { checkCapturePermissions, type MediaAccessProbe } from './audio/permissions';
 import { clampRecordSeconds, isCaptureMode, isRendererError, isSourceKind, toPcmFrame } from './audio/validate';
 import { registerIpcHandlers } from './ipc';
+import { logEvent } from './log';
+import { ElectronSecretBox } from './storage/electron-secret-box';
+import { isStorageError, openAppStorage, type AppStorage } from './storage';
+import { FakeSecretBox, type SecretBox } from './storage/secret-box';
 
 let mainWindow: BrowserWindow | null = null;
+let storage: AppStorage | null = null;
 
 /**
  * Chỉ dùng cho E2E (bản chưa đóng gói): thư mục dữ liệu tạm và bỏ qua hộp thoại quyền của hệ điều hành,
@@ -104,6 +109,20 @@ function setupMediaPermissions(): void {
   });
 }
 
+/**
+ * Mở CSDL mã hóa (ADR-005). Lỗi chỉ ghi mã lỗi, không ghi đường dẫn hay nội dung (NFR-OBS-001).
+ * Cách báo lỗi cho người dùng làm ở C05 / C15. E2E dùng kho khóa giả để chạy được trên CI không có keyring.
+ */
+async function initStorage(): Promise<void> {
+  const box: SecretBox = e2e ? new FakeSecretBox('e2e') : new ElectronSecretBox();
+  try {
+    storage = await openAppStorage(app.getPath('userData'), box);
+    if (storage.protection === 'weak') logEvent('warn', 'storage:weak-protection');
+  } catch (e) {
+    logEvent('error', `storage:${isStorageError(e) ? e.code : 'unknown'}`);
+  }
+}
+
 function createAudioService(): AudioCaptureService {
   const probe: MediaAccessProbe = {
     getMediaAccessStatus: (type) =>
@@ -133,8 +152,9 @@ function createAudioService(): AudioCaptureService {
   return service;
 }
 
-void app.whenReady().then(() => {
+void app.whenReady().then(async () => {
   setupMediaPermissions();
+  await initStorage();
   const audio = createAudioService();
   const recordingsDir = join(app.getPath('userData'), 'debug-recordings');
 
@@ -182,6 +202,10 @@ void app.whenReady().then(() => {
     if (BrowserWindow.getAllWindows().length === 0) mainWindow = createMainWindow();
   });
   app.on('before-quit', () => void audio.stop());
+  app.on('will-quit', () => {
+    storage?.close();
+    storage = null;
+  });
 });
 
 app.on('window-all-closed', () => {

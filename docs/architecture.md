@@ -148,8 +148,14 @@ graph LR
 ### ADR-005: Lưu trữ cục bộ có mã hóa
 - **CSDL:** SQLite qua `better-sqlite3-multiple-ciphers` (SQLCipher), có FTS5 để tìm kiếm (FR-HIS-002).
 - **Khóa mã hóa:** sinh ngẫu nhiên lần đầu, bọc bằng Electron `safeStorage` (Windows DPAPI / macOS Keychain / Linux libsecret), nên gắn với tài khoản hệ điều hành (NFR-SEC-001). API key lưu cùng cơ chế (NFR-SEC-002).
+- **Đã làm ở C04** (`src/main/storage/`):
+  - `better-sqlite3-multiple-ciphers` 13.2 (SQLite 3.54, bản build N-API dựng sẵn cho cả 3 hệ điều hành; dùng chung cho Node khi test và Electron, không phải build lại). Mã hóa kiểu SQLCipher v4, khóa thô 32 byte.
+  - Khóa lưu trong `<userData>/data/db.key`, bọc bằng `safeStorage` bản bất đồng bộ (bản đồng bộ đã deprecated từ Electron 45). Mất file khóa khi đã có CSDL thì báo lỗi, không tự tạo khóa mới.
+  - Linux không có kho khóa (backend `basic_text`) thì vẫn chạy nhưng đánh dấu bảo vệ yếu; C05 sẽ cảnh báo.
+  - Tìm kiếm: FTS5 tokenizer `trigram remove_diacritics 1` (tìm được chuỗi con, không phân biệt dấu). Chữ "đ" được đổi sẵn thành "d" trong chỉ mục và trong từ khóa. Từ ngắn dưới 3 ký tự được ghép với từ bên cạnh; nếu cả từ khóa dưới 3 ký tự (vd "会議") thì tìm bằng LIKE.
+  - Đóng gói: chỉ kèm file `.node` của hệ điều hành đích (electron-builder.yml).
 - **Ghi dữ liệu:**
-  - Mỗi câu chốt được ghi ngay một transaction, chế độ WAL, nên mất tối đa < 10 giây (NFR-REL-001).
+  - Mỗi câu chốt được ghi ngay một transaction, chế độ WAL, `synchronous = FULL`, nên mất tối đa < 10 giây (NFR-REL-001). Test kill -9 lúc đang ghi: không mất câu đã ghi xong.
   - Âm thanh giữ tạm khi mất mạng ghi ra file tạm đã mã hóa, xóa ngay sau khi dịch bù (NFR-SEC-005).
 - **Bảng chính:**
   - `meetings` (id, tên, khách, người tham gia, chủ đề, nguồn, đích, nguồn âm, trạng thái, thời điểm bắt đầu/kết thúc)

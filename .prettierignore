@@ -3,3 +3,7 @@ release
 node_modules
 docs
 package-lock.json
+.github/agents
+.github/hooks
+.github/skills
+.impeccable

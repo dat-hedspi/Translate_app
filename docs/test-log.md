@@ -34,3 +34,29 @@ Ghi kết quả test tay theo từng chunk (xem tiêu chí AT-Cxx trong [impleme
 | | Windows 10/11 | T1–T7 | Chưa test | Cần máy thật (máy ảo thường không có âm thanh hệ thống) |
 | | macOS 14.2+ | T1–T7 | Chưa test | Nếu T3 không ra tiếng: kiểm tra quyền "Ghi màn hình & âm thanh hệ thống" |
 | | macOS 13–14.1 | T3 | Chưa test | Có thể không chạy được, khi đó phải viết helper Swift (ADR-002) |
+
+## C04: Lưu trữ mã hóa
+
+Phần tự động (unit + E2E) chạy trong `npm test` và `npm run test:e2e`. Test tay chỉ cần cho kho khóa thật của từng hệ điều hành, vì test tự động dùng kho khóa giả.
+
+### Cách test
+
+Mở app (bản `npm run dev` hoặc bản đóng gói), rồi đóng app. Thư mục dữ liệu:
+- Windows: `%APPDATA%\translate-app\data\`
+- macOS: `~/Library/Application Support/translate-app/data/`
+- Linux: `~/.config/translate-app/data/`
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| S1 | Tạo CSDL mã hóa (NFR-SEC-001) | Mở app lần đầu | Có `app.db` và `db.key`. 16 byte đầu của `app.db` không phải chữ "SQLite format 3" |
+| S2 | Mở lại | Đóng rồi mở app | Không báo lỗi. macOS có thể hỏi quyền Keychain một lần: chọn "Always Allow" |
+| S3 | Sang tài khoản khác (NFR-SEC-001) | Chép thư mục `data` sang tài khoản hệ điều hành khác (hoặc máy khác), mở app ở đó | App không đọc được dữ liệu cũ (hiện ở log là `storage:key-unreadable`; màn báo lỗi làm ở C15) |
+
+### Kết quả
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-07 | Ubuntu GNOME, Electron 45.6.1 (AI chạy tự động) | S1 | Đạt | `safeStorage` dùng `gnome_libsecret`. Bản đóng gói (`electron-builder --dir`) tạo được `app.db` mã hóa |
+| 2026-12-07 | Unit test (kho khóa giả) | S3, tắt đột ngột | Đạt | Chép sang "tài khoản" khác → `key-unreadable`; kill -9 khi đang ghi 200 câu → mở lại được, không mất câu đã ghi xong |
+| | Windows 10/11 | S1–S3 | Chưa test | DPAPI |
+| | macOS | S1–S3 | Chưa test | Keychain; bản chưa ký số có thể hỏi quyền mỗi lần build lại |

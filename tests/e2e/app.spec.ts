@@ -1,5 +1,5 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
-import { mkdtempSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RecordingFile, RendererApi } from '../../src/shared/ipc-contract';
@@ -30,6 +30,13 @@ test('FR-SYS-008: cửa sổ chính có tiêu đề tiếng Việt và gọi đ�
   await expect(page).toHaveTitle('Dịch họp realtime');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Dịch họp realtime');
   await expect(page.getByTestId('app-version')).toHaveText('0.1.0');
+});
+
+test('AT-C04 / NFR-SEC-001: khởi động tạo CSDL mã hóa và file khóa đã bọc', async () => {
+  const dbFile = join(userData, 'data', 'app.db');
+  await expect.poll(() => existsSync(dbFile), { timeout: 10_000 }).toBe(true);
+  expect(existsSync(join(userData, 'data', 'db.key'))).toBe(true);
+  expect(readFileSync(dbFile).subarray(0, 15).toString('latin1')).not.toBe('SQLite format 3');
 });
 
 test('AT-C01 / FR-AUD-001, 004: thu micro, thấy mức âm và ghi được WAV 16 kHz mono', async () => {

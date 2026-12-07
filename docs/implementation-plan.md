@@ -62,6 +62,19 @@ Cuối cùng: tóm tắt đã làm gì, FR nào đã đáp ứng, cái gì cần
 
 Có thể dùng pipeline `myself-dev-all` (phân tích → thiết kế → code → review) cho các chunk lớn (C07, C09, C12). Chunk nhỏ thì giao thẳng bằng prompt trên.
 
+**Giao diện: dùng impeccable** (người dùng yêu cầu ngày 2026-12-07). Skill `impeccable` đã cài trong dự án tại `.github/skills/impeccable/SKILL.md`. Claude Code đọc file này trực tiếp và làm theo.
+- **Chunk có giao diện:** C05 (Cài đặt), C06 (tạo cuộc họp), C08 (hai khung), C19 (hiển thị câu đã sửa), C12 (xem memo), C13 (lịch sử), C10 (từ điển), C11 (cửa sổ nhỏ), C15 (kiểm tra thiết bị, khôi phục). Màn debug âm thanh của C01 là màn tạm, không cần thiết kế.
+- **Lần đầu, ở C05, trước khi code giao diện:**
+  - chạy `impeccable init` để tạo `PRODUCT.md` (sản phẩm, người dùng, bối cảnh họp);
+  - chốt hướng thiết kế cho cả app (`new-work`, phần visual world) và ghi vào `DESIGN.md`: màu, chữ, khoảng cách, token.
+  - Hai file này dùng chung cho mọi chunk giao diện sau.
+- **Mỗi chunk có giao diện:**
+  - thiết kế màn hình theo impeccable, chế độ **Operate** (app làm việc, ưu tiên dễ đọc khi đang họp);
+  - đọc `reference/craft-floor.md` trước khi sửa giao diện;
+  - xem ảnh chụp màn hình thật (Playwright chụp cửa sổ Electron) trước khi kết thúc;
+  - cuối chunk chạy `audit` và `polish`.
+- **Quy tắc của dự án vẫn giữ:** chữ 100% tiếng Việt trong `vi.json`, renderer không gọi mạng. Font và tài nguyên đóng gói kèm app, không tải từ CDN.
+
 **Chi phí khi phát triển và khi dùng:**
 - Code bằng Claude Code với gói Claude của bạn (đăng nhập hoặc `claude setup-token`).
 - App không dùng Claude API. Kiểm tra theo ngữ cảnh và memo gọi Claude Code đã đăng nhập trên máy, tính vào hạn mức gói.

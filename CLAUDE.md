@@ -13,6 +13,7 @@ App desktop (Electron + TypeScript + React) dịch realtime cuộc họp Việt 
 
 - TypeScript strict, không `any` trừ khi có lý do ghi rõ.
 - Giao diện 100% tiếng Việt, chuỗi nằm trong `src/renderer/i18n/vi.json`.
+- Làm giao diện bằng skill impeccable (`.github/skills/impeccable/SKILL.md`): đọc và làm theo trước khi code bất kỳ màn hình nào. Lần đầu (C05) tạo `PRODUCT.md` + `DESIGN.md`, các màn sau theo đúng hai file đó. Chi tiết: mục 2 của `docs/implementation-plan.md`.
 - API key, CSDL, mọi lời gọi mạng chỉ ở main process. Renderer chỉ gọi qua `src/shared/ipc-contract.ts`.
 - Không ghi nội dung cuộc họp hay API key vào log.
 - Mọi nhà cung cấp ngoài (STT, dịch, Claude Code) đi qua interface (`SttProvider`, `Translator`, `ClaudeCodeRunner`, `MemoGenerator`) và có bản Fake. Test unit/E2E chỉ dùng Fake: không gọi API thật, không tốn tiền.

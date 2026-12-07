@@ -7,9 +7,13 @@ directories:
 files:
   - out/**
   - package.json
+  # SQLite mã hóa (ADR-005): chỉ cần file .node dựng sẵn, bỏ mã nguồn C. File .node của hệ điều hành khác bị bỏ ở từng mục bên dưới.
+  - '!node_modules/better-sqlite3-multiple-ciphers/{deps,src,binding.gyp}{,/**}'
 asarUnpack: []
 win:
   target: nsis
+  files:
+    - '!node_modules/better-sqlite3-multiple-ciphers/prebuilds/{darwin,linux,linuxmusl}-*'
 nsis:
   oneClick: false
   allowToChangeInstallationDirectory: true
@@ -18,12 +22,16 @@ mac:
     - target: dmg
       arch: [x64, arm64]
   category: public.app-category.productivity
+  files:
+    - '!node_modules/better-sqlite3-multiple-ciphers/prebuilds/{win32,linux,linuxmusl}-*'
   # FR-AUD-007 / ADR-002: macOS cần lời giải thích khi xin quyền micro và ghi âm thanh hệ thống (14.2+).
   extendInfo:
     NSMicrophoneUsageDescription: Dịch họp cần micro để nghe và dịch lời nói trong cuộc họp.
     NSAudioCaptureUsageDescription: Dịch họp cần thu âm thanh hệ thống để dịch lời nói từ ứng dụng họp online.
 linux:
   executableName: translate-app
+  files:
+    - '!node_modules/better-sqlite3-multiple-ciphers/prebuilds/{darwin,win32}-*'
   target: [AppImage, deb]
   category: Office
   maintainer: translate-app
