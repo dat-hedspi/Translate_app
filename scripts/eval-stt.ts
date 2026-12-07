@@ -225,7 +225,9 @@ async function probe(provider: SttProvider): Promise<void> {
   );
   const errs = both.flatMap((r) => r.errors);
   process.stdout.write(errs.length ? `LỖI ${errs.map((e) => `${e.code}: ${e.message}`).join('; ')}\n` : 'OK\n');
-  process.stdout.write('3) Nhãn người nói, độ chính xác: chạy với bộ mẫu (--dir).\n');
+  process.stdout.write(
+    'Lưu ý: probe chỉ gửi im lặng nên không kiểm nhãn người nói và độ chính xác. Hai mục này cần bộ mẫu: npm run eval:stt -- --provider soniox --dir <thư mục>\n',
+  );
 }
 
 async function main(): Promise<void> {

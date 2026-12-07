@@ -1,7 +1,7 @@
 # PoC nhận dạng giọng nói (C02)
 
 > Ngày: 2026-12-07 · Liên quan: ADR-003, ADR-004 ([architecture.md](architecture.md)), USER-P4-7 ([srs.md](srs.md) v1.3), NT-02
-> Trạng thái: **đã chọn nhà cung cấp (Soniox), chưa có số đo.** Số đo cần key Soniox và bộ mẫu thật (mục 4).
+> Trạng thái: **đã chọn nhà cung cấp (Soniox); `--probe` đạt (2026-12-07); chưa có số đo độ chính xác.** Số đo cần bộ mẫu thật (mục 4).
 
 ## 1. Kết luận
 
@@ -92,4 +92,4 @@ Ngưỡng (TBD-04, NFR-ACC-003, NFR-ACC-004, NFR-PERF-001):
 |---|---|---|---|---|---|---|---|---|
 | | Soniox, endpoint bật | chưa có | chưa có | chưa có | chưa có | chưa có | chưa có | |
 | | Soniox, endpoint tắt | chưa có | chưa có | chưa có | chưa có | chưa có | chưa có | |
-| | `--probe`: 2 phiên đồng thời | — | — | — | — | — | — | chưa có |
+| 2026-12-07 | `--probe`: key + 1 phiên vi-VN/ja-JP + 2 phiên đồng thời | — | — | — | — | — | — | **Đạt**: key hợp lệ, 2 phiên đồng thời không bị từ chối (chế độ "Cả hai" khả thi). Probe chỉ gửi im lặng nên không đo độ chính xác |
