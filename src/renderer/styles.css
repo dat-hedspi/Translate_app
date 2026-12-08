@@ -1343,3 +1343,10 @@ select.input {
 .memo-transcript li.is-target {
   background: var(--field);
 }
+
+/* ---- C09: chọn micro khác ngay trong lúc họp (FR-AUD-006) ---- */
+.source-pick .source-device {
+  margin: 0;
+  flex: 0 1 320px;
+  min-width: 220px;
+}

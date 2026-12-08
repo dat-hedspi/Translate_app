@@ -292,10 +292,10 @@
     "endConfirmNo": "Tiếp tục họp",
     "startedAt": "Bắt đầu lúc {time}",
     "errors": {
-      "auth": "Soniox từ chối key. Kiểm tra key trong Cài đặt rồi bấm Tiếp tục.",
-      "quota": "Tài khoản Soniox đã hết hạn mức. Nạp thêm rồi bấm Tiếp tục.",
+      "auth": "Soniox từ chối key (key sai, hết hạn hoặc đã bị thu hồi). Kiểm tra tài khoản trên console.soniox.com, cập nhật key trong Cài đặt rồi bấm Tiếp tục. Phần đã ghi vẫn được giữ.",
+      "quota": "Tài khoản Soniox đã hết hạn mức hoặc hết tiền. Nạp thêm trên console.soniox.com rồi bấm Tiếp tục. Phần đã ghi vẫn được giữ.",
       "network": "Mất kết nối tới Soniox. Kiểm tra mạng rồi bấm Tiếp tục.",
-      "device-lost": "Mất nguồn âm (thiết bị bị rút hoặc bị tắt). Kiểm tra thiết bị rồi bấm Tiếp tục.",
+      "device-lost": "Mất nguồn âm (thiết bị bị rút hoặc bị tắt). Chọn nguồn âm hoặc micro khác bên dưới rồi bấm Tiếp tục. Phần đã ghi vẫn được giữ.",
       "unknown": "Dịch vụ nhận dạng gặp lỗi. Bấm Tiếp tục để thử lại.",
       "no-key": "Chưa có key Soniox. Thêm key trong Cài đặt rồi bấm Tiếp tục.",
       "stt-failed": "Không kết nối được Soniox. Kiểm tra mạng rồi bấm Tiếp tục.",
@@ -361,7 +361,14 @@
       "timeout": "Claude Code phản hồi quá lâu.",
       "bad-output": "Claude Code trả kết quả sai định dạng.",
       "error": "Claude Code gặp lỗi."
-    }
+    },
+    "connection": {
+      "offline": "Mất kết nối tới Soniox. App vẫn thu âm và giữ tạm trên máy ({held}, tối đa {limit} phút); có mạng lại sẽ tự dịch bù.",
+      "full": "Mất kết nối quá lâu: app đã ngừng giữ âm thanh. Từ {from} tới lúc có mạng lại sẽ là khoảng trống trong bản ghi.",
+      "catchingUp": "Đã có mạng lại. Đang dịch bù phần âm thanh lúc mất kết nối, câu sẽ được chèn đúng thời điểm.",
+      "offlineHeld": "Mất kết nối tới Soniox. Còn {held} âm thanh đã giữ trên máy, sẽ tự dịch bù khi có mạng."
+    },
+    "silence": "Không nghe thấy âm thanh trong 30 giây. Kiểm tra micro hoặc nguồn âm (cuộc họp vẫn chạy)."
   },
   "memo": {
     "none": "Không có",

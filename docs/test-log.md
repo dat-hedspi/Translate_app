@@ -177,3 +177,21 @@ Cần Claude Code đã cài và đăng nhập. Mỗi lần tạo memo tính vào
 | 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, Claude giả) | E2–E5 (logic) | Đạt | |
 | | Windows / macOS / Linux thật | E2–E5 | Chưa test | |
 
+## C09: Chống lỗi: mất mạng, thiết bị, dịch thất bại
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| R1 | Mất mạng ngắn (FR-TRN-012, 014, 015) | Đang họp thật, tắt Wi-Fi 2 phút trong lúc vẫn nói, rồi bật lại | Báo "Mất kết nối…" kèm thời gian đang giữ; có mạng lại thì câu mới hiện ngay, các câu lúc mất mạng được chèn đúng mốc thời gian |
+| R2 | Mất mạng quá 10 phút (FR-TRN-017) | Tắt mạng 12 phút | Sau 10 phút báo ngừng giữ âm thanh; có mạng lại chỉ có câu của 10 phút đầu, phần sau là khoảng trống |
+| R3 | Kết thúc khi đang mất mạng (FR-TRN-016) | Tắt mạng, nói 1 phút, kết thúc họp, rồi bật mạng | Màn Memo "Đang tạo memo…"; có mạng lại thì dịch bù, kiểm tra bù rồi mới có memo |
+| R4 | Rút micro (FR-AUD-006) | Đang họp bằng micro USB / tai nghe, rút ra | Gián đoạn, báo lỗi, ô chọn micro tự mở; chọn micro khác, Áp dụng, Tiếp tục → nghe lại, câu cũ còn nguyên |
+| R5 | Im lặng 30 giây (FR-AUD-005) | Tắt tiếng micro 30 giây | Cảnh báo "Không nghe thấy âm thanh…", cuộc họp vẫn chạy; nói lại thì cảnh báo tắt |
+| R6 | Key sai / hết hạn mức (FR-CFG-006) | Đổi key Soniox sai trong Cài đặt rồi bắt đầu họp | Báo "Soniox từ chối key…" và hướng dẫn kiểm tra tài khoản |
+| R7 | Câu trùng micro – loa (ADR-002) | Họp online dùng loa ngoài, nguồn "Cả hai" | Câu người bên kia nói chỉ hiện một lần (nguồn Online) |
+| R8 | Câu "Chưa dịch" (FR-TRN-011) | Khi có câu "Chưa dịch" (thường lúc mất mạng / tạm dừng giữa câu) | Vài giây sau Claude Code dịch lại, câu có bản dịch và "Đã kiểm tra" |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, Fake) | R1–R8 (logic) | Đạt | Unit: mất 2 phút đủ câu đúng mốc; mất 12 phút có khoảng trống 605–725 giây; âm thanh tạm bị xóa |
+| | Windows / macOS / Linux thật | R1–R8 | Chưa test | |
+

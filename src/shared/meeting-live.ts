@@ -51,8 +51,26 @@ export type MeetingLiveEvent =
   | { type: 'state'; meeting: MeetingSummary; clock: MeetingClock }
   /** FR-TRN-021: báo một lần mỗi cuộc họp; cuộc họp vẫn chạy với bản dịch máy. */
   | { type: 'verify-error'; meetingId: string; code: VerifyErrorCode }
-  /** Lỗi dịch vụ nhận dạng; cuộc họp chuyển Gián đoạn. Chi tiết xử lý mất mạng ở C09. */
-  | { type: 'error'; meetingId: string; code: 'auth' | 'quota' | 'network' | 'device-lost' | 'unknown' };
+  /** Lỗi dịch vụ nhận dạng không tự khắc phục được (key, hạn mức, thiết bị); cuộc họp chuyển Gián đoạn. */
+  | { type: 'error'; meetingId: string; code: 'auth' | 'quota' | 'network' | 'device-lost' | 'unknown' }
+  /**
+   * C09, FR-TRN-012, 014, 015, 017: mất kết nối thì vẫn thu âm và giữ tạm; có mạng lại thì dịch bù.
+   * `heldMs`: âm thanh đang giữ tạm; `full`: đã quá giới hạn, phần sau là khoảng trống từ `gapFromMs`.
+   */
+  | {
+      type: 'connection';
+      meetingId: string;
+      online: boolean;
+      heldMs: number;
+      limitMs: number;
+      full: boolean;
+      gapFromMs: number | null;
+      catchingUp: boolean;
+    }
+  /** FR-AUD-005: không có âm thanh đầu vào liên tục quá ngưỡng (mặc định 30 giây). */
+  | { type: 'silence'; meetingId: string; silent: boolean }
+  /** C09 (ADR-002): câu micro trùng với câu âm thanh hệ thống bị bỏ. */
+  | { type: 'segment-removed'; meetingId: string; segmentId: number };
 
 /** Kết quả mở / tiếp tục phiên: renderer tự thu các nguồn trong `capture.rendererCaptures`. */
 export type SessionResult =

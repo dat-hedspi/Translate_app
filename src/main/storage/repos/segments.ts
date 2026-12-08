@@ -114,12 +114,30 @@ export class SegmentRepository {
     ).map(toSegment);
   }
 
-  /** Câu cần kiểm tra theo ngữ cảnh (FR-TRN-019, 022): có bản dịch máy, chưa kiểm tra. */
+  /** Câu bắt đầu trong khoảng [fromMs, toMs] (lọc câu trùng giữa hai nguồn, C09). */
+  listNear(meetingId: string, fromMs: number, toMs: number): Segment[] {
+    return (
+      this.db
+        .prepare('SELECT * FROM segments WHERE meeting_id = ? AND t_start_ms BETWEEN ? AND ? ORDER BY t_start_ms, id')
+        .all(meetingId, fromMs, toMs) as SegmentRow[]
+    ).map(toSegment);
+  }
+
+  /** Xóa câu (câu trùng do micro thu lại tiếng loa, C09). */
+  delete(id: number): void {
+    this.db.prepare('DELETE FROM segments WHERE id = ?').run(id);
+  }
+
+  /**
+   * Câu cần kiểm tra theo ngữ cảnh (FR-TRN-019, 022): có bản dịch máy, chưa kiểm tra.
+   * Gồm cả câu "Chưa dịch" (`failed`): Claude Code dịch lại (FR-TRN-011, C09).
+   */
   listUnverified(meetingId: string): Segment[] {
     return (
       this.db
         .prepare(
-          `SELECT * FROM segments WHERE meeting_id = ? AND verify_status = 'unchecked' AND translation_state = 'done'
+          `SELECT * FROM segments WHERE meeting_id = ? AND verify_status = 'unchecked'
+             AND translation_state IN ('done', 'failed')
            ORDER BY t_start_ms, id`,
         )
         .all(meetingId) as SegmentRow[]

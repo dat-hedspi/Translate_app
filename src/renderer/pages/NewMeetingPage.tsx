@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useMicDevices } from '../audio/useMicDevices';
 import { ArrowLeftRight, CircleAlert, LoaderCircle, Megaphone, Play, TriangleAlert } from 'lucide-react';
 import type { CaptureMode } from '@shared/audio/types';
 import {
@@ -40,7 +41,7 @@ export function NewMeetingPage({ onCancel, onStarted }: Props) {
   const [micDeviceId, setMicDeviceId] = useState('');
   const [glossaryIds, setGlossaryIds] = useState<number[]>([]);
   const [conflicts, setConflicts] = useState<GlossaryConflict[]>([]);
-  const [devices, setDevices] = useState<MediaDeviceInfo[]>([]);
+  const devices = useMicDevices(); // FR-AUD-001
   const [error, setError] = useState<CreateMeetingError | 'failed' | null>(null);
   const [starting, setStarting] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -58,19 +59,6 @@ export function NewMeetingPage({ onCancel, onStarted }: Props) {
       () => setError('failed'),
     );
   }, []);
-
-  // FR-AUD-001: liệt kê micro đang kết nối, cập nhật khi cắm / rút.
-  const refreshDevices = useCallback(() => {
-    navigator.mediaDevices.enumerateDevices().then(
-      (all) => setDevices(all.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default')),
-      () => setDevices([]),
-    );
-  }, []);
-  useEffect(() => {
-    refreshDevices();
-    navigator.mediaDevices.addEventListener('devicechange', refreshDevices);
-    return () => navigator.mediaDevices.removeEventListener('devicechange', refreshDevices);
-  }, [refreshDevices]);
 
   // FR-GLO-007: kiểm tra trùng thuật ngữ mỗi khi đổi lựa chọn.
   useEffect(() => {

@@ -11,6 +11,8 @@ export type SessionErrorKey =
 /** FR-TRN-020: thời gian làm nổi bật câu vừa được sửa (tham số). */
 export const FLASH_MS = 5000;
 
+export type ConnectionState = Extract<MeetingLiveEvent, { type: 'connection' }>;
+
 export interface LivePartial {
   text: string;
   translation: string;
@@ -32,6 +34,11 @@ export function useMeetingSession(initial: MeetingSummary) {
   const [issues, setIssues] = useState<PermissionIssue[]>([]);
   const [clock, setClock] = useState<MeetingClock & { at: number }>({ elapsedMs: 0, running: false, at: 0 });
   const [verifyError, setVerifyError] = useState<VerifyErrorCode | null>(null);
+  /** C09: trạng thái kết nối / dịch bù (FR-TRN-012, 017) và cảnh báo im lặng (FR-AUD-005). */
+  const [connection, setConnection] = useState<ConnectionState | null>(null);
+  const [silent, setSilent] = useState(false);
+  /** FR-AUD-006: số lần mất thiết bị (màn họp mở ô chọn nguồn khi có lần mới). */
+  const [deviceLost, setDeviceLost] = useState(0);
   /** FR-TRN-020: câu vừa được Claude sửa, làm nổi bật 5 giây. */
   const [flash, setFlash] = useState<ReadonlySet<number>>(new Set());
   const handles = useRef<CaptureHandle[]>([]);
@@ -93,7 +100,10 @@ export function useMeetingSession(initial: MeetingSummary) {
           return next;
         }
       }
-      return [...list, seg];
+      // Câu dịch bù (C09) có mốc sớm hơn câu đang hiện: chèn đúng vị trí theo thời gian.
+      let at = list.length;
+      while (at > 0 && (list[at - 1]?.tStartMs ?? 0) > seg.tStartMs) at--;
+      return [...list.slice(0, at), seg, ...list.slice(at)];
     });
   }, []);
 
@@ -135,9 +145,19 @@ export function useMeetingSession(initial: MeetingSummary) {
           break;
         case 'error':
           setError(e.code);
+          if (e.code === 'device-lost') setDeviceLost((n) => n + 1);
           break;
         case 'verify-error':
           setVerifyError(e.code);
+          break;
+        case 'connection':
+          setConnection(e.online && !e.catchingUp ? null : e);
+          break;
+        case 'silence':
+          setSilent(e.silent);
+          break;
+        case 'segment-removed':
+          setSegments((list) => list.filter((s) => s.id !== e.segmentId));
           break;
       }
     });
@@ -157,13 +177,14 @@ export function useMeetingSession(initial: MeetingSummary) {
   }, [apply, id, stopCapture]);
   const resume = useCallback(async () => apply(await window.api.invoke('meeting:resume', id)), [apply, id]);
   const swap = useCallback(async () => apply(await window.api.invoke('meeting:swap', id)), [apply, id]);
+  /** FR-MEET-013, FR-AUD-006: đổi nguồn âm / micro. `deviceId` undefined = giữ micro hiện tại. */
   const changeSource = useCallback(
-    async (audioMode: CaptureMode) => {
+    async (audioMode: CaptureMode, deviceId?: string | null) => {
       await stopCapture();
       await apply(
         await window.api.invoke('meeting:change-source', id, {
           audioMode,
-          micDeviceId: audioMode === 'system' ? null : micDeviceId,
+          micDeviceId: audioMode === 'system' ? null : deviceId === undefined ? micDeviceId : deviceId,
         }),
       );
     },
@@ -183,6 +204,10 @@ export function useMeetingSession(initial: MeetingSummary) {
     issues,
     clock,
     verifyError,
+    connection,
+    silent,
+    deviceLost,
+    micDeviceId,
     flash,
     upsert,
     pause,

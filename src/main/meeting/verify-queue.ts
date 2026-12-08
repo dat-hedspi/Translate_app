@@ -6,6 +6,7 @@
  * - FR-TRN-021: lỗi thì giữ "chưa kiểm tra", báo một lần; chưa cài / chưa đăng nhập / hết hạn mức thì ngừng gửi
  *   cho tới hết cuộc họp. Sai định dạng gửi lại 1 lần (ADR-004).
  * - FR-TRN-022: kết thúc họp thì kiểm tra bù mọi câu còn lại; không bao giờ ghi đè bản người dùng sửa tay.
+ * - FR-TRN-011 (C09): câu "Chưa dịch" gửi kèm với bản dịch rỗng, Claude Code dịch lại.
  * Không ghi nội dung câu vào log.
  */
 import type { MeetingLiveEvent, VerifyErrorCode } from '@shared/meeting-live';
@@ -172,6 +173,14 @@ export class VerifyQueue {
     const current = segments.get(item.id);
     if (!current || current.verifyStatus !== 'unchecked') return;
     const fixed = r.translation.trim();
+    if (current.translationState === 'failed') {
+      // FR-TRN-011 (C09): câu "Chưa dịch" được Claude Code dịch lại.
+      if (!fixed || current.translationEdited !== null) return;
+      segments.setMachineTranslation(item.id, 'done', fixed);
+      const { segment } = segments.applyVerification(item.id, 'checked');
+      this.deps.emit({ type: 'segment', meetingId, segment: toLiveSegment(segment), fixedNow: true });
+      return;
+    }
     const changed = r.status === 'fixed' && fixed !== '' && fixed !== (current.translation ?? '').trim();
     const { segment, replaced } = changed
       ? segments.applyVerification(item.id, 'fixed', fixed)
@@ -206,7 +215,11 @@ export class VerifyQueue {
       meeting: { topic: meeting.topic ?? '', source_lang: meeting.sourceLang, target_lang: meeting.targetLang },
       glossary,
       context,
-      items: items.map((s) => ({ id: s.id, src: s.textEdited ?? s.text, translation: s.translation ?? '' })),
+      items: items.map((s) => ({
+        id: s.id,
+        src: s.textEdited ?? s.text,
+        translation: s.translationState === 'failed' ? '' : (s.translation ?? ''),
+      })),
     });
   }
 }

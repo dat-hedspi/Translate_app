@@ -5,7 +5,9 @@ import {
   ArrowLeftRight,
   ArrowRight,
   CircleAlert,
+  CloudOff,
   Columns2,
+  LoaderCircle,
   Mic,
   NotebookPen,
   Pause,
@@ -13,6 +15,7 @@ import {
   Rows2,
   Square,
   TriangleAlert,
+  VolumeX,
 } from 'lucide-react';
 import type { AudioSourceKind, CaptureMode } from '@shared/audio/types';
 import { CAPTURE_MODES, type MeetingSummary } from '@shared/meeting';
@@ -25,6 +28,7 @@ import {
   type SpeakerName,
 } from '@shared/meeting-live';
 import { guidanceKey } from '../audio/guidance';
+import { useMicDevices } from '../audio/useMicDevices';
 import { Segmented } from '../components/Segmented';
 import { t } from '../i18n';
 import { clock, TwoPane, type Row } from '../meeting/TwoPane';
@@ -52,6 +56,17 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
   const [sourceMode, setSourceMode] = useState<CaptureMode>(initial.audioMode);
+  const [sourceDevice, setSourceDevice] = useState<string>('');
+  const devices = useMicDevices();
+  const { connection, silent } = session;
+
+  // FR-AUD-006: mất thiết bị → mở sẵn ô chọn nguồn âm / micro khác (tới khi người dùng chọn hoặc hủy).
+  const [lostHandled, setLostHandled] = useState(0);
+  const pickerOpen = sourceOpen || session.deviceLost > lostHandled;
+  const closePicker = () => {
+    setSourceOpen(false);
+    setLostHandled(session.deviceLost);
+  };
   const [platform, setPlatform] = useState('');
   const [prefs, setPrefs] = useState<DisplayPrefs>(DEFAULT_DISPLAY_PREFS);
   const [speakers, setSpeakers] = useState<SpeakerName[]>([]);
@@ -202,7 +217,7 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
           </div>
         </div>
 
-        {(status !== 'active' || error || issues.length > 0 || session.verifyError) && (
+        {(status !== 'active' || error || issues.length > 0 || session.verifyError || connection || silent) && (
           <div className="meeting-notices">
             {status !== 'active' && (
               <div className={`notice ${status === 'paused' ? 'warn' : 'bad'}`} role="status">
@@ -218,6 +233,33 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
               <div className="notice bad" role="alert" data-testid="meeting-error">
                 <CircleAlert size={16} aria-hidden="true" />
                 <p>{t(`meeting.errors.${error}`)}</p>
+              </div>
+            )}
+            {connection && !connection.online && (
+              <div className={`notice ${connection.full ? 'bad' : 'warn'}`} role="status" data-testid="connection">
+                <CloudOff size={16} aria-hidden="true" />
+                <p>
+                  {connection.full
+                    ? t('meeting.connection.full', { from: clock(connection.gapFromMs ?? 0) })
+                    : status === 'active'
+                      ? t('meeting.connection.offline', {
+                          held: clock(connection.heldMs),
+                          limit: Math.round(connection.limitMs / 60_000),
+                        })
+                      : t('meeting.connection.offlineHeld', { held: clock(connection.heldMs) })}
+                </p>
+              </div>
+            )}
+            {connection?.online && connection.catchingUp && (
+              <div className="notice info" role="status" data-testid="catching-up">
+                <LoaderCircle size={16} className="spin" aria-hidden="true" />
+                <p>{t('meeting.connection.catchingUp')}</p>
+              </div>
+            )}
+            {silent && status === 'active' && (
+              <div className="notice warn" role="status" data-testid="silence">
+                <VolumeX size={16} aria-hidden="true" />
+                <p>{t('meeting.silence')}</p>
               </div>
             )}
             {session.verifyError && (
@@ -249,7 +291,7 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
 
         <NoteBar meetingId={id} notes={notes} onAdded={(n) => setNotes((list) => [...list, n])} />
 
-        {sourceOpen && (
+        {pickerOpen && (
           <div className="board-foot source-pick">
             <Segmented
               name="meeting-source"
@@ -259,8 +301,26 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
               onChange={setSourceMode}
               label={(m) => t(`newMeeting.audio.mode.${m}`)}
             />
+            {sourceMode !== 'system' && (
+              <div className="field source-device">
+                <label htmlFor="meeting-device">{t('newMeeting.audio.device')}</label>
+                <select
+                  id="meeting-device"
+                  className="input"
+                  value={sourceDevice}
+                  onChange={(e) => setSourceDevice(e.target.value)}
+                >
+                  <option value="">{t('newMeeting.audio.defaultDevice')}</option>
+                  {devices.map((d, i) => (
+                    <option key={d.deviceId} value={d.deviceId}>
+                      {d.label || t('newMeeting.audio.unnamedDevice', { n: i + 1 })}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <span className="sp" />
-            <button type="button" className="btn" onClick={() => setSourceOpen(false)}>
+            <button type="button" className="btn" onClick={closePicker}>
               {t('meeting.cancel')}
             </button>
             <button
@@ -269,8 +329,8 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
               disabled={busy}
               onClick={() =>
                 void run(async () => {
-                  await session.changeSource(sourceMode);
-                  setSourceOpen(false);
+                  await session.changeSource(sourceMode, sourceDevice || null);
+                  closePicker();
                 })
               }
             >
@@ -325,10 +385,12 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
               type="button"
               className="btn"
               disabled={busy}
-              aria-expanded={sourceOpen}
+              aria-expanded={pickerOpen}
               onClick={() => {
                 setSourceMode(meeting.audioMode);
-                setSourceOpen((o) => !o);
+                setSourceDevice(session.micDeviceId ?? '');
+                if (pickerOpen) closePicker();
+                else setSourceOpen(true);
               }}
             >
               <Mic size={15} aria-hidden="true" />

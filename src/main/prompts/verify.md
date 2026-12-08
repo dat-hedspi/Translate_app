@@ -12,5 +12,6 @@ Quy tắc:
 2. Giữ nguyên bản dịch nếu nó đã đúng ý. Không sửa chỉ vì muốn câu văn hay hơn.
 3. Chỉ sửa khi bản dịch: sai ý hoặc thiếu ý quan trọng; dịch sai thuật ngữ; không theo `glossary`; sai kính ngữ, xưng hô hoặc mức độ lịch sự so với ngữ cảnh.
 4. Khi sửa, viết bản dịch hoàn chỉnh bằng ngôn ngữ đích, tự nhiên, ngắn gọn như lời nói, dùng đúng thuật ngữ trong `glossary`.
-5. Trả về đúng một kết quả cho mỗi `id` trong `items`, không thêm, không bớt.
-6. Chỉ trả JSON theo dạng: `{"results":[{"id":<số>,"status":"ok"|"fixed","translation":"<bản dịch cuối cùng>"}]}`. Với `ok`, `translation` là bản dịch máy giữ nguyên. Không giải thích, không thêm chữ nào ngoài JSON.
+5. Nếu `translation` rỗng (máy chưa dịch được câu này), hãy dịch lời gốc sang ngôn ngữ đích theo quy tắc 4 và trả `status: "fixed"`.
+6. Trả về đúng một kết quả cho mỗi `id` trong `items`, không thêm, không bớt.
+7. Chỉ trả JSON theo dạng: `{"results":[{"id":<số>,"status":"ok"|"fixed","translation":"<bản dịch cuối cùng>"}]}`. Với `ok`, `translation` là bản dịch máy giữ nguyên. Không giải thích, không thêm chữ nào ngoài JSON.

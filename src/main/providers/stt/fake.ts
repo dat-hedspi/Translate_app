@@ -103,6 +103,8 @@ export class FakeSttProvider implements SttProvider {
   readonly name = 'fake';
   lastOptions: SttStartOptions | null = null;
   lastSession: FakeSttSession | null = null;
+  /** C09: giả lập mất mạng, không mở được phiên. */
+  offline = false;
 
   /**
    * `stopGraceSeconds`: khi dừng, phát nốt các sự kiện trong khoảng này sau thời điểm âm thanh cuối
@@ -114,6 +116,7 @@ export class FakeSttProvider implements SttProvider {
   ) {}
 
   async start(options: SttStartOptions): Promise<SttSession> {
+    if (this.offline) throw new Error('Không kết nối được (giả lập mất mạng)');
     this.lastOptions = { ...options, languages: [...options.languages], phraseList: [...options.phraseList] };
     this.lastSession = new FakeSttSession(this.script, this.stopGraceSeconds);
     return this.lastSession;

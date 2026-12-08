@@ -189,6 +189,32 @@ describe('AT-C19: kiểm tra bản dịch theo ngữ cảnh', () => {
     expect(repos.segments.listUnverified(meetingId)).toHaveLength(2);
   });
 
+  it('FR-TRN-011 (C09): câu "Chưa dịch" gửi kèm bản dịch rỗng, Claude dịch lại → có bản dịch, "Đã kiểm tra"', async () => {
+    const [a, b] = addSegments(2);
+    repos.segments.setMachineTranslation(b ?? -1, 'failed');
+    const edited = addSegments(1)[0] ?? -1;
+    repos.segments.setMachineTranslation(edited, 'failed');
+    repos.segments.editTranslation(edited, 'Người dùng tự dịch.');
+    const { q, runner } = queue((prompt) => ({
+      results: (JSON.parse(prompt) as Payload).items.map((i) => ({
+        id: i.id,
+        status: i.translation === '' ? 'fixed' : 'ok',
+        translation: i.translation === '' ? `Claude dịch ${i.id}.` : i.translation,
+      })),
+    }));
+    await q.finish(meetingId);
+    const sent = (JSON.parse(runner.calls[0]?.prompt ?? '') as Payload).items;
+    expect(sent.find((i) => i.id === b)?.translation).toBe('');
+    expect(sent.some((i) => i.id === edited)).toBe(false); // người dùng đã sửa tay: không gửi
+    expect(repos.segments.require(b ?? -1)).toMatchObject({
+      translationState: 'done',
+      translation: `Claude dịch ${b}.`,
+      verifyStatus: 'checked',
+    });
+    expect(repos.segments.require(a ?? -1).verifyStatus).toBe('checked');
+    expect(events.find((e) => e.type === 'segment' && e.segment.id === b)).toMatchObject({ fixedNow: true });
+  });
+
   it('FR-TRN-022: kết thúc họp → kiểm tra bù toàn bộ câu còn lại (kể cả câu Claude bỏ sót) rồi mới xong', async () => {
     addSegments(20);
     let calls = 0;

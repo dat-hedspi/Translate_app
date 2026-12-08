@@ -79,7 +79,8 @@ graph LR
 - **Bẫy trên Linux:** âm lượng của nguồn monitor có thể bị đặt rất thấp (máy dev: 8%, −66 dB), khi đó thu được gần như im lặng. App đọc mức này bằng `pactl get-source-volume @DEFAULT_MONITOR@`, cảnh báo khi dưới 50% và có nút "Đặt về 100%". App chỉ đổi khi người dùng bấm nút.
 - **Quyền (FR-AUD-007):** main kiểm tra trước khi thu: micro trên macOS / Windows qua `systemPreferences.getMediaAccessStatus` (macOS hỏi nếu chưa quyết định), Screen Recording trên macOS, `parec` trên Linux. Renderer báo thêm lỗi chỉ phát hiện được khi mở luồng (từ chối micro, track `ended`). Quyền `media` chỉ cấp cho trang của app.
 - **"Cả hai" (FR-AUD-003):** hai luồng riêng, mỗi luồng một phiên STT. Nhờ vậy biết chắc nguồn âm của từng câu (FR-SPK-004) và tránh trộn tiếng. Spike Linux: hai file ghi riêng, tiếng phát ra chỉ có ở luồng hệ thống khi dùng tai nghe.
-- **Rủi ro:** micro thu lại tiếng loa khi họp online, sinh câu trùng. Khuyến nghị dùng tai nghe; C09 có thêm bước lọc câu trùng giữa hai nguồn trong khoảng 2 giây.
+- **Rủi ro:** micro thu lại tiếng loa khi họp online, sinh câu trùng. Khuyến nghị dùng tai nghe.
+- **Lọc câu trùng (C09, `src/main/meeting/echo-filter.ts`):** hai câu khác nguồn bắt đầu cách nhau ≤ 2 giây và giống nhau ≥ 75% (hệ số Dice trên cặp ký tự, bỏ dấu câu / khoảng trắng / chữ hoa) thì coi là trùng. Giữ câu của âm thanh hệ thống: câu micro tới sau bị bỏ; câu micro đã hiện thì bị xóa khi câu hệ thống trùng tới (sự kiện `segment-removed`). Ngưỡng 75% là tạm, chỉnh sau khi họp thật.
 - **Module:** `src/main/audio/` (`AudioSource`, `AudioCaptureService`, `LinuxSystemSource`, `permissions`), `src/renderer/audio/` (worklet, `capture.ts`), `src/shared/audio/` (resample, PCM, WAV).
 - **Trạng thái:** Linux **chốt**. Windows, macOS **chờ test tay** theo [test-log.md](test-log.md).
 
@@ -139,6 +140,13 @@ graph LR
     - Phần đầu memo (tên, ngày giờ, thời lượng, khách hàng, người tham gia, chủ đề) do app dựng từ CSDL, không nhờ Claude. App đổi JSON sang markdown; mốc sai dạng bị bỏ.
     - Lưu `memos.content_json = {version:1, content}` (Claude / dán JSON) hoặc `{version:1, markdown}` (dán văn bản); bản sửa tay `edited_json = {version:1, markdown}`. Tạo lại xóa bản sửa tay (sau khi người dùng xác nhận).
     - Thứ tự khi kết thúc họp: `VerifyQueue.finish` (kiểm tra bù) → tạo memo, chạy nền; timeout 300 giây; sai định dạng gửi lại 1 lần. Chưa hiển thị dần nội dung trong lúc tạo (NFR-PERF-003 phần "hiển thị dần" để sau).
+- **Mất kết nối (C09, `src/main/meeting/meeting-session.ts`):**
+  - Lỗi mạng / lỗi tạm của Soniox, hoặc không mở được phiên: cuộc họp vẫn Đang họp, vẫn thu âm, âm thanh giữ trong RAM (tối đa 10 phút), thử kết nối lại sau 2, 5, 10, 20, 30 giây (rồi mỗi 30 giây).
+  - Có mạng lại: mở phiên trực tiếp trước để câu mới hiện ngay; phần đã giữ được dịch bù bằng **phiên Soniox riêng**, gửi nhanh gấp 4 lần thời gian thực (tài liệu Soniox: "real time or faster"; tối đa 10 phiên đồng thời), mốc thời gian câu = mốc lúc bắt đầu giữ + thời gian trong phiên. Phiên dịch bù lỗi giữa chừng thì lần sau gửi lại cả đoạn nhưng bỏ các câu đã chèn.
+  - Quá 10 phút: ngừng giữ, cảnh báo, ghi sự kiện `gap {fromMs, toMs}`.
+  - Kết thúc khi còn âm thanh tạm: vẫn dịch bù khi có mạng; memo chờ `whenCaughtUp` rồi mới kiểm tra bù và tạo memo (FR-TRN-016).
+  - Key bị từ chối / hết hạn mức (`auth`, `quota`): Gián đoạn và báo rõ (FR-CFG-006), không thử lại tự động.
+  - Câu "Chưa dịch" (bản dịch không về kịp khi phiên đóng): `VerifyQueue` gửi kèm bản dịch rỗng, Claude Code dịch lại (FR-TRN-011). Không có Claude Code thì câu giữ "Chưa dịch".
 - **M-CCRUNNER (chạy Claude Code nền):**
   - Gọi CLI `claude` ở chế độ không tương tác (headless, `-p`), đầu ra JSON.
   - Trong lúc họp giữ **một phiên chạy liên tục** (đầu vào/đầu ra dạng stream JSON) để tránh mất vài giây khởi động mỗi lô. Nếu chế độ này không ổn định thì gọi `-p` từng lô.
@@ -175,7 +183,7 @@ graph LR
   - Đóng gói: chỉ kèm file `.node` của hệ điều hành đích (electron-builder.yml).
 - **Ghi dữ liệu:**
   - Mỗi câu chốt được ghi ngay một transaction, chế độ WAL, `synchronous = FULL`, nên mất tối đa < 10 giây (NFR-REL-001). Test kill -9 lúc đang ghi: không mất câu đã ghi xong.
-  - Âm thanh giữ tạm khi mất mạng ghi ra file tạm đã mã hóa, xóa ngay sau khi dịch bù (NFR-SEC-005).
+  - **Sửa ở C09:** âm thanh giữ tạm khi mất mạng nằm trong **RAM**, không ghi ra đĩa (`src/main/meeting/hold-buffer.ts`): 10 phút PCM 16 kHz mono ≈ 19 MB mỗi nguồn. Dịch bù xong thì ghi đè 0 rồi bỏ (NFR-SEC-005). Không ghi đĩa nên không cần mã hóa và không sót file; đổi lại, thoát app khi chưa dịch bù xong thì phần đó mất (memo vẫn tạo lại được bằng tay, FR-MEMO-012). Kế hoạch ban đầu là file tạm mã hóa.
 - **Bảng chính:**
   - `meetings` (id, tên, khách, người tham gia, chủ đề, nguồn, đích, nguồn âm, trạng thái, thời điểm bắt đầu/kết thúc)
   - `segments` (id, meeting_id, t_start, t_end, source_channel, speaker_id, lang, text, text_edited, translation, translation_edited, status: tạm/chốt/chưa dịch/không dịch, low_confidence, important)

@@ -205,6 +205,8 @@ function createSttFactory(setup: SetupService): () => SttProvider | null {
     const path = process.env['TRANSLATE_APP_FAKE_STT'];
     const script = parseSttScript(path ? JSON.parse(readFileSync(path, 'utf8')) : { events: [] });
     const fake = new FakeSttProvider(script);
+    // C09: `TRANSLATE_APP_FAKE_STT_OFFLINE=1` giả lập mất mạng (không mở được phiên nhận dạng).
+    fake.offline = process.env['TRANSLATE_APP_FAKE_STT_OFFLINE'] === '1';
     return () => (setup.getSonioxKey() ? fake : null);
   }
   return () => {
@@ -304,7 +306,11 @@ void app.whenReady().then(async () => {
         runner: claudeRunner,
         emit: (view) => sendEvent(mainWindow?.webContents, 'memo:update', view),
         durationMs: (id) => sessions.elapsedMs(id),
-        beforeGenerate: (id) => verify?.finish(id) ?? Promise.resolve(),
+        // FR-TRN-016, 022: dịch bù phần âm thanh lúc mất mạng, rồi kiểm tra bù, rồi mới tạo memo.
+        beforeGenerate: async (id) => {
+          await sessions.whenCaughtUp(id);
+          await verify?.finish(id);
+        },
         writeClipboard: (text) => clipboard.writeText(text),
       })
     : null;

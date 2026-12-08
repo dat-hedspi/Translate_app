@@ -53,6 +53,7 @@ let hasKey: boolean;
 let clock: number;
 let events: MeetingLiveEvent[];
 let mgr: MeetingSessionManager;
+let timers: (() => void)[];
 
 function newMeeting(over: Partial<Meeting> = {}): Meeting {
   return repos.meetings.create({
@@ -79,12 +80,19 @@ beforeEach(() => {
   provider = new FakeSttProvider(parseSttScript(meetingScript()), 0.2);
   hasKey = true;
   events = [];
+  timers = [];
   mgr = new MeetingSessionManager({
     repos,
     audio,
     createProvider: () => (hasKey ? provider : null),
     emit: (e) => events.push(e),
     now: () => clock,
+    setTimer: (fn) => {
+      timers.push(fn);
+      return timers.length;
+    },
+    clearTimer: () => undefined,
+    sleep: () => Promise.resolve(),
   });
 });
 afterEach(() => {
@@ -200,11 +208,9 @@ describe('C07: phiên họp realtime với FakeStt', () => {
     audio.feed('system', 0.2);
     audio.feed('mic', 0.2);
     const segs = repos.segments.listByMeeting(m.id);
-    expect(segs.map((s) => [s.sourceChannel, s.speakerLabel])).toEqual([
-      ['mic', 'mic:1'], // phiên micro cũ trả nốt câu đang nói khi đóng
-      ['system', 'system:1'],
-      ['mic', 'mic:1'],
-    ]);
+    // Hai kênh dùng chung kịch bản giả nên câu micro trùng câu âm thanh hệ thống: bị lọc, giữ câu hệ thống (ADR-002, C09).
+    expect(segs.map((s) => [s.sourceChannel, s.speakerLabel])).toEqual([['system', 'system:1']]);
+    expect(events.filter((e) => e.type === 'segment-removed')).toHaveLength(1);
     expect(repos.events.list(m.id).map((e) => e.type)).toEqual(['source-change']);
     expect(await mgr.changeSource(m.id, { audioMode: 'loa' })).toEqual({ ok: false, reason: 'invalid-state' });
   });
@@ -225,14 +231,13 @@ describe('C07: phiên họp realtime với FakeStt', () => {
     expect(mgr.hasOpenMeeting()).toBe(false);
   });
 
-  it('lỗi nhà cung cấp → Gián đoạn, báo lỗi; Tiếp tục mở lại phiên', async () => {
+  it('AT-C09, FR-CFG-006: Soniox từ chối key (401) → Gián đoạn, báo lỗi "auth"; Tiếp tục mở lại phiên', async () => {
     const m = newMeeting();
     await mgr.open(m.id);
-    provider.lastSession?.failWith({ code: 'network', message: 'x' });
-    await mgr.listSegments(m.id); // chờ hàng đợi thao tác
+    provider.lastSession?.failWith({ code: 'auth', message: '401' });
     await mgr.swap('chờ'); // thao tác rỗng để chờ interrupt chạy xong
     expect(repos.meetings.require(m.id).status).toBe('interrupted');
-    expect(events).toContainEqual({ type: 'error', meetingId: m.id, code: 'network' });
+    expect(events).toContainEqual({ type: 'error', meetingId: m.id, code: 'auth' });
     expect(audio.running).toBe(false);
     expect(ok(await mgr.resume(m.id)).meeting.status).toBe('active');
   });
