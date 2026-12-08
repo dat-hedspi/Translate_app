@@ -202,6 +202,13 @@ graph LR
   - **Tùy chọn** với dự án cá nhân. Không ký thì Windows hiện cảnh báo SmartScreen, macOS phải mở bằng chuột phải → Open.
   - Trên macOS, auto-update chỉ chạy tin cậy khi có Apple Developer ID và notarize. Không có thì cập nhật bằng cách tải DMG mới (FR-SYS-002 vẫn báo có bản mới).
 
+- **Đã làm ở C16:**
+  - `electron-builder.yml`: NSIS x64 (cài cho người dùng hiện tại, hỏi xóa dữ liệu khi gỡ qua `build/installer.nsh`, không hỏi khi gỡ để cập nhật), DMG + zip cho x64 và arm64 (ký ad-hoc `identity: '-'`, `hardenedRuntime: false`), AppImage + deb x64 (deb phụ thuộc thêm `pulseaudio-utils`). `productName` không dấu (`Dich hop`) để đường dẫn cài an toàn; tên hiển thị "Dịch họp" đặt ở lối tắt, Apps & features, menu Linux, `CFBundleDisplayName`. Tên file cài `translate-app-<version>-<os>-<arch>.<ext>`.
+  - Thư mục dữ liệu cố định `<appData>/translate-app` (đặt trong main), giống nhau giữa bản dev và bản cài.
+  - Phát hành: `.github/workflows/release.yml` chạy khi đẩy tag `v*` (kiểm tra trên Ubuntu, dựng trên Windows / macOS / Ubuntu), `--publish always` với `publish.provider=github`, `releaseType=release`. Cấu hình chính không đặt `publish` để dựng thử trên máy không cần repo (`npm run dist:linux`); bản đó không có `provider` trong `app-update.yml` nên app coi là không tự cập nhật.
+  - `UpdateService` (`src/main/update/update-service.ts`): kiểm tra 5 giây sau khi mở app; không tự tải, không cài khi thoát; người dùng bấm Tải rồi Khởi động lại; đang họp thì chặn (FR-SYS-004); lỗi giữ bản cũ (FR-SYS-005). macOS chưa ký: nút mở trang Release để tải DMG.
+  - FR-SYS-009 trên macOS / Linux: nút "Xóa toàn bộ dữ liệu" trong Cài đặt (xóa `data`, `debug-recordings`, khởi động lại) theo TBD-13.
+
 ### ADR-007: Phân tách tiến trình và bảo mật
 - **Main process giữ:** API key, CSDL, mọi lời gọi mạng. Renderer `contextIsolation: true`, `nodeIntegration: false`, chỉ gọi API qua preload có kiểu (một file `ipc-contract.ts` dùng chung).
 - **Log** (NFR-OBS-001): `electron-log`, có bộ lọc xóa nội dung cuộc họp và key trước khi ghi.

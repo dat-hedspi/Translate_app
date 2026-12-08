@@ -1834,3 +1834,31 @@ select.input {
 .device-page .notice {
   margin: 8px 0;
 }
+
+/* ---- C16: cập nhật, xóa dữ liệu ---- */
+.update-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px clamp(20px, 3vw, 48px);
+  background: var(--panel-head);
+  border-bottom: 1px solid var(--line);
+  font-size: 13px;
+}
+.update-actions,
+.wipe-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.wipe-confirm .notice {
+  margin: 0;
+  flex: 1 1 360px;
+}
+.panel-body > .row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}

@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
   app,
@@ -25,6 +26,8 @@ import { checkCapturePermissions, type MediaAccessProbe } from './audio/permissi
 import { clampRecordSeconds, isCaptureMode, isRendererError, isSourceKind, toPcmFrame } from './audio/validate';
 import { registerIpcHandlers } from './ipc';
 import { MiniWindowController } from './mini-window';
+import { releasePageFromConfig, UpdateService, type UpdaterLike } from './update/update-service';
+import { autoUpdater } from 'electron-updater';
 import { logEvent } from './log';
 import { ElectronSecretBox } from './storage/electron-secret-box';
 import { isStorageError, openAppStorage, type AppStorage } from './storage';
@@ -61,6 +64,9 @@ app.commandLine.appendSwitch('lang', 'vi');
 const e2e = !app.isPackaged && process.env['TRANSLATE_APP_E2E'] === '1';
 const e2eUserData = process.env['TRANSLATE_APP_USER_DATA'];
 if (e2e && e2eUserData) app.setPath('userData', e2eUserData);
+// C16: thư mục dữ liệu cố định "translate-app" (không theo tên hiển thị có dấu), giống nhau giữa bản dev và bản cài;
+// trình gỡ cài trên Windows xóa đúng thư mục này khi người dùng chọn (FR-SYS-009).
+else app.setPath('userData', join(app.getPath('appData'), 'translate-app'));
 
 function sendEvent<C extends IpcEventChannel>(
   target: WebContents | undefined,
@@ -278,6 +284,48 @@ function fakeMemo(transcript: string): unknown {
   });
 }
 
+/** E2E: bộ cập nhật giả (`TRANSLATE_APP_FAKE_UPDATE=available|none`), không gọi GitHub. */
+class FakeUpdater implements UpdaterLike {
+  autoDownload = true;
+  autoInstallOnAppQuit = true;
+  installed = false;
+  private listeners = new Map<string, ((arg: unknown) => void)[]>();
+  constructor(private readonly mode: string) {}
+  on(event: string, listener: (arg: unknown) => void) {
+    this.listeners.set(event, [...(this.listeners.get(event) ?? []), listener]);
+    return this;
+  }
+  private fire(event: string, arg?: unknown) {
+    for (const l of this.listeners.get(event) ?? []) l(arg);
+  }
+  async checkForUpdates() {
+    this.fire(this.mode === 'available' ? 'update-available' : 'update-not-available', { version: '0.1.1' });
+    return null;
+  }
+  async downloadUpdate() {
+    this.fire('download-progress', { percent: 50 });
+    this.fire('update-downloaded', { version: '0.1.1' });
+    return [];
+  }
+  quitAndInstall() {
+    this.installed = true;
+  }
+}
+
+/**
+ * C16: bản cài có `app-update.yml` (cấu hình publish GitHub) thì dùng electron-updater; bản chạy từ mã nguồn không cập nhật.
+ */
+function createUpdater(): { updater: UpdaterLike | null; releasePage: string | null } {
+  const fake = process.env['TRANSLATE_APP_FAKE_UPDATE'];
+  if (e2e) return { updater: fake ? new FakeUpdater(fake) : null, releasePage: null };
+  const cfg = join(process.resourcesPath, 'app-update.yml');
+  const yml = app.isPackaged && existsSync(cfg) ? readFileSync(cfg, 'utf8') : '';
+  // Bản dựng không có nơi phát hành vẫn có app-update.yml nhưng thiếu `provider`: coi như không tự cập nhật.
+  if (!/^provider:/m.test(yml)) return { updater: null, releasePage: null };
+  autoUpdater.logger = null; // không ghi log (NFR-OBS-001)
+  return { updater: autoUpdater as unknown as UpdaterLike, releasePage: releasePageFromConfig(yml) };
+}
+
 /** FR-MEET-018: đóng cửa sổ khi đang họp / tạm dừng thì hỏi Kết thúc cuộc họp hay Hủy. */
 function guardWindowClose(win: BrowserWindow, sessions: MeetingSessionManager): void {
   let allowClose = false;
@@ -425,6 +473,17 @@ void app.whenReady().then(async () => {
     setTimer: (fn, ms) => setTimeout(fn, ms),
     clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
   });
+  const { updater, releasePage } = createUpdater();
+  const updates = new UpdateService({
+    updater,
+    currentVersion: app.getVersion(),
+    // macOS chưa ký số Apple Developer ID: Squirrel.Mac không cài được → mở trang tải DMG mới (ADR-006).
+    manualOnly: process.platform === 'darwin',
+    releasePageUrl: releasePage,
+    meetingOpen: () => sessions.hasOpenMeeting(),
+    emit: (st) => sendEvent(mainWindow?.webContents, 'update:state', st),
+    openExternal: (url) => void shell.openExternal(url),
+  });
   const recordingsDir = join(app.getPath('userData'), 'debug-recordings');
 
   registerIpcHandlers(
@@ -502,6 +561,24 @@ void app.whenReady().then(async () => {
       'mini:close': () => mini.close(),
       'mini:is-open': () => mini.isOpen(),
       'device:check-connections': () => deviceCheck.checkConnections(),
+      'update:get-state': () => updates.get(),
+      'update:check': () => updates.check(),
+      'update:download': () => updates.download(),
+      'update:install': () => updates.install(),
+      'update:open-page': () => updates.openReleasePage(),
+      'data:wipe-all': async () => {
+        // FR-SYS-009 (macOS / Linux không có trình gỡ cài, TBD-13): xóa CSDL, khóa, bản ghi thử rồi khởi động lại.
+        if (sessions.currentMeetingId() !== null) return { ok: false as const, reason: 'meeting' as const };
+        await sessions.shutdown();
+        storage?.close();
+        storage = null;
+        const base = app.getPath('userData');
+        await rm(join(base, 'data'), { recursive: true, force: true });
+        await rm(join(base, 'debug-recordings'), { recursive: true, force: true });
+        app.relaunch();
+        app.exit(0);
+        return { ok: false as const, reason: 'meeting' as const }; // không tới đây
+      },
       'device:start-test': (input) => deviceCheck.start(input),
       'device:stop-test': async () => {
         await deviceCheck.stop('user');
@@ -534,6 +611,8 @@ void app.whenReady().then(async () => {
     });
   };
   openWindow();
+  // FR-SYS-002: kiểm tra bản mới sau khi mở app (lỗi mạng chỉ hiện trong Cài đặt, không làm phiền).
+  setTimeout(() => void updates.check(), e2e ? 500 : 5000).unref();
 
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) openWindow();

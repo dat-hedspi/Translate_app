@@ -43,6 +43,7 @@ import type {
   TermView,
 } from './glossary';
 import type { GenerateMemoResult, MemoView, PasteMemoResult } from './memo';
+import type { UpdateActionResult, UpdateState } from './update';
 import type { ClaudeCodeStatus, SaveSonioxKeyResult, SetupStatus, SonioxKeyStatus } from './setup';
 
 export interface AppInfo {
@@ -172,6 +173,14 @@ export interface IpcContract {
   'device:check-connections': { args: []; result: ConnectionCheck };
   'device:start-test': { args: [input: DeviceTestInput]; result: DeviceTestStart };
   'device:stop-test': { args: []; result: undefined };
+  /** C16: FR-SYS-002..005. */
+  'update:get-state': { args: []; result: UpdateState };
+  'update:check': { args: []; result: UpdateState };
+  'update:download': { args: []; result: UpdateActionResult };
+  'update:install': { args: []; result: UpdateActionResult };
+  'update:open-page': { args: []; result: boolean };
+  /** C16, FR-SYS-009 (macOS / Linux, TBD-13): xóa toàn bộ dữ liệu rồi khởi động lại app. */
+  'data:wipe-all': { args: []; result: { ok: false; reason: 'meeting' } };
 }
 
 export interface IpcSendContract {
@@ -194,6 +203,8 @@ export interface IpcEventContract {
   'mini:state': { open: boolean };
   /** C15: lời nhận dạng thử / kết thúc thu thử. */
   'device:test': DeviceTestEvent;
+  /** C16: trạng thái cập nhật thay đổi. */
+  'update:state': UpdateState;
 }
 
 export type IpcChannel = keyof IpcContract;
@@ -263,6 +274,12 @@ export const IPC_CHANNELS = [
   'device:check-connections',
   'device:start-test',
   'device:stop-test',
+  'update:get-state',
+  'update:check',
+  'update:download',
+  'update:install',
+  'update:open-page',
+  'data:wipe-all',
 ] as const satisfies readonly IpcChannel[];
 export const IPC_SEND_CHANNELS = ['audio:frame', 'audio:renderer-error'] as const satisfies readonly IpcSendChannel[];
 export const IPC_EVENT_CHANNELS = [
@@ -273,6 +290,7 @@ export const IPC_EVENT_CHANNELS = [
   'glossary:add-selection',
   'mini:state',
   'device:test',
+  'update:state',
 ] as const satisfies readonly IpcEventChannel[];
 
 // Bắt lỗi lúc typecheck nếu thêm kênh vào contract mà quên khai báo trong danh sách.

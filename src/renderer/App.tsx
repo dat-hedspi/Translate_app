@@ -14,6 +14,7 @@ import { MemoPage } from './pages/MemoPage';
 import { NewMeetingPage } from './pages/NewMeetingPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ReadinessPlate } from './setup/status-view';
+import { useUpdateState } from './setup/UpdatePanels';
 import { selectionLanguage } from './glossary/selection';
 import { TermDialog } from './glossary/TermDialog';
 import type { GlossaryInfo } from '@shared/glossary';
@@ -52,6 +53,8 @@ export function App() {
   /** FR-MEET-016: hộp hỏi khi mở app có cuộc họp Gián đoạn (một lần mỗi lần mở app). */
   const [recoverAsked, setRecoverAsked] = useState(false);
   const [resumeOnOpen, setResumeOnOpen] = useState(false);
+  /** FR-SYS-002: có bản mới thì báo ở dải dưới thanh trên (không hiện trong lúc họp để khỏi rối mắt). */
+  const update = useUpdateState();
   const [detail, setDetail] = useState<{ id: string; tab: DetailTab } | null>(null);
   /** FR-GLO-013: đoạn bôi đen cần thêm vào từ điển. */
   const [addTerm, setAddTerm] = useState<{ src: string; srcLang: MeetingLanguage; sets: GlossaryInfo[] } | null>(null);
@@ -122,6 +125,19 @@ export function App() {
         <span className="sp" />
         <ReadinessPlate status={status} />
       </header>
+      {update &&
+        (update.phase === 'available' || update.phase === 'ready') &&
+        page !== 'meeting' &&
+        page !== 'settings' && (
+          <div className="update-banner" role="status" data-testid="update-banner">
+            <span>
+              {t(update.phase === 'ready' ? 'update.bannerReady' : 'update.banner', { v: update.version ?? '' })}
+            </span>
+            <button type="button" className="link-btn" onClick={() => go('settings')}>
+              {t('update.bannerOpen')}
+            </button>
+          </div>
+        )}
       {page === 'home' && (
         <HomePage
           info={info}

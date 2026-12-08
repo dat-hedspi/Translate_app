@@ -1,6 +1,12 @@
-# Đóng gói (ADR-001, ADR-006). Chưa ký số ở C00; ký số và auto-update làm ở C16.
+# Đóng gói và phát hành (ADR-001, ADR-006, C16).
+# Bản phát hành dựng bằng GitHub Actions (.github/workflows/release.yml) khi đẩy tag v*; electron-builder tự lấy
+# owner / repo từ remote GitHub của repo. Dựng thử trên máy: `npm run dist:linux` (không phát hành).
 appId: vn.local.translateapp
-productName: Dịch họp
+# Tên kỹ thuật không dấu, không ký tự đặc biệt: dùng cho thư mục cài (/opt/Dich hop, Program Files), tên .app, AppArmor.
+# Tên hiển thị "Dịch họp" đặt riêng ở lối tắt Windows, Apps & features, menu ứng dụng Linux, macOS (CFBundleDisplayName).
+productName: Dich hop
+# Tên file không dấu để tải qua URL / cập nhật ổn định trên mọi hệ điều hành.
+artifactName: translate-app-${version}-${os}-${arch}.${ext}
 directories:
   output: release
   buildResources: build
@@ -10,29 +16,75 @@ files:
   # SQLite mã hóa (ADR-005): chỉ cần file .node dựng sẵn, bỏ mã nguồn C. File .node của hệ điều hành khác bị bỏ ở từng mục bên dưới.
   - '!node_modules/better-sqlite3-multiple-ciphers/{deps,src,binding.gyp}{,/**}'
 asarUnpack: []
+# Nơi phát hành (GitHub Releases) chỉ đặt khi phát hành, trong .github/workflows/release.yml, để dựng thử trên máy
+# không cần repo GitHub. Bản dựng trên máy vì vậy không có app-update.yml và không tự cập nhật.
+
 win:
-  target: nsis
+  target:
+    - target: nsis
+      arch: [x64]
   files:
     - '!node_modules/better-sqlite3-multiple-ciphers/prebuilds/{darwin,linux,linuxmusl}-*'
 nsis:
   oneClick: false
+  perMachine: false
   allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  createStartMenuShortcut: true
+  shortcutName: Dịch họp
+  uninstallDisplayName: Dịch họp
+  # FR-SYS-009: hỏi xóa dữ liệu khi gỡ cài (không hỏi khi gỡ để cập nhật).
+  include: build/installer.nsh
+  deleteAppDataOnUninstall: false
+
 mac:
   target:
+    # Squirrel.Mac cần cả zip để tự cập nhật (khi có ký số); người dùng cài bằng dmg.
     - target: dmg
       arch: [x64, arm64]
+    - target: zip
+      arch: [x64, arm64]
   category: public.app-category.productivity
+  # Chưa có Apple Developer ID: ký ad-hoc để chạy được trên Apple Silicon; ad-hoc thì tắt hardened runtime
+  # (theo tài liệu tùy chọn `identity` của electron-builder 26).
+  identity: '-'
+  hardenedRuntime: false
   files:
     - '!node_modules/better-sqlite3-multiple-ciphers/prebuilds/{win32,linux,linuxmusl}-*'
   # FR-AUD-007 / ADR-002: macOS cần lời giải thích khi xin quyền micro và ghi âm thanh hệ thống (14.2+).
   extendInfo:
+    CFBundleDisplayName: Dịch họp
     NSMicrophoneUsageDescription: Dịch họp cần micro để nghe và dịch lời nói trong cuộc họp.
     NSAudioCaptureUsageDescription: Dịch họp cần thu âm thanh hệ thống để dịch lời nói từ ứng dụng họp online.
+dmg:
+  title: Dịch họp ${version}
+
 linux:
   executableName: translate-app
   files:
     - '!node_modules/better-sqlite3-multiple-ciphers/prebuilds/{darwin,win32}-*'
-  target: [AppImage, deb]
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
   category: Office
+  desktop:
+    entry:
+      Name: Dịch họp
+      Comment: Dịch realtime cuộc họp Việt / Anh / Nhật
+  synopsis: Dịch họp realtime Việt / Anh / Nhật
   maintainer: translate-app
-publish: null
+deb:
+  # Mặc định của electron-builder + pulseaudio-utils (lệnh parec để thu âm thanh hệ thống trên Linux, ADR-002).
+  depends:
+    - libgtk-3-0
+    - libnotify4
+    - libnss3
+    - libxss1
+    - libxtst6
+    - xdg-utils
+    - libatspi2.0-0
+    - libuuid1
+    - libsecret-1-0
+    - pulseaudio-utils

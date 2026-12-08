@@ -14,6 +14,7 @@ import {
 import { maskKey, type SaveSonioxKeyResult, type SetupStatus } from '@shared/setup';
 import { t } from '../i18n';
 import { claudeView, sonioxView, StatusLabel, storageView } from '../setup/status-view';
+import { UpdatePanel, WipePanel } from '../setup/UpdatePanels';
 
 const SONIOX_CONSOLE_URL = 'https://console.soniox.com';
 const CLAUDE_INSTALL_URL = 'https://code.claude.com/docs/en/setup';
@@ -281,6 +282,8 @@ export function SettingsPage({ status, claudeChecking, onRecheckClaude, onChange
           <SonioxPanel status={status} onChanged={onChanged} />
           <ClaudePanel status={status} checking={claudeChecking} onRecheck={onRecheckClaude} />
           <StoragePanel status={status} />
+          <UpdatePanel />
+          <WipePanel />
         </div>
       )}
     </main>

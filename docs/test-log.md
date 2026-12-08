@@ -269,3 +269,22 @@ Cần Claude Code đã cài và đăng nhập. Mỗi lần tạo memo tính vào
 | 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, Fake) | K1–K4 (logic) | Đạt | E2E giết tiến trình bằng SIGKILL rồi mở lại |
 | | Windows / macOS / Linux thật | K1–K4 | Chưa test | |
 
+## C16: Đóng gói, cập nhật, gỡ cài đặt
+
+Hướng dẫn cài từng hệ điều hành: [docs/install/](install/README.md). Phát hành: [docs/install/release.md](install/release.md).
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| B1 | Cài mới Windows 10 / 11 | Theo [install/windows.md](install/windows.md) | Cài được (qua SmartScreen), mở app, lối tắt "Dịch họp" |
+| B2 | Cài mới macOS (arm64 và Intel nếu có) | Theo [install/macos.md](install/macos.md) | Mở được sau bước "Vẫn mở"; xin quyền micro / âm thanh hệ thống |
+| B3 | Cài mới Ubuntu 22.04 / 24.04 bằng .deb và AppImage | Theo [install/linux.md](install/linux.md) | Chạy được; .deb kéo theo `pulseaudio-utils` |
+| B4 | Cập nhật (AT-C16) | Phát hành v0.1.0, cài; phát hành v0.1.1; mở app v0.1.0 | Báo bản mới; Windows / Linux tải và khởi động lại thành v0.1.1; macOS mở trang tải; dữ liệu còn nguyên |
+| B5 | Không cập nhật khi đang họp (FR-SYS-004) | Đang họp, vào Cài đặt bấm Tải / Khởi động lại | Báo phải kết thúc cuộc họp trước |
+| B6 | Gỡ cài Windows hỏi xóa dữ liệu (FR-SYS-009) | Gỡ, chọn Có / Không | Có: mất `%APPDATA%\translate-app`; Không: cài lại thấy dữ liệu cũ |
+| B7 | Xóa toàn bộ dữ liệu (macOS / Linux, TBD-13) | Cài đặt → Xóa toàn bộ dữ liệu | App khởi động lại như mới cài |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu 22.04 (AI chạy) | B3 (dựng + chạy bản đóng gói) | Đạt | `npm run dist:linux` ra AppImage 150 MB, deb 116 MB; chạy bản `linux-unpacked` bằng Playwright: mở được, CSDL mã hóa tạo ở `~/.config/translate-app`, nhận Claude Code thật. Chưa cài .deb vào hệ thống (cần sudo) |
+| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, bộ cập nhật giả) | B4, B5 (logic) | Đạt | |
+| | Windows / macOS (bộ cài từ GitHub Actions) | B1, B2, B4, B6 | Chưa test | Cần đẩy repo lên GitHub và tạo tag |

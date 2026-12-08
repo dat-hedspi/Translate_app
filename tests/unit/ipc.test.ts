@@ -75,6 +75,12 @@ const handlers: IpcHandlers = {
   'device:check-connections': notUsed,
   'device:start-test': notUsed,
   'device:stop-test': notUsed,
+  'update:get-state': notUsed,
+  'update:check': notUsed,
+  'update:download': notUsed,
+  'update:install': notUsed,
+  'update:open-page': notUsed,
+  'data:wipe-all': notUsed,
 };
 
 function fakeIpc() {

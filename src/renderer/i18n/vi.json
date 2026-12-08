@@ -674,5 +674,40 @@
     "resume": "Tiếp tục cuộc họp",
     "end": "Kết thúc và lưu",
     "later": "Để sau"
+  },
+  "update": {
+    "title": "Phiên bản và cập nhật",
+    "code": "VER",
+    "current": "Đang dùng phiên bản {v}",
+    "check": "Kiểm tra bản mới",
+    "phase": {
+      "idle": "Chưa kiểm tra.",
+      "unsupported": "Bản đang chạy không tự cập nhật (chạy từ mã nguồn hoặc chưa cấu hình nơi phát hành).",
+      "checking": "Đang kiểm tra…",
+      "none": "Đang dùng bản mới nhất.",
+      "available": "Có phiên bản mới {v}.",
+      "downloading": "Đang tải bản {v}… {p}%",
+      "ready": "Đã tải xong bản {v}. Khởi động lại để cài; lịch sử, từ điển, key và cài đặt giữ nguyên.",
+      "error": "Không cập nhật được. App vẫn dùng bản hiện tại."
+    },
+    "errorNetwork": "Không kết nối được nơi phát hành. App vẫn dùng bản hiện tại.",
+    "download": "Tải bản cập nhật",
+    "downloadManual": "Mở trang tải bản mới",
+    "manualHint": "Trên macOS, bản chưa ký số không tự cài được: tải file .dmg mới, kéo vào Applications để thay bản cũ (dữ liệu giữ nguyên).",
+    "install": "Khởi động lại và cập nhật",
+    "meeting": "Đang có cuộc họp mở. Kết thúc cuộc họp rồi mới cập nhật.",
+    "banner": "Có phiên bản mới {v}.",
+    "bannerReady": "Bản {v} đã sẵn sàng.",
+    "bannerOpen": "Xem trong Cài đặt"
+  },
+  "wipe": {
+    "title": "Xóa toàn bộ dữ liệu",
+    "code": "DEL",
+    "help": "Xóa vĩnh viễn lịch sử cuộc họp, memo, từ điển, key Soniox và cài đặt trên máy này, rồi khởi động lại app như mới cài. Dùng trước khi gỡ app trên macOS / Linux (bộ cài của hai hệ điều hành này không có bước hỏi xóa dữ liệu).",
+    "button": "Xóa toàn bộ dữ liệu",
+    "confirm": "Xóa vĩnh viễn toàn bộ dữ liệu trên máy này? Không khôi phục được. Nên xuất Word / Excel những gì cần giữ trước.",
+    "yes": "Xóa và khởi động lại",
+    "cancel": "Hủy",
+    "meeting": "Đang có cuộc họp mở. Kết thúc cuộc họp trước."
   }
 }

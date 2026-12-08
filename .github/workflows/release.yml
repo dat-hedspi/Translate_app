@@ -1,0 +1,47 @@
+# C16 (ADR-006): dựng bộ cài cho 3 hệ điều hành và đăng lên GitHub Releases khi đẩy tag v* (vd v0.1.1).
+# Phiên bản trong package.json phải khớp tag. Chưa ký số: Windows hiện SmartScreen, macOS ký ad-hoc.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+
+  build:
+    needs: check
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Dựng bộ cài và đăng lên Release
+        run: npx electron-builder --publish always -c.publish.provider=github -c.publish.releaseType=release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Không tìm chứng chỉ ký trên máy CI (dùng ký ad-hoc cho macOS theo electron-builder.yml).
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
