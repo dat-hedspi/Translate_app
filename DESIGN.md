@@ -373,6 +373,10 @@ Icon lucide 16px (nét 2.25) + chữ 13px/600, cùng màu tone (`ok` / `warn` / 
 - **Hộp sửa câu:** hộp thoại 680px, hai ô nhiều dòng (Lời gốc, Bản dịch), gợi ý "để trống để quay về nội dung máy tạo"; sửa lời gốc thì có thêm nút "Lưu và dịch lại".
 - **Chromium chạy với `--lang=vi`** để ô chọn ngày và định dạng số theo tiếng Việt (dd/mm/yyyy).
 
+### Xuất Word (C14): đã build
+- Nút "Xuất Word" (Secondary, icon `FileDown`) ở đầu bảng màn Chi tiết mở thanh xuất ngay dưới đầu bảng (nền `panel-head`, kẻ dưới): hai ô chọn Memo / Bản ghi, nút chính "Chọn nơi lưu và xuất"; kết quả là nhãn `ok` hoặc thông báo `bad` nằm hàng riêng bên dưới. Chưa có memo thì thông báo có nút "Tạo memo" chuyển sang tab Memo; ghi lỗi thì nút chính đổi thành "Chọn nơi khác".
+- File .docx: tiêu đề (Title), mục "Thông tin cuộc họp", "Memo", "Bản ghi" (Heading 2); bảng 4 cột Giờ / Người nói / Lời gốc / Bản dịch, đầu bảng nền `DCE3EC`, câu quan trọng in đậm nền `FFF4CC`, ghi chú tay là hàng nghiêng nền `EEF2F7`. Font Arial (Latin, tiếng Việt) + Yu Gothic (Đông Á, Word/LibreOffice tự thay bằng font Nhật của máy).
+
 ## Do's and Don'ts
 
 ### Do:

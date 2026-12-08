@@ -211,3 +211,18 @@ Cần Claude Code đã cài và đăng nhập. Mỗi lần tạo memo tính vào
 | 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, Fake) | H1–H5 | Đạt | |
 | | Windows / macOS / Linux thật | H1–H6 | Chưa test | |
 
+## C14: Xuất Word
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| W1 | Mở bằng Word (Windows / macOS) | Xuất một cuộc họp Nhật → Việt có câu quan trọng và ghi chú, mở bằng Microsoft Word | Chữ Nhật và tiếng Việt có dấu hiện đúng; câu quan trọng nổi bật; ghi chú đúng chỗ |
+| W2 | Mở bằng LibreOffice | Như W1 với LibreOffice | Như W1 |
+| W3 | Lưu vào nơi không có quyền ghi (FR-EXP-006) | Chọn thư mục hệ thống / ổ chỉ đọc | Báo lỗi, nút "Chọn nơi khác" |
+| W4 | Tên file mặc định (FR-EXP-002) | Cuộc họp tên có ký tự `/ : ?` | Tên file = tên cuộc họp (ký tự cấm thay bằng dấu cách) + ngày |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu, LibreOffice (AI chạy) | W2 | Đạt | File mẫu đổi sang PDF bằng `soffice --headless`: tiếng Việt, chữ Nhật, tô nền câu quan trọng, hàng ghi chú hiển thị đúng |
+| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E) | W3, W4 (logic) | Đạt | |
+| | Windows / macOS (Word) | W1, W3 | Chưa test | |
+

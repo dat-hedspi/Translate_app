@@ -57,6 +57,7 @@ const handlers: IpcHandlers = {
   'segment:edit-text': notUsed,
   'segment:edit-translation': notUsed,
   'segment:retranslate': notUsed,
+  'export:docx': notUsed,
 };
 
 function fakeIpc() {

@@ -32,6 +32,7 @@ import { SetupService } from './setup/setup-service';
 import { MeetingSetupService } from './meeting/meeting-setup';
 import { MeetingSessionManager } from './meeting/meeting-session';
 import { MeetingContentService } from './meeting/meeting-content';
+import { ExportService, SAVE_DIALOG_TEXT } from './export/export-service';
 import { HistoryService } from './meeting/history';
 import { MemoService } from './meeting/memo-service';
 import { memoContentSchema } from './meeting/memo-format';
@@ -340,6 +341,24 @@ void app.whenReady().then(async () => {
     durationMs: (id) => sessions.elapsedMs(id),
     forget: (id) => sessions.forget(id),
   });
+  const exporter = new ExportService({
+    repos: storage?.repos ?? null,
+    memo,
+    durationMs: (id) => sessions.elapsedMs(id),
+    chooseFile: async (defaultName) => {
+      // E2E: không mở hộp thoại hệ thống, lưu thẳng vào thư mục chỉ định.
+      const e2eDir = e2e ? process.env['TRANSLATE_APP_EXPORT_DIR'] : undefined;
+      if (e2eDir) return join(e2eDir, defaultName);
+      const opts = {
+        title: SAVE_DIALOG_TEXT.title,
+        defaultPath: join(app.getPath('documents'), defaultName),
+        filters: [{ name: SAVE_DIALOG_TEXT.filter, extensions: ['docx'] }],
+      };
+      const r = mainWindow ? await dialog.showSaveDialog(mainWindow, opts) : await dialog.showSaveDialog(opts);
+      return r.canceled || !r.filePath ? null : r.filePath;
+    },
+    writeFile: (path, data) => writeFile(path, data),
+  });
   const recordingsDir = join(app.getPath('userData'), 'debug-recordings');
 
   registerIpcHandlers(
@@ -401,6 +420,7 @@ void app.whenReady().then(async () => {
       'history:delete': (ids) => history.delete(ids),
       'segment:edit-text': (id, text) => history.editText(id, text),
       'segment:edit-translation': (id, text) => history.editTranslation(id, text),
+      'export:docx': (id, options) => exporter.exportDocx(id, options),
       'segment:retranslate': async (id) =>
         verify && typeof id === 'number' ? verify.retranslate(id) : { ok: false, code: 'not-found' as const },
     },

@@ -31,6 +31,7 @@ import type {
   RetranslateResult,
   UpdateInfoResult,
 } from './history';
+import type { ExportOptions, ExportResult } from './export';
 import type { GenerateMemoResult, MemoView, PasteMemoResult } from './memo';
 import type { ClaudeCodeStatus, SaveSonioxKeyResult, SetupStatus, SonioxKeyStatus } from './setup';
 
@@ -139,6 +140,8 @@ export interface IpcContract {
   'segment:edit-translation': { args: [segmentId: number, text: string]; result: LiveSegment | null };
   /** FR-HIS-005: dịch lại câu bằng Claude Code. */
   'segment:retranslate': { args: [segmentId: number]; result: RetranslateResult };
+  /** C14: FR-EXP-001..007; main mở hộp chọn nơi lưu. */
+  'export:docx': { args: [meetingId: string, options: ExportOptions]; result: ExportResult };
 }
 
 export interface IpcSendContract {
@@ -206,6 +209,7 @@ export const IPC_CHANNELS = [
   'segment:edit-text',
   'segment:edit-translation',
   'segment:retranslate',
+  'export:docx',
 ] as const satisfies readonly IpcChannel[];
 export const IPC_SEND_CHANNELS = ['audio:frame', 'audio:renderer-error'] as const satisfies readonly IpcSendChannel[];
 export const IPC_EVENT_CHANNELS = [

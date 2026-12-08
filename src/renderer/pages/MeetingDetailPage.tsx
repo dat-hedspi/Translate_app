@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
-import { ArrowRight, CircleAlert, PencilLine, Play } from 'lucide-react';
+import { ArrowRight, CircleAlert, FileDown, PencilLine, Play } from 'lucide-react';
 import type { MeetingDetail } from '@shared/history';
 import type { MeetingSummary } from '@shared/meeting';
 import { DEFAULT_DISPLAY_PREFS, type DisplayPrefs, type LiveNote, type LiveSegment } from '@shared/meeting-live';
 import { EditSegmentDialog } from '../history/EditSegmentDialog';
+import { ExportBar } from '../history/ExportBar';
 import { formatDateTime, formatDuration } from '../history/format';
 import { t } from '../i18n';
 import { NoteBar } from '../meeting/NoteBar';
@@ -38,6 +39,7 @@ export function MeetingDetailPage(props: {
   const [notes, setNotes] = useState<LiveNote[]>([]);
   const [prefs, setPrefs] = useState<DisplayPrefs>(DEFAULT_DISPLAY_PREFS);
   const [editingInfo, setEditingInfo] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [editingSeg, setEditingSeg] = useState<LiveSegment | null>(null);
   const [editingSpeaker, setEditingSpeaker] = useState<LiveSegment | null>(null);
   const { speakers, setSpeakers, speakerName, speakerColor } = useSpeakers(id, segments);
@@ -113,6 +115,10 @@ export function MeetingDetailPage(props: {
             <span className="code">{t(`lang.${detail.targetLang}.code`)}</span>
           </span>
           <span className="sp" />
+          <button type="button" className="btn" aria-expanded={exporting} onClick={() => setExporting((v) => !v)}>
+            <FileDown size={15} aria-hidden="true" />
+            {t('export.button')}
+          </button>
           <div className="detail-tabs" role="tablist" aria-label={t('history.tabs.label')}>
             {(['transcript', 'memo'] as const).map((k) => (
               <button
@@ -131,6 +137,18 @@ export function MeetingDetailPage(props: {
             {t('history.back')}
           </button>
         </div>
+
+        {exporting && (
+          <ExportBar
+            meetingId={id}
+            ended={detail.status === 'ended'}
+            onClose={() => setExporting(false)}
+            onCreateMemo={() => {
+              setExporting(false);
+              setTab('memo');
+            }}
+          />
+        )}
 
         <InfoStrip detail={detail} editing={editingInfo} onEdit={setEditingInfo} onSaved={setDetail} />
 

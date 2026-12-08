@@ -522,5 +522,38 @@
     },
     "notFoundMeeting": "Không tìm thấy cuộc họp này. Có thể nó đã bị xóa.",
     "noSegments": "Cuộc họp này chưa có câu nào."
+  },
+  "export": {
+    "button": "Xuất Word",
+    "title": "Xuất ra file Word (.docx)",
+    "memo": "Memo",
+    "transcript": "Bản ghi (lời gốc và bản dịch)",
+    "submit": "Chọn nơi lưu và xuất",
+    "cancel": "Đóng",
+    "done": "Đã xuất file {name}.",
+    "notEnded": "Chỉ xuất được cuộc họp đã kết thúc.",
+    "noMemo": "Cuộc họp này chưa có memo. Tạo memo trước, hoặc bỏ chọn Memo để chỉ xuất bản ghi.",
+    "createMemo": "Tạo memo",
+    "nothing": "Chọn ít nhất một nội dung để xuất.",
+    "writeFailed": "Không lưu được file (không có quyền ghi hoặc ổ đĩa đầy). Chọn nơi lưu khác.",
+    "chooseOther": "Chọn nơi khác",
+    "notFound": "Không tìm thấy cuộc họp này.",
+    "doc": {
+      "info": "Thông tin cuộc họp",
+      "languages": "Ngôn ngữ",
+      "memo": "Memo",
+      "transcript": "Bản ghi",
+      "time": "Giờ",
+      "speaker": "Người nói",
+      "source": "Lời gốc",
+      "translation": "Bản dịch",
+      "note": "Ghi chú",
+      "important": "Quan trọng",
+      "edited": "đã sửa",
+      "notTranslated": "(chưa dịch)",
+      "noSegments": "Cuộc họp chưa có câu nào.",
+      "saveTitle": "Lưu file Word",
+      "filter": "Tài liệu Word"
+    }
   }
 }

@@ -1514,3 +1514,39 @@ select.input {
 .edit-dialog .notice {
   margin: 8px 0 0;
 }
+
+/* ---- C14: xuất Word ---- */
+.export-bar {
+  border-bottom: 1px solid var(--line);
+}
+.export-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px 20px;
+  flex-wrap: wrap;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.export-choice legend {
+  float: left;
+  margin-right: 8px;
+}
+.export-choice label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+.export-choice input[type='checkbox'] {
+  width: 16px;
+  height: 16px;
+}
+.export-bar .notice {
+  margin: 0;
+  flex: 1 1 100%;
+  order: 10; /* thông báo xuống hàng riêng, nút giữ trên một hàng */
+}
+.export-bar .notice .btn {
+  margin-left: 8px;
+}
