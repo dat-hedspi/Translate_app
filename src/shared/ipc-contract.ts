@@ -13,6 +13,7 @@ import type {
   MeetingSetupInfo,
   MeetingSummary,
 } from './meeting';
+import type { ChangeSourceInput, LiveSegment, MeetingLiveEvent, SessionResult } from './meeting-live';
 import type { ClaudeCodeStatus, SaveSonioxKeyResult, SetupStatus, SonioxKeyStatus } from './setup';
 
 export interface AppInfo {
@@ -75,7 +76,15 @@ export interface IpcContract {
   /** Gọi sau khi người dùng xác nhận hộp nhắc ghi âm (FR-MEET-007). */
   'meeting:create': { args: [input: CreateMeetingInput]; result: CreateMeetingResult };
   'meeting:get-unfinished': { args: []; result: MeetingSummary | null };
+  /** FR-MEET-014: gọi sau khi người dùng xác nhận; dừng thu âm và chốt câu còn chờ. */
   'meeting:end': { args: [id: string]; result: MeetingSummary | null };
+  /** C07: mở màn họp; cuộc họp đang ở trạng thái Đang họp thì bắt đầu thu âm (FR-MEET-008). */
+  'meeting:open': { args: [id: string]; result: SessionResult };
+  'meeting:pause': { args: [id: string]; result: SessionResult };
+  'meeting:resume': { args: [id: string]; result: SessionResult };
+  'meeting:swap': { args: [id: string]; result: SessionResult };
+  'meeting:change-source': { args: [id: string, input: ChangeSourceInput]; result: SessionResult };
+  'meeting:list-segments': { args: [id: string]; result: LiveSegment[] };
 }
 
 export interface IpcSendContract {
@@ -88,6 +97,8 @@ export interface IpcSendContract {
 export interface IpcEventContract {
   'audio:level': { kind: AudioSourceKind; level: number };
   'audio:device-lost': { kind: AudioSourceKind };
+  /** C07: câu tạm, câu chốt, bản dịch, trạng thái, lỗi của cuộc họp đang mở. */
+  'meeting:live': MeetingLiveEvent;
 }
 
 export type IpcChannel = keyof IpcContract;
@@ -113,9 +124,19 @@ export const IPC_CHANNELS = [
   'meeting:create',
   'meeting:get-unfinished',
   'meeting:end',
+  'meeting:open',
+  'meeting:pause',
+  'meeting:resume',
+  'meeting:swap',
+  'meeting:change-source',
+  'meeting:list-segments',
 ] as const satisfies readonly IpcChannel[];
 export const IPC_SEND_CHANNELS = ['audio:frame', 'audio:renderer-error'] as const satisfies readonly IpcSendChannel[];
-export const IPC_EVENT_CHANNELS = ['audio:level', 'audio:device-lost'] as const satisfies readonly IpcEventChannel[];
+export const IPC_EVENT_CHANNELS = [
+  'audio:level',
+  'audio:device-lost',
+  'meeting:live',
+] as const satisfies readonly IpcEventChannel[];
 
 // Bắt lỗi lúc typecheck nếu thêm kênh vào contract mà quên khai báo trong danh sách.
 type Missing<All, Listed> = Exclude<All, Listed>;

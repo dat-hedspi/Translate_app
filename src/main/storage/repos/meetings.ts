@@ -127,6 +127,24 @@ export class MeetingRepository {
     return this.require(id);
   }
 
+  /** FR-MEET-012: đảo chiều dịch cho các câu sau. CSDL chặn nguồn trùng đích (CHECK). */
+  setDirection(id: string, sourceLang: SttLanguage, targetLang: SttLanguage): Meeting {
+    const r = this.db
+      .prepare('UPDATE meetings SET source_lang = ?, target_lang = ?, updated_at = ? WHERE id = ?')
+      .run(sourceLang, targetLang, this.now(), id);
+    if (r.changes === 0) throw new StorageError('not-found');
+    return this.require(id);
+  }
+
+  /** FR-MEET-013: đổi nguồn âm / thiết bị micro giữa chừng. */
+  setAudio(id: string, audioMode: CaptureMode, micDeviceId: string | null): Meeting {
+    const r = this.db
+      .prepare('UPDATE meetings SET audio_mode = ?, mic_device_id = ?, updated_at = ? WHERE id = ?')
+      .run(audioMode, micDeviceId, this.now(), id);
+    if (r.changes === 0) throw new StorageError('not-found');
+    return this.require(id);
+  }
+
   /** Đổi trạng thái; chuyển sang `ended` thì ghi thời điểm kết thúc. Kiểm tra chuyển trạng thái hợp lệ ở C07. */
   setStatus(id: string, status: MeetingStatus): Meeting {
     const t = this.now();

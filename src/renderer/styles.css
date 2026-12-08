@@ -839,3 +839,80 @@ select.input {
   align-self: center;
   color: var(--text-2);
 }
+
+/* ---- Màn họp C07: danh sách câu tạm thời, C08 thay bằng hai khung ---- */
+.meeting-page .panel {
+  display: flex;
+  flex-direction: column;
+  /* Bảng cao bằng phần cửa sổ còn lại dưới thanh trên (64px) và lề trang. */
+  height: calc(100vh - 64px - 32px - 48px);
+  min-height: 420px;
+}
+.transcript {
+  flex: 1;
+  overflow-y: auto;
+}
+.transcript > .notice {
+  margin: 0 0 14px;
+}
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.line {
+  display: grid;
+  gap: 4px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.line-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+.line-meta .status {
+  font-size: 12px;
+}
+.line-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-3);
+}
+.line-src {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  max-width: 68ch;
+}
+.line-tr {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--text-2);
+  max-width: 68ch;
+}
+.line-note {
+  font-size: 12px;
+}
+/* FR-TRN-002, 006: chữ tạm khác kiểu với câu đã chốt. */
+.line.partial .line-src,
+.line-tr.draft {
+  color: var(--text-3);
+  font-style: italic;
+}
+.line.partial {
+  border-bottom: 0;
+}
+.listening {
+  margin-top: 14px;
+}
+.board-foot .confirm-end {
+  margin: 0;
+  flex: 1 1 360px;
+}
+.source-pick {
+  border-bottom: 1px solid var(--line);
+}

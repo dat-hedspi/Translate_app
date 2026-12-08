@@ -19,7 +19,16 @@ const scriptEventSchema = z.object({
   tEnd: z.number().nonnegative(),
 });
 
-const scriptSchema = z.object({ events: z.array(scriptEventSchema) });
+/** Bản dịch trong cùng luồng (Soniox, ADR-004): `finalText` nối tiếp, `pendingText` thay thế. */
+const scriptTranslationSchema = z.object({
+  at: z.number().nonnegative(),
+  type: z.literal('translation'),
+  finalText: z.string().default(''),
+  pendingText: z.string().default(''),
+  lang: z.string().nullable().default(null),
+});
+
+const scriptSchema = z.object({ events: z.array(z.union([scriptTranslationSchema, scriptEventSchema])) });
 
 export type SttScript = z.infer<typeof scriptSchema>;
 
@@ -34,7 +43,10 @@ class FakeSttSession extends TypedEmitter<{ event: SttEvent; error: SttError }> 
   private next = 0;
   private stopped = false;
 
-  constructor(private readonly script: SttScript) {
+  constructor(
+    private readonly script: SttScript,
+    private readonly stopGraceSeconds: number,
+  ) {
     super();
   }
 
@@ -46,7 +58,7 @@ class FakeSttSession extends TypedEmitter<{ event: SttEvent; error: SttError }> 
 
   async stop(): Promise<void> {
     if (this.stopped) return;
-    this.flushUntil(Infinity);
+    this.flushUntil(this.samples / TARGET_SAMPLE_RATE + this.stopGraceSeconds);
     this.stopped = true;
   }
 
@@ -67,6 +79,11 @@ class FakeSttSession extends TypedEmitter<{ event: SttEvent; error: SttError }> 
     const events = this.script.events;
     while (this.next < events.length && (events[this.next]?.at ?? Infinity) <= seconds + 1e-9) {
       const e = events[this.next] as SttScript['events'][number];
+      this.next++;
+      if (e.type === 'translation') {
+        this.emit('event', { type: 'translation', finalText: e.finalText, pendingText: e.pendingText, lang: e.lang });
+        continue;
+      }
       const event: SttSegmentEvent = {
         type: e.type,
         segmentId: e.segmentId,
@@ -77,7 +94,6 @@ class FakeSttSession extends TypedEmitter<{ event: SttEvent; error: SttError }> 
         tStart: e.tStart,
         tEnd: e.tEnd,
       };
-      this.next++;
       this.emit('event', event);
     }
   }
@@ -88,11 +104,18 @@ export class FakeSttProvider implements SttProvider {
   lastOptions: SttStartOptions | null = null;
   lastSession: FakeSttSession | null = null;
 
-  constructor(private readonly script: SttScript) {}
+  /**
+   * `stopGraceSeconds`: khi dừng, phát nốt các sự kiện trong khoảng này sau thời điểm âm thanh cuối
+   * (giống Soniox trả nốt câu đang nói). Mặc định phát hết kịch bản.
+   */
+  constructor(
+    private readonly script: SttScript,
+    private readonly stopGraceSeconds = Infinity,
+  ) {}
 
   async start(options: SttStartOptions): Promise<SttSession> {
     this.lastOptions = { ...options, languages: [...options.languages], phraseList: [...options.phraseList] };
-    this.lastSession = new FakeSttSession(this.script);
+    this.lastSession = new FakeSttSession(this.script, this.stopGraceSeconds);
     return this.lastSession;
   }
 }

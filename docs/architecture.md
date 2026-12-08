@@ -115,6 +115,13 @@ graph LR
   - Soniox dịch ngay trong luồng nhận dạng: `translation: {type: "two_way", language_a, language_b}` theo cặp ngôn ngữ nguồn – đích của cuộc họp. Ngôn ngữ thứ ba chỉ được ghi lời gốc, không dịch, khớp FR-TRN-009.
   - Từ điển: `context.translation_terms` (`{source, target}`) và `context.terms`, gửi một lần khi bắt đầu phiên.
   - Ghép bản dịch vào từng câu: tài liệu Soniox chỉ nói token dịch đến sau lời gốc "chunk by chunk", không gióng 1-1, không có dấu hiệu hết câu. Cách ghép làm ở **C03** dựa trên dữ liệu chạy thật ghi ở C02.
+  - **Quy tắc tạm (C07, `src/main/meeting/translation-aligner.ts`), kiểm lại ở C03 bằng dữ liệu thật:**
+    1. Câu chốt thuộc ngôn ngữ nguồn hoặc đích vào hàng đợi theo thứ tự chốt; câu ngôn ngữ thứ ba không vào (Soniox không dịch nó).
+    2. Bản dịch đã chốt dồn vào câu đầu hàng; câu đầu hàng xong khi bản dịch có đủ số dấu kết câu bằng lời gốc (tối thiểu 1), phần dư chuyển sang câu kế tiếp.
+    3. Chống kẹt: hàng đợi quá 3 câu thì chốt câu đầu với phần đã có.
+    4. Kết thúc / tạm dừng phiên: chốt hết; câu chưa có chữ nào thành "Chưa dịch" (FR-TRN-011).
+    5. Bản dịch tạm (FR-TRN-006) hiện ở câu đầu hàng; hàng đợi rỗng thì hiện dưới câu đang nói.
+  - **FR-TRN-009 với `two_way` (C07):** Soniox dịch cả câu thuộc ngôn ngữ đích sang ngôn ngữ nguồn. App vẫn đưa câu đó vào hàng đợi để giữ đúng nhịp ghép, nhưng bỏ bản dịch và đánh "Không dịch". Nhờ vậy đảo chiều dịch (FR-MEET-012) không cần mở lại phiên Soniox: chỉ đổi câu nào được hiện bản dịch.
   - Interface `Translator` vẫn giữ cho phương án dự phòng **Azure AI Translator** (gói F0 2 triệu ký tự/tháng, dynamic dictionary) nếu tắt phần dịch của Soniox. Chỉ viết khi cần.
   - Chi phí: ~$0,06/giờ cho phần dịch (BA ước tính từ giá token; trang giá Soniox tự mâu thuẫn, xác nhận bằng hóa đơn thật).
 - **Kiểm tra theo ngữ cảnh (FR-TRN-007, 018..022) — module M-VERIFY:**

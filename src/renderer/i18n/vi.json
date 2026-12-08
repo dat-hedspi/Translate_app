@@ -248,9 +248,59 @@
   },
   "meeting": {
     "live": "Đang họp",
-    "placeholder": "Màn hình hai khung (lời gốc và bản dịch) sẽ có ở bước tiếp theo. Hiện app chưa thu âm cho cuộc họp này.",
+    "state": {
+      "active": "Đang họp",
+      "paused": "Tạm dừng",
+      "interrupted": "Gián đoạn",
+      "ended": "Đã kết thúc"
+    },
+    "listening": "Đang nghe…",
+    "pausedHint": "Đang tạm dừng: app không thu âm. Bấm Tiếp tục để nghe lại.",
+    "interruptedHint": "Cuộc họp bị gián đoạn, app không thu âm. Bấm Tiếp tục để nghe lại.",
+    "empty": "Chưa có câu nào. Khi có người nói, lời gốc và bản dịch hiện ở đây.",
+    "unknownSpeaker": "Không xác định",
+    "speaker": "Người nói {n}",
+    "channel": {
+      "mic": "Micro",
+      "system": "Online"
+    },
+    "translation": {
+      "pending": "Đang dịch…",
+      "failed": "Chưa dịch",
+      "skipped": "Không dịch"
+    },
+    "lowConfidence": "Có thể chưa chính xác",
+    "pause": "Tạm dừng",
+    "resume": "Tiếp tục",
+    "swap": "Đảo chiều dịch",
+    "changeSource": "Đổi nguồn âm",
+    "applySource": "Áp dụng",
+    "cancel": "Hủy",
     "end": "Kết thúc cuộc họp",
     "ending": "Đang kết thúc…",
-    "startedAt": "Bắt đầu lúc {time}"
+    "endConfirm": "Kết thúc cuộc họp? App sẽ ngừng thu âm và lưu cuộc họp vào lịch sử. Sau khi kết thúc không ghi tiếp vào cuộc họp này được.",
+    "endConfirmYes": "Kết thúc",
+    "endConfirmNo": "Tiếp tục họp",
+    "startedAt": "Bắt đầu lúc {time}",
+    "errors": {
+      "auth": "Soniox từ chối key. Kiểm tra key trong Cài đặt rồi bấm Tiếp tục.",
+      "quota": "Tài khoản Soniox đã hết hạn mức. Nạp thêm rồi bấm Tiếp tục.",
+      "network": "Mất kết nối tới Soniox. Kiểm tra mạng rồi bấm Tiếp tục.",
+      "device-lost": "Mất nguồn âm (thiết bị bị rút hoặc bị tắt). Kiểm tra thiết bị rồi bấm Tiếp tục.",
+      "unknown": "Dịch vụ nhận dạng gặp lỗi. Bấm Tiếp tục để thử lại.",
+      "no-key": "Chưa có key Soniox. Thêm key trong Cài đặt rồi bấm Tiếp tục.",
+      "stt-failed": "Không kết nối được Soniox. Kiểm tra mạng rồi bấm Tiếp tục.",
+      "not-found": "Không tìm thấy cuộc họp này.",
+      "ended": "Cuộc họp này đã kết thúc.",
+      "busy": "Đang có một cuộc họp khác mở.",
+      "invalid-state": "Không làm được thao tác này ở trạng thái hiện tại."
+    },
+    "closeDialog": {
+      "title": "Đang họp",
+      "message": "Cuộc họp chưa kết thúc. Kết thúc cuộc họp và đóng app?",
+      "detail": "Chọn Hủy để quay lại cuộc họp.",
+      "end": "Kết thúc cuộc họp",
+      "cancel": "Hủy"
+    }
   }
 }

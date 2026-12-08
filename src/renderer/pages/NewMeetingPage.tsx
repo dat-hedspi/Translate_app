@@ -10,6 +10,7 @@ import {
   type MeetingSetupInfo,
   type MeetingSummary,
 } from '@shared/meeting';
+import { Segmented } from '../components/Segmented';
 import { t } from '../i18n';
 
 interface Props {
@@ -23,37 +24,6 @@ export function defaultMeetingName(now: Date): string {
 }
 
 /** Nhóm chọn một trong nhiều, mỗi lựa chọn là một biển mã (radio thật, bàn phím dùng được). */
-function Segmented<T extends string>(props: {
-  name: string;
-  legend: string;
-  options: readonly T[];
-  value: T;
-  onChange: (v: T) => void;
-  code?: (v: T) => string;
-  label: (v: T) => string;
-}) {
-  return (
-    <fieldset className="seg">
-      <legend className="label">{props.legend}</legend>
-      <div className="seg-row">
-        {props.options.map((o) => (
-          <label key={o} className="seg-opt">
-            <input
-              type="radio"
-              name={props.name}
-              value={o}
-              checked={props.value === o}
-              onChange={() => props.onChange(o)}
-            />
-            {props.code && <span className="code">{props.code(o)}</span>}
-            <span>{props.label(o)}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
 const langCode = (l: MeetingLanguage) => t(`lang.${l}.code`);
 const langName = (l: MeetingLanguage) => t(`lang.${l}.name`);
 

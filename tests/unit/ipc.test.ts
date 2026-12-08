@@ -31,6 +31,12 @@ const handlers: IpcHandlers = {
   'meeting:create': notUsed,
   'meeting:get-unfinished': notUsed,
   'meeting:end': notUsed,
+  'meeting:open': notUsed,
+  'meeting:pause': notUsed,
+  'meeting:resume': notUsed,
+  'meeting:swap': notUsed,
+  'meeting:change-source': notUsed,
+  'meeting:list-segments': notUsed,
 };
 
 function fakeIpc() {

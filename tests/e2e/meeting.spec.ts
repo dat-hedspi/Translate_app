@@ -99,6 +99,7 @@ test.describe.serial('AT-C06: tạo cuộc họp', () => {
     expect(r).toEqual({ ok: false, reason: 'meeting-in-progress' });
     await page.getByRole('button', { name: 'Mở cuộc họp đang dở' }).click();
     await page.getByRole('button', { name: 'Kết thúc cuộc họp' }).click();
+    await page.getByRole('button', { name: 'Kết thúc', exact: true }).click(); // FR-MEET-014: xác nhận
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trước khi họp');
     await expect(page.getByRole('button', { name: 'Bắt đầu cuộc họp' })).toBeEnabled();
   });

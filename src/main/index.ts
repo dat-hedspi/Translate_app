@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
   app,
   BrowserWindow,
   desktopCapturer,
+  dialog,
   ipcMain,
   session,
   shell,
@@ -26,6 +28,10 @@ import { FakeSecretBox, type SecretBox } from './storage/secret-box';
 import { checkClaudeCode, createCommandRunner, fakeCommandRunner } from './setup/claude-code-status';
 import { SetupService } from './setup/setup-service';
 import { MeetingSetupService } from './meeting/meeting-setup';
+import { MeetingSessionManager } from './meeting/meeting-session';
+import { FakeSttProvider, parseSttScript } from './providers/stt/fake';
+import { SonioxSttProvider } from './providers/stt/soniox';
+import type { SttProvider } from './providers/stt/types';
 import { canStartMeeting } from '@shared/setup';
 import { FakeSonioxKeyChecker, HttpSonioxKeyChecker } from './setup/soniox-key-checker';
 
@@ -177,6 +183,50 @@ function createAudioService(): AudioCaptureService {
   return service;
 }
 
+/**
+ * C07. E2E dùng FakeStt đọc kịch bản JSON ở `TRANSLATE_APP_FAKE_STT` (không gọi Soniox). Bản thật tạo
+ * provider Soniox với key đã lưu mỗi lần mở phiên, để đổi key không phải khởi động lại app.
+ */
+function createSttFactory(setup: SetupService): () => SttProvider | null {
+  if (e2e) {
+    const path = process.env['TRANSLATE_APP_FAKE_STT'];
+    const script = parseSttScript(path ? JSON.parse(readFileSync(path, 'utf8')) : { events: [] });
+    const fake = new FakeSttProvider(script);
+    return () => (setup.getSonioxKey() ? fake : null);
+  }
+  return () => {
+    const apiKey = setup.getSonioxKey();
+    return apiKey ? new SonioxSttProvider({ apiKey }) : null;
+  };
+}
+
+/** FR-MEET-018: đóng cửa sổ khi đang họp / tạm dừng thì hỏi Kết thúc cuộc họp hay Hủy. */
+function guardWindowClose(win: BrowserWindow, sessions: MeetingSessionManager): void {
+  let allowClose = false;
+  win.on('close', (e) => {
+    if (allowClose || !sessions.hasOpenMeeting()) return;
+    e.preventDefault();
+    const text = vi.meeting.closeDialog;
+    void dialog
+      .showMessageBox(win, {
+        type: 'question',
+        buttons: [text.end, text.cancel],
+        defaultId: 1,
+        cancelId: 1,
+        title: text.title,
+        message: text.message,
+        detail: text.detail,
+      })
+      .then(async ({ response }) => {
+        if (response !== 0) return;
+        const id = sessions.currentMeetingId();
+        if (id) await sessions.end(id);
+        allowClose = true;
+        win.close();
+      });
+  });
+}
+
 void app.whenReady().then(async () => {
   setupMediaPermissions();
   await initStorage();
@@ -186,6 +236,13 @@ void app.whenReady().then(async () => {
   const meetings = new MeetingSetupService({
     repos: storage?.repos ?? null,
     canStartMeeting: () => canStartMeeting(setup.sonioxStatus(), storageState),
+  });
+  const sessions = new MeetingSessionManager({
+    repos: storage?.repos ?? null,
+    audio,
+    createProvider: createSttFactory(setup),
+    emit: (e) => sendEvent(mainWindow?.webContents, 'meeting:live', e),
+    now: () => Date.now(),
   });
   const recordingsDir = join(app.getPath('userData'), 'debug-recordings');
 
@@ -222,7 +279,13 @@ void app.whenReady().then(async () => {
       'meeting:check-glossaries': (ids) => meetings.findConflicts(ids),
       'meeting:create': (input) => meetings.create(input),
       'meeting:get-unfinished': () => meetings.unfinished(),
-      'meeting:end': (id) => meetings.end(id),
+      'meeting:end': (id) => sessions.end(id),
+      'meeting:open': (id) => sessions.open(id),
+      'meeting:pause': (id) => sessions.pause(id),
+      'meeting:resume': (id) => sessions.resume(id),
+      'meeting:swap': (id) => sessions.swap(id),
+      'meeting:change-source': (id, input) => sessions.changeSource(id, input),
+      'meeting:list-segments': (id) => sessions.listSegments(id),
     },
     {
       'audio:frame': (kind, pcm) => {
@@ -236,12 +299,17 @@ void app.whenReady().then(async () => {
     (event) => mainWindow !== null && event.sender.id === mainWindow.webContents.id,
   );
 
-  mainWindow = createMainWindow();
+  const openWindow = () => {
+    mainWindow = createMainWindow();
+    guardWindowClose(mainWindow, sessions);
+  };
+  openWindow();
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) mainWindow = createMainWindow();
+    if (BrowserWindow.getAllWindows().length === 0) openWindow();
   });
-  app.on('before-quit', () => void audio.stop());
+  // Chốt các câu còn chờ trước khi đóng CSDL; trạng thái cuộc họp giữ nguyên để mở lại (FR-MEET-016).
+  app.on('before-quit', () => void sessions.shutdown());
   app.on('will-quit', () => {
     storage?.close();
     storage = null;

@@ -102,3 +102,24 @@ Màn họp sau khi bấm Bắt đầu là màn tạm: chưa thu âm. Thu âm và
 |---|---|---|---|---|
 | 2026-12-08 | Ubuntu, AI chạy tự động (E2E) | M2–M4 | Đạt | M1 chỉ có micro giả của Chromium |
 | | Windows / macOS / Linux thật | M1–M4 | Chưa test | |
+
+## C07: Pipeline họp realtime
+
+Cần key Soniox thật và nói thật. Màn họp C07 là danh sách câu đơn giản; màn hai khung ở C08.
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| P1 | Nhận dạng + dịch (FR-TRN-001..006) | Họp JA → VI, nói vài câu tiếng Nhật qua micro | Chữ tạm hiện khi đang nói (nghiêng, mờ); câu chốt có bản dịch tiếng Việt trong vài giây |
+| P2 | Câu khác ngôn ngữ (FR-TRN-009) | Trong cùng cuộc họp nói một câu tiếng Việt, một câu tiếng Anh | Cả hai câu có lời gốc, ghi "Không dịch" |
+| P3 | Bản dịch có khớp đúng câu không (ADR-004, quy tắc tạm) | Nói liền 3–4 câu ngắn không nghỉ | Mỗi bản dịch nằm đúng dưới câu của nó. Lệch câu thì ghi lại để chỉnh quy tắc ở C03 |
+| P4 | Tạm dừng / tiếp tục (FR-MEET-009..011) | Bấm Tạm dừng, nói 10 giây, bấm Tiếp tục, nói tiếp | Lúc tạm dừng không có câu nào mới, đèn micro hệ điều hành tắt; sau Tiếp tục ghi tiếp cùng cuộc họp |
+| P5 | Đảo chiều (FR-MEET-012) | Bấm Đảo chiều dịch, nói tiếng Việt | Câu tiếng Việt được dịch sang tiếng Nhật; câu cũ giữ nguyên |
+| P6 | Đổi nguồn âm (FR-MEET-013, FR-SPK-004) | Họp online (Zoom/Meet phát tiếng), đổi sang Cả hai | Không mất cuộc họp; mỗi câu ghi Micro hoặc Online đúng nguồn |
+| P7 | Người nói (FR-SPK-001, 005) | Hai người thay nhau nói | Hai nhãn Người nói 1 / 2 ổn định trong một đoạn họp |
+| P8 | Đóng cửa sổ khi họp (FR-MEET-018) | Bấm nút đóng cửa sổ khi đang họp | Hỏi Kết thúc cuộc họp / Hủy; Hủy thì vẫn họp tiếp |
+| P9 | Mất mạng (tạm, C09 làm đầy đủ) | Tắt Wi-Fi khi đang họp | Báo mất kết nối, cuộc họp chuyển Gián đoạn; bật mạng rồi bấm Tiếp tục thì nghe lại |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu, AI chạy tự động (E2E, FakeStt) | P1, P2, P4, P5, P8 (logic) | Đạt | Không có âm thanh thật, không gọi Soniox |
+| | Windows / macOS / Linux thật | P1–P9 | Chưa test | |

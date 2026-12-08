@@ -1,0 +1,54 @@
+/**
+ * C07: dữ liệu realtime của màn họp, main → renderer qua sự kiện `meeting:live`.
+ * Nội dung câu chỉ đi qua IPC, không ghi log (CLAUDE.md).
+ */
+import type { AudioSourceKind, CaptureMode } from './audio/types';
+import type { MeetingSummary } from './meeting';
+import type { StartCaptureResult } from './ipc-contract';
+
+export type LiveTranslationState = 'pending' | 'done' | 'failed' | 'skipped';
+
+/** Câu đã chốt, đã lưu CSDL (FR-TRN-010). */
+export interface LiveSegment {
+  id: number;
+  tStartMs: number;
+  tEndMs: number;
+  /** FR-SPK-004: Micro hay Online. */
+  sourceChannel: AudioSourceKind;
+  /** Khóa người nói ổn định trong cuộc họp, vd `mic:1`; null = "Không xác định" (FR-SPK-005). */
+  speakerLabel: string | null;
+  lang: string | null;
+  text: string;
+  /** FR-TRN-013: "có thể chưa chính xác". */
+  lowConfidence: boolean;
+  /** `skipped` = "Không dịch" (FR-TRN-009). */
+  translationState: LiveTranslationState;
+  translation: string | null;
+}
+
+export type MeetingLiveEvent =
+  /** FR-TRN-002: câu đang nói. `text` rỗng = xóa dòng tạm của kênh đó. */
+  | { type: 'partial'; meetingId: string; channel: AudioSourceKind; text: string; translation: string }
+  /** Câu mới chốt, hoặc câu cũ vừa có bản dịch. */
+  | { type: 'segment'; meetingId: string; segment: LiveSegment }
+  /** FR-TRN-006: bản dịch tạm của một câu đã chốt, chờ bản dịch chốt. */
+  | { type: 'translation-draft'; meetingId: string; segmentId: number; text: string }
+  | { type: 'state'; meeting: MeetingSummary }
+  /** Lỗi dịch vụ nhận dạng; cuộc họp chuyển Gián đoạn. Chi tiết xử lý mất mạng ở C09. */
+  | { type: 'error'; meetingId: string; code: 'auth' | 'quota' | 'network' | 'device-lost' | 'unknown' };
+
+/** Kết quả mở / tiếp tục phiên: renderer tự thu các nguồn trong `capture.rendererCaptures`. */
+export type SessionResult =
+  | {
+      ok: true;
+      meeting: MeetingSummary;
+      micDeviceId: string | null;
+      /** null khi cuộc họp không ở trạng thái Đang họp (không thu âm). */
+      capture: StartCaptureResult | null;
+    }
+  | { ok: false; reason: 'not-found' | 'ended' | 'invalid-state' | 'no-key' | 'stt-failed' | 'busy' };
+
+export interface ChangeSourceInput {
+  audioMode: CaptureMode;
+  micDeviceId: string | null;
+}
