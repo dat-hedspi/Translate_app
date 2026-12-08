@@ -611,5 +611,14 @@
     "noSetForAdd": "Chưa có bộ từ điển nào. Tạo bộ trong trang Từ điển trước.",
     "addedTo": "Đã thêm vào bộ {name}.",
     "dialogTitle": "Thêm vào từ điển"
+  },
+  "mini": {
+    "open": "Cửa sổ nhỏ",
+    "openHint": "Mở cửa sổ nhỏ luôn nổi (dùng khi ứng dụng họp đang toàn màn hình)",
+    "close": "Mở lại cửa sổ lớn",
+    "label": "Bản dịch gần nhất",
+    "waiting": "Đang chờ câu đầu tiên…",
+    "noMeeting": "Không có cuộc họp đang mở.",
+    "drag": "Kéo để di chuyển"
   }
 }

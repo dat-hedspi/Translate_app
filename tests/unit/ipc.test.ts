@@ -69,6 +69,9 @@ const handlers: IpcHandlers = {
   'glossary:save-template': notUsed,
   'glossary:export': notUsed,
   'glossary:import': notUsed,
+  'mini:open': notUsed,
+  'mini:close': notUsed,
+  'mini:is-open': notUsed,
 };
 
 function fakeIpc() {

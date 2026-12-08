@@ -240,3 +240,18 @@ Cần Claude Code đã cài và đăng nhập. Mỗi lần tạo memo tính vào
 | 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E) | G3, G4 (logic) | Đạt | Nhập file 3 dòng lỗi báo đúng 3 dòng; xuất rồi nhập lại cùng dữ liệu |
 | | Họp thật với Soniox | G1, G2 | Chưa test | Cần key Soniox, tính phí |
 
+## C11: Cửa sổ nhỏ luôn nổi
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| S1 | Nổi trên Zoom toàn màn hình (Windows) | Đang họp, bật Cửa sổ nhỏ, mở Zoom / Teams toàn màn hình | Cửa sổ nhỏ vẫn nằm trên, chữ cập nhật |
+| S2 | Như S1 trên macOS (cả Space toàn màn hình riêng) | Như S1 | Như S1 (mức `screen-saver`, hiện trên mọi Space) |
+| S3 | Như S1 trên Linux (GNOME / KDE) | Như S1 | Như S1; ghi lại nếu trình quản lý cửa sổ chặn |
+| S4 | Kéo, giãn cửa sổ | Kéo phần đầu, kéo góc | Di chuyển / giãn được, nút không bị kéo theo |
+| S5 | Tắt cửa sổ nhỏ (FR-DSP-012) | Bấm "Mở lại cửa sổ lớn" | Cửa sổ chính hiện lại, cuộc họp chạy liên tục, không mất câu |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu, AI chạy tự động (E2E) | S5 (logic), luôn nổi | Đạt | Một cửa sổ `isAlwaysOnTop`; tắt thì cuộc họp vẫn Đang họp, số câu tăng tiếp |
+| | Windows / macOS / Linux thật | S1–S4 | Chưa test | |
+

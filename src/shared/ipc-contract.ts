@@ -163,6 +163,10 @@ export interface IpcContract {
   'glossary:save-template': { args: []; result: FileResult };
   'glossary:export': { args: [glossaryId: number]; result: FileResult };
   'glossary:import': { args: [glossaryId: number]; result: ImportResult };
+  /** C11: FR-DSP-011, 012. */
+  'mini:open': { args: []; result: boolean };
+  'mini:close': { args: []; result: boolean };
+  'mini:is-open': { args: []; result: boolean };
 }
 
 export interface IpcSendContract {
@@ -181,6 +185,8 @@ export interface IpcEventContract {
   'memo:update': MemoView;
   /** C10, FR-GLO-013: người dùng chọn "Thêm vào từ điển" trên đoạn chữ đã bôi đen. */
   'glossary:add-selection': { text: string };
+  /** C11: cửa sổ nhỏ vừa bật / tắt. */
+  'mini:state': { open: boolean };
 }
 
 export type IpcChannel = keyof IpcContract;
@@ -244,6 +250,9 @@ export const IPC_CHANNELS = [
   'glossary:save-template',
   'glossary:export',
   'glossary:import',
+  'mini:open',
+  'mini:close',
+  'mini:is-open',
 ] as const satisfies readonly IpcChannel[];
 export const IPC_SEND_CHANNELS = ['audio:frame', 'audio:renderer-error'] as const satisfies readonly IpcSendChannel[];
 export const IPC_EVENT_CHANNELS = [
@@ -252,6 +261,7 @@ export const IPC_EVENT_CHANNELS = [
   'meeting:live',
   'memo:update',
   'glossary:add-selection',
+  'mini:state',
 ] as const satisfies readonly IpcEventChannel[];
 
 // Bắt lỗi lúc typecheck nếu thêm kênh vào contract mà quên khai báo trong danh sách.

@@ -10,6 +10,7 @@ import {
   LoaderCircle,
   Mic,
   Pause,
+  PictureInPicture2,
   Play,
   Rows2,
   Square,
@@ -60,6 +61,12 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
 
   // FR-AUD-006: mất thiết bị → mở sẵn ô chọn nguồn âm / micro khác (tới khi người dùng chọn hoặc hủy).
   const [lostHandled, setLostHandled] = useState(0);
+  // C11: cửa sổ nhỏ luôn nổi đang bật hay không (main báo qua `mini:state`).
+  const [miniOpen, setMiniOpen] = useState(false);
+  useEffect(() => {
+    void window.api.invoke('mini:is-open').then(setMiniOpen);
+    return window.api.on('mini:state', (e) => setMiniOpen(e.open));
+  }, []);
   const pickerOpen = sourceOpen || session.deviceLost > lostHandled;
   const closePicker = () => {
     setSourceOpen(false);
@@ -140,6 +147,17 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
             <span className="code">{t(`lang.${meeting.targetLang}.code`)}</span>
           </span>
           <span className="sp" />
+          <button
+            type="button"
+            className="icon-btn mini-toggle"
+            aria-pressed={miniOpen}
+            title={t('mini.openHint')}
+            disabled={status !== 'active' && status !== 'paused'}
+            onClick={() => void window.api.invoke(miniOpen ? 'mini:close' : 'mini:open')}
+          >
+            <PictureInPicture2 size={17} aria-hidden="true" />
+            {t('mini.open')}
+          </button>
           <div
             className="view-tools"
             role="group"

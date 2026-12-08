@@ -23,6 +23,7 @@ import { getMonitorVolumePercent, setMonitorVolumeFull } from './audio/linux-mon
 import { checkCapturePermissions, type MediaAccessProbe } from './audio/permissions';
 import { clampRecordSeconds, isCaptureMode, isRendererError, isSourceKind, toPcmFrame } from './audio/validate';
 import { registerIpcHandlers } from './ipc';
+import { MiniWindowController } from './mini-window';
 import { logEvent } from './log';
 import { ElectronSecretBox } from './storage/electron-secret-box';
 import { isStorageError, openAppStorage, type AppStorage } from './storage';
@@ -310,8 +311,18 @@ void app.whenReady().then(async () => {
     repos: storage?.repos ?? null,
     canStartMeeting: () => canStartMeeting(setup.sonioxStatus(), storageState),
   });
-  const emitLive = (e: Parameters<typeof sendEvent<'meeting:live'>>[2]) =>
+  const mini = new MiniWindowController({
+    getMain: () => mainWindow,
+    onChange: (open) => sendEvent(mainWindow?.webContents, 'mini:state', { open }),
+    isAppUrl,
+  });
+  // Sự kiện họp gửi cho cả cửa sổ chính và cửa sổ nhỏ (C11).
+  const emitLive = (e: Parameters<typeof sendEvent<'meeting:live'>>[2]) => {
     sendEvent(mainWindow?.webContents, 'meeting:live', e);
+    sendEvent(mini.window?.webContents, 'meeting:live', e);
+    // Cuộc họp kết thúc → đóng cửa sổ nhỏ, về cửa sổ chính.
+    if (e.type === 'state' && e.meeting.status === 'ended') mini.close();
+  };
   const claudeRunner = createClaudeRunner();
   const verify = storage
     ? new VerifyQueue({
@@ -471,6 +482,9 @@ void app.whenReady().then(async () => {
       'glossary:save-template': () => glossaries.saveTemplate(),
       'glossary:export': (gid) => glossaries.exportGlossary(gid),
       'glossary:import': (gid) => glossaries.importInto(gid),
+      'mini:open': () => (sessions.hasOpenMeeting() ? mini.open() : false),
+      'mini:close': () => mini.close(),
+      'mini:is-open': () => mini.isOpen(),
       'segment:retranslate': async (id) =>
         verify && typeof id === 'number' ? verify.retranslate(id) : { ok: false, code: 'not-found' as const },
     },
@@ -483,12 +497,19 @@ void app.whenReady().then(async () => {
         if (isSourceKind(kind) && isRendererError(reason)) audio.reportRendererFailure(kind);
       },
     },
-    (event) => mainWindow !== null && event.sender.id === mainWindow.webContents.id,
+    // Chỉ nhận lời gọi từ cửa sổ chính và cửa sổ nhỏ của app (cùng trang, cùng preload).
+    (event) =>
+      (mainWindow !== null && event.sender.id === mainWindow.webContents.id) ||
+      event.sender.id === mini.window?.webContents.id,
   );
 
   const openWindow = () => {
     mainWindow = createMainWindow();
     guardWindowClose(mainWindow, sessions);
+    mainWindow.on('closed', () => {
+      mainWindow = null;
+      mini.close();
+    });
   };
   openWindow();
 

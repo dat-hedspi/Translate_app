@@ -382,6 +382,12 @@ Icon lucide 16px (nét 2.25) + chữ 13px/600, cùng màu tone (`ok` / `warn` / 
 - Kết quả nhập Excel là thông báo `ok` (đủ) hoặc `warn` (có dòng lỗi, liệt kê "Dòng n: lý do"); sai mẫu là `bad`.
 - Hộp thêm / sửa thuật ngữ 640px, lưới hai cột; ô dịch trùng ngôn ngữ gốc được ẩn. Từ đoạn bôi đen (menu chuột phải "Thêm vào từ điển") hộp có thêm ô chọn bộ, thuật ngữ gốc và ngôn ngữ điền sẵn.
 
+### Cửa sổ nhỏ luôn nổi (C11): đã build
+- 460×210 (kéo giãn được, tối thiểu 320×140), không khung hệ điều hành, viền 1px `line-strong`, mặc định ở góc dưới phải màn hình chính.
+- Đầu cửa sổ là vùng kéo: nền `panel-head`, ray `rail` 3px phía dưới (cùng "tuyến" với thanh trên cửa sổ chính), biển trạng thái nhỏ, tên cuộc họp 13px `text-2`, nút `Maximize2` "Mở lại cửa sổ lớn".
+- 3 câu gần nhất xếp dưới cùng, chữ theo cỡ đã chọn (16 / 18 / 21 / 25px): câu mới nhất `text` 600, câu cũ `text-2`, bản dịch tạm nghiêng `text-3`. Câu thuộc ngôn ngữ đích hiện lời gốc.
+- Nút "Cửa sổ nhỏ" (`PictureInPicture2`, có chữ) ở đầu bảng màn họp, `aria-pressed` khi đang bật.
+
 ## Do's and Don'ts
 
 ### Do:

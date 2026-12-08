@@ -1682,3 +1682,80 @@ select.input {
 .term-dialog .notice {
   margin: 8px 0 0;
 }
+
+/* ---- C11: cửa sổ nhỏ luôn nổi ---- */
+.mini {
+  --fs: 18px;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  background: var(--bg);
+  border: 1px solid var(--line-strong);
+}
+.mini.fs-s {
+  --fs: 16px;
+}
+.mini.fs-l {
+  --fs: 21px;
+}
+.mini.fs-xl {
+  --fs: 25px;
+}
+.mini-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 12px;
+  background: var(--panel-head);
+  border-bottom: 3px solid var(--rail);
+  -webkit-app-region: drag;
+  user-select: none;
+}
+.mini-head .plate {
+  font-size: 11px;
+  padding: 3px 8px;
+}
+.mini-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mini-close {
+  -webkit-app-region: no-drag;
+}
+.mini-lines {
+  list-style: none;
+  margin: 0;
+  padding: 8px 14px 10px;
+  flex: 1;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.mini-lines li {
+  font-size: var(--fs);
+  line-height: 1.35;
+  color: var(--text-2);
+}
+.mini-lines li:last-child {
+  color: var(--text);
+  font-weight: 600;
+}
+.mini-lines li.draft {
+  font-style: italic;
+  color: var(--text-3);
+  font-weight: 400;
+}
+.mini-lines li.important {
+  color: var(--text);
+}
+.mini-muted {
+  color: var(--text-3) !important;
+  font-weight: 400 !important;
+  font-size: 14px !important;
+}
