@@ -119,6 +119,9 @@ test.describe.serial('AT-C07: pipeline họp realtime', () => {
     await expect(page.getByTestId('meeting-state')).toHaveText('Đang họp');
     await page.getByRole('button', { name: 'Kết thúc cuộc họp' }).click();
     await page.getByRole('button', { name: 'Kết thúc', exact: true }).click();
+    // FR-MEMO-001: kết thúc họp → sang màn memo.
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Memo cuộc họp');
+    await page.getByRole('button', { name: 'Về trang chính' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trước khi họp');
     expect(await page.evaluate(() => (globalThis as unknown as G).api.invoke('meeting:get-unfinished'))).toBeNull();
     // FR-TRN-022: sau khi kết thúc, mọi câu đã dịch được kiểm tra bù.

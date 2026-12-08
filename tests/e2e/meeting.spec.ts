@@ -100,6 +100,9 @@ test.describe.serial('AT-C06: tạo cuộc họp', () => {
     await page.getByRole('button', { name: 'Mở cuộc họp đang dở' }).click();
     await page.getByRole('button', { name: 'Kết thúc cuộc họp' }).click();
     await page.getByRole('button', { name: 'Kết thúc', exact: true }).click(); // FR-MEET-014: xác nhận
+    // FR-MEMO-001: kết thúc họp → sang màn memo.
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Memo cuộc họp');
+    await page.getByRole('button', { name: 'Về trang chính' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trước khi họp');
     await expect(page.getByRole('button', { name: 'Bắt đầu cuộc họp' })).toBeEnabled();
   });

@@ -133,6 +133,12 @@ graph LR
   - Đầu vào: bản ghi sau kiểm tra, câu đánh dấu, ghi chú.
   - Yêu cầu trả JSON theo schema 4 phần, mỗi ý có `source_times[]`.
   - Dự phòng: nút "Sao chép prompt + bản ghi" và ô dán kết quả (FR-MEMO-013).
+  - **Đã chốt ở C12** (`src/main/meeting/memo-service.ts`, `memo-format.ts`, prompt `src/main/prompts/memo.md`):
+    - Không tách interface `MemoGenerator` riêng: `MemoService` gọi thẳng `ClaudeCodeRunner` (đã có bản Fake), đủ để test không gọi Claude thật.
+    - Bản ghi gửi qua stdin dạng văn bản `[mm:ss] Người nói: lời gốc => bản dịch`, câu đánh dấu có `[QUAN TRỌNG]`, kèm ghi chú tay; dùng nội dung đã sửa tay nếu có. Claude trả JSON 4 phần (`summary`, `decisions`, `action_items{owner,task,due}`, `open_issues`), mỗi ý có `source_times[]`.
+    - Phần đầu memo (tên, ngày giờ, thời lượng, khách hàng, người tham gia, chủ đề) do app dựng từ CSDL, không nhờ Claude. App đổi JSON sang markdown; mốc sai dạng bị bỏ.
+    - Lưu `memos.content_json = {version:1, content}` (Claude / dán JSON) hoặc `{version:1, markdown}` (dán văn bản); bản sửa tay `edited_json = {version:1, markdown}`. Tạo lại xóa bản sửa tay (sau khi người dùng xác nhận).
+    - Thứ tự khi kết thúc họp: `VerifyQueue.finish` (kiểm tra bù) → tạo memo, chạy nền; timeout 300 giây; sai định dạng gửi lại 1 lần. Chưa hiển thị dần nội dung trong lúc tạo (NFR-PERF-003 phần "hiển thị dần" để sau).
 - **M-CCRUNNER (chạy Claude Code nền):**
   - Gọi CLI `claude` ở chế độ không tương tác (headless, `-p`), đầu ra JSON.
   - Trong lúc họp giữ **một phiên chạy liên tục** (đầu vào/đầu ra dạng stream JSON) để tránh mất vài giây khởi động mỗi lô. Nếu chế độ này không ổn định thì gọi `-p` từng lô.

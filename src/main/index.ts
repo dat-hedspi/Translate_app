@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path';
 import {
   app,
   BrowserWindow,
+  clipboard,
   desktopCapturer,
   dialog,
   ipcMain,
@@ -31,6 +32,8 @@ import { SetupService } from './setup/setup-service';
 import { MeetingSetupService } from './meeting/meeting-setup';
 import { MeetingSessionManager } from './meeting/meeting-session';
 import { MeetingContentService } from './meeting/meeting-content';
+import { MemoService } from './meeting/memo-service';
+import { memoContentSchema } from './meeting/memo-format';
 import { VerifyQueue, verifyResultSchema } from './meeting/verify-queue';
 import { createCliRunner, FakeClaudeCodeRunner, type ClaudeCodeRunner } from './claude/claude-code-runner';
 import { FakeSttProvider, parseSttScript } from './providers/stt/fake';
@@ -221,6 +224,7 @@ function createClaudeRunner(): ClaudeCodeRunner {
   return new FakeClaudeCodeRunner((prompt) => {
     if (mode === 'missing') return 'not-installed';
     if (mode === 'logged-out') return 'not-logged-in';
+    if (!prompt.startsWith('{')) return fakeMemo(prompt); // C12: memo nhận bản ghi dạng văn bản
     if (verifyMode === 'quota') return 'quota';
     const items = (JSON.parse(prompt) as { items: { id: number; translation: string }[] }).items;
     return verifyResultSchema.parse({
@@ -231,6 +235,18 @@ function createClaudeRunner(): ClaudeCodeRunner {
       ),
     });
   }, 50);
+}
+
+/** C12: memo giả lấy mốc của câu đầu và câu quan trọng đầu tiên trong bản ghi để E2E bấm thử. */
+function fakeMemo(transcript: string): unknown {
+  const times = [...transcript.matchAll(/^\[([\d:]+)\]/gm)].map((m) => m[1] ?? '');
+  const important = /^\[([\d:]+)\] \[QUAN TRỌNG\]/m.exec(transcript)?.[1];
+  return memoContentSchema.parse({
+    summary: [{ text: `Cuộc họp có ${times.length} câu.`, source_times: times.slice(0, 1) }],
+    decisions: important ? [{ text: 'Chốt nội dung câu quan trọng.', source_times: [important] }] : [],
+    action_items: [{ owner: '', task: 'Gửi báo giá.', due: '', source_times: times.slice(1, 2) }],
+    open_issues: [],
+  });
 }
 
 /** FR-MEET-018: đóng cửa sổ khi đang họp / tạm dừng thì hỏi Kết thúc cuộc họp hay Hủy. */
@@ -272,13 +288,24 @@ void app.whenReady().then(async () => {
   });
   const emitLive = (e: Parameters<typeof sendEvent<'meeting:live'>>[2]) =>
     sendEvent(mainWindow?.webContents, 'meeting:live', e);
+  const claudeRunner = createClaudeRunner();
   const verify = storage
     ? new VerifyQueue({
         repos: storage.repos,
-        runner: createClaudeRunner(),
+        runner: claudeRunner,
         emit: emitLive,
         setTimer: (fn, ms) => setTimeout(fn, ms),
         clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+      })
+    : null;
+  const memo = storage
+    ? new MemoService({
+        repos: storage.repos,
+        runner: claudeRunner,
+        emit: (view) => sendEvent(mainWindow?.webContents, 'memo:update', view),
+        durationMs: (id) => sessions.elapsedMs(id),
+        beforeGenerate: (id) => verify?.finish(id) ?? Promise.resolve(),
+        writeClipboard: (text) => clipboard.writeText(text),
       })
     : null;
   const sessions = new MeetingSessionManager({
@@ -288,7 +315,7 @@ void app.whenReady().then(async () => {
     emit: emitLive,
     now: () => Date.now(),
     onTranslated: (id) => verify?.notify(id),
-    onEnded: (id) => void verify?.finish(id),
+    onEnded: (id) => void memo?.onMeetingEnded(id),
   });
   const content = new MeetingContentService({
     repos: storage?.repos ?? null,
@@ -344,6 +371,11 @@ void app.whenReady().then(async () => {
       'speaker:rename': (id, label, name) => content.renameSpeaker(id, label, name),
       'note:list': (id) => content.listNotes(id),
       'note:add': (id, text) => content.addNote(id, text),
+      'memo:get': (id) => memo?.get(id) ?? null,
+      'memo:generate': (id, opts) => memo?.generate(id, opts) ?? null,
+      'memo:save': (id, markdown) => memo?.save(id, markdown) ?? null,
+      'memo:paste': (id, text) => memo?.paste(id, text) ?? null,
+      'memo:copy-prompt': (id) => memo?.copyPrompt(id) ?? false,
     },
     {
       'audio:frame': (kind, pcm) => {

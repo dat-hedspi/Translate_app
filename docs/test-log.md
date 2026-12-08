@@ -159,3 +159,21 @@ Cần Claude Code đã cài và đăng nhập. Mỗi lô kiểm tra tính vào h
 | 2026-12-08 | Ubuntu, AI chạy tự động (E2E, Claude giả) | V2, V3, V4, V5 (logic) | Đạt | |
 | | Windows / macOS / Linux thật | V2–V6 | Chưa test | |
 
+## C12: Memo tự động
+
+Cần Claude Code đã cài và đăng nhập. Mỗi lần tạo memo tính vào hạn mức gói Claude của bạn.
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| E1 | Chạy thật với bản ghi mẫu 1 giờ (AT-C12, NFR-PERF-003) | `npx tsx --tsconfig tsconfig.node.json scripts/smoke-memo.ts 60` | `ok: true`, memo tiếng Việt đủ 4 phần, mốc thời gian đúng dạng; ghi thời gian |
+| E2 | Tự tạo khi kết thúc (FR-MEMO-001, FR-TRN-022) | Họp thật 10–15 phút, đánh dấu 1–2 câu, thêm 1 ghi chú, kết thúc | Sang màn Memo, "Đang tạo memo…", xong có memo; câu đánh dấu và ghi chú có trong memo |
+| E3 | Bấm mốc thời gian (FR-MEMO-007) | Bấm vài mốc trong memo | Cột Bản ghi cuộn tới đúng câu |
+| E4 | Sửa và tạo lại (FR-MEMO-009, 010) | Sửa memo, Lưu; rồi Tạo lại | Có nhãn "Đã sửa tay"; Tạo lại hỏi xác nhận, xong thì thay bản sửa |
+| E5 | Không có Claude Code (FR-MEMO-011, 013) | `claude /logout` rồi kết thúc một cuộc họp | Báo lỗi; Sao chép prompt + bản ghi, dán vào claude.ai, chép kết quả về ô dán → thành memo |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu, Claude Code 2.1.333 (AI chạy) | E1 | Đạt | 600 câu (~48 nghìn ký tự) → 10,7 giây; đủ 4 phần, mốc đúng. Claude tự gán người phụ trách khi bản ghi không nói rõ → đã siết prompt |
+| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, Claude giả) | E2–E5 (logic) | Đạt | |
+| | Windows / macOS / Linux thật | E2–E5 | Chưa test | |
+

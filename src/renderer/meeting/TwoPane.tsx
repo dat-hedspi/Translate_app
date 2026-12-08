@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { formatClock } from '@shared/memo';
 import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual';
 import {
   ArrowDown,
@@ -46,13 +47,8 @@ const BOTTOM_SLACK = 48;
 /** Sự kiện cuộn trong khoảng này sau khi người dùng lăn chuột / kéo / bấm phím là do người dùng. */
 const USER_WINDOW_MS = 600;
 
-export function clock(ms: number): string {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  const hh = Math.floor(s / 3600);
-  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-  const ss = String(s % 60).padStart(2, '0');
-  return hh > 0 ? `${hh}:${mm}:${ss}` : `${mm}:${ss}`;
-}
+/** Đồng hồ họp dạng mm:ss / h:mm:ss (dùng chung với memo). */
+export const clock = formatClock;
 
 const htmlLang = (lang: string | null | undefined) => lang?.split('-')[0];
 

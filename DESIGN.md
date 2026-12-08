@@ -359,6 +359,14 @@ Icon lucide 16px (nét 2.25) + chữ 13px/600, cùng màu tone (`ok` / `warn` / 
 - **Ghi chú tay:** một hàng dưới hai khung, kẻ trên 1px `line`: icon, ô nhập giãn hết bề ngang, nút "Lưu ghi chú"; danh sách ghi chú gập trong "n ghi chú".
 - **Chữ Nhật:** gắn `lang="ja"` cho câu tiếng Nhật để trình duyệt chọn glyph CJK đúng.
 
+### Màn memo (C12): đã build
+- **Một bảng cao hết cửa sổ:** đầu bảng có ô mã **MEMO**, tiêu đề "Memo cuộc họp" 20px/700 và tên cuộc họp 15px/600 `text-2`, nút "Về trang chính" ở cuối; chân bảng chứa các nút (Sửa memo bên trái; Tạo lại / Tạo memo / Thử lại bên phải).
+- **Hai cột:** trái (3 phần) là memo trên nền `panel`, dòng tối đa 76ch; phải (2 phần, tối thiểu 280px) là bản ghi trên nền `bg`, kẻ trái 1px `line`, mỗi câu một ô `panel` (giờ tabular `text-3`, tên người nói, lời gốc `text-2`, bản dịch `text`).
+- **Memo:** tên cuộc họp 20px/700, phần đầu là danh sách nhãn đậm; mỗi mục (Tóm tắt, Quyết định, Việc cần làm, Vấn đề còn mở) là tiêu đề 15px/700 có kẻ trên 1px `line`.
+- **Mốc thời gian:** nút nhỏ viền `line-strong` chữ `info` 12px tabular; bấm thì câu tương ứng ở cột phải cuộn vào giữa, nền `field`, nhận focus.
+- **Trạng thái:** đang tạo = thông báo `info` có icon tải; lỗi = thông báo `bad` + khối "Tạo memo bằng ứng dụng Claude khác" (nút sao chép, ô dán, nút Dùng làm memo); tạo lại = xác nhận tại chỗ ở chân bảng (thông báo `warn` + hai nút), không hộp thoại nổi.
+- **Sửa memo:** ô nhập markdown giãn hết cột trái, chân bảng đổi thành Hủy / Lưu.
+
 ## Do's and Don'ts
 
 ### Do:

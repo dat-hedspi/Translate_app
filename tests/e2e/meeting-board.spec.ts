@@ -154,6 +154,9 @@ test.describe.serial('AT-C08: giao diện hai khung', () => {
   test('kết thúc cuộc họp', async () => {
     await page.getByRole('button', { name: 'Kết thúc cuộc họp' }).click();
     await page.getByRole('button', { name: 'Kết thúc', exact: true }).click();
+    // FR-MEMO-001: kết thúc họp → sang màn memo.
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Memo cuộc họp');
+    await page.getByRole('button', { name: 'Về trang chính' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trước khi họp');
     meetingId = '';
   });

@@ -22,6 +22,7 @@ import type {
   SessionResult,
   SpeakerName,
 } from './meeting-live';
+import type { GenerateMemoResult, MemoView, PasteMemoResult } from './memo';
 import type { ClaudeCodeStatus, SaveSonioxKeyResult, SetupStatus, SonioxKeyStatus } from './setup';
 
 export interface AppInfo {
@@ -106,6 +107,16 @@ export interface IpcContract {
   'note:list': { args: [meetingId: string]; result: LiveNote[] };
   /** FR-DSP-013: mốc thời gian lấy theo đồng hồ họp ở main. */
   'note:add': { args: [meetingId: string, text: string]; result: LiveNote | null };
+  /** C12: memo của cuộc họp; null = không tìm thấy cuộc họp. */
+  'memo:get': { args: [meetingId: string]; result: MemoView | null };
+  /** FR-MEMO-010, 011, 012: chạy nền, kết quả qua `memo:update`. Đã có memo thì cần `force` (sau khi hỏi). */
+  'memo:generate': { args: [meetingId: string, opts: { force: boolean }]; result: GenerateMemoResult | null };
+  /** FR-MEMO-009. */
+  'memo:save': { args: [meetingId: string, markdown: string]; result: MemoView | null };
+  /** FR-MEMO-013: dán kết quả JSON hoặc markdown từ ứng dụng Claude khác. */
+  'memo:paste': { args: [meetingId: string, text: string]; result: PasteMemoResult | null };
+  /** FR-MEMO-013: main ghi prompt + bản ghi vào clipboard. */
+  'memo:copy-prompt': { args: [meetingId: string]; result: boolean };
 }
 
 export interface IpcSendContract {
@@ -120,6 +131,8 @@ export interface IpcEventContract {
   'audio:device-lost': { kind: AudioSourceKind };
   /** C07: câu tạm, câu chốt, bản dịch, trạng thái, lỗi của cuộc họp đang mở. */
   'meeting:live': MeetingLiveEvent;
+  /** C12: trạng thái / nội dung memo thay đổi. */
+  'memo:update': MemoView;
 }
 
 export type IpcChannel = keyof IpcContract;
@@ -159,12 +172,18 @@ export const IPC_CHANNELS = [
   'speaker:rename',
   'note:list',
   'note:add',
+  'memo:get',
+  'memo:generate',
+  'memo:save',
+  'memo:paste',
+  'memo:copy-prompt',
 ] as const satisfies readonly IpcChannel[];
 export const IPC_SEND_CHANNELS = ['audio:frame', 'audio:renderer-error'] as const satisfies readonly IpcSendChannel[];
 export const IPC_EVENT_CHANNELS = [
   'audio:level',
   'audio:device-lost',
   'meeting:live',
+  'memo:update',
 ] as const satisfies readonly IpcEventChannel[];
 
 // Bắt lỗi lúc typecheck nếu thêm kênh vào contract mà quên khai báo trong danh sách.

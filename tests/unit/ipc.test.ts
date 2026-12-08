@@ -45,6 +45,11 @@ const handlers: IpcHandlers = {
   'speaker:rename': notUsed,
   'note:list': notUsed,
   'note:add': notUsed,
+  'memo:get': notUsed,
+  'memo:generate': notUsed,
+  'memo:save': notUsed,
+  'memo:paste': notUsed,
+  'memo:copy-prompt': notUsed,
 };
 
 function fakeIpc() {

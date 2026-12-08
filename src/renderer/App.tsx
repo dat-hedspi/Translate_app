@@ -6,11 +6,12 @@ import { t } from './i18n';
 import { AudioDebugPage } from './pages/AudioDebugPage';
 import { HomePage } from './pages/HomePage';
 import { MeetingPage } from './pages/MeetingPage';
+import { MemoPage } from './pages/MemoPage';
 import { NewMeetingPage } from './pages/NewMeetingPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ReadinessPlate } from './setup/status-view';
 
-type Page = 'home' | 'settings' | 'audio-debug' | 'new-meeting' | 'meeting';
+type Page = 'home' | 'settings' | 'audio-debug' | 'new-meeting' | 'meeting' | 'memo';
 type TabPage = 'home' | 'settings' | 'audio-debug';
 
 const TABS: { id: TabPage; label: () => string }[] = [
@@ -27,6 +28,7 @@ export function App() {
   const [statusError, setStatusError] = useState(false);
   const [claudeChecking, setClaudeChecking] = useState(false);
   const [unfinished, setUnfinished] = useState<MeetingSummary | null>(null);
+  const [memoMeetingId, setMemoMeetingId] = useState<string | null>(null);
 
   const loadStatus = useCallback(async (refreshClaudeCode: boolean) => {
     if (refreshClaudeCode) setClaudeChecking(true);
@@ -100,7 +102,18 @@ export function App() {
           }}
         />
       )}
-      {page === 'meeting' && unfinished && <MeetingPage meeting={unfinished} onEnded={() => go('home')} />}
+      {page === 'meeting' && unfinished && (
+        <MeetingPage
+          meeting={unfinished}
+          onEnded={() => {
+            // FR-MEMO-001: kết thúc họp → sang màn memo của cuộc họp đó (memo tự tạo ở main).
+            setMemoMeetingId(unfinished.id);
+            setUnfinished(null);
+            go('memo');
+          }}
+        />
+      )}
+      {page === 'memo' && memoMeetingId && <MemoPage meetingId={memoMeetingId} onBack={() => go('home')} />}
       {page === 'settings' && (
         <SettingsPage
           status={status}

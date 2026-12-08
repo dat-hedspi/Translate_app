@@ -362,5 +362,76 @@
       "bad-output": "Claude Code trả kết quả sai định dạng.",
       "error": "Claude Code gặp lỗi."
     }
+  },
+  "memo": {
+    "none": "Không có",
+    "unknown": "chưa rõ",
+    "notProvided": "Chưa nhập",
+    "prompt": {
+      "title": "Bản ghi cuộc họp",
+      "name": "Tên cuộc họp",
+      "topic": "Chủ đề",
+      "customer": "Khách hàng",
+      "participants": "Người tham gia",
+      "languages": "Ngôn ngữ (nguồn → đích)",
+      "transcript": "Bản ghi",
+      "important": "QUAN TRỌNG",
+      "notes": "Ghi chú của người dùng"
+    },
+    "header": {
+      "dateTime": "Ngày giờ",
+      "duration": "Thời lượng",
+      "customer": "Khách hàng",
+      "participants": "Người tham gia",
+      "topic": "Chủ đề"
+    },
+    "duration": {
+      "lessThanMinute": "Dưới 1 phút",
+      "minutes": "{m} phút",
+      "hours": "{h} giờ",
+      "hoursMinutes": "{h} giờ {m} phút"
+    },
+    "sections": {
+      "summary": "Tóm tắt nội dung chính",
+      "decisions": "Quyết định / điểm thống nhất",
+      "actions": "Việc cần làm",
+      "openIssues": "Vấn đề còn mở"
+    },
+    "action": {
+      "owner": "Người phụ trách",
+      "task": "Việc",
+      "due": "Hạn"
+    },
+    "page": {
+      "heading": "Memo cuộc họp",
+      "back": "Về trang chính",
+      "generating": "Đang tạo memo… Claude Code đang đọc bản ghi (họp 1 giờ thường dưới 1 phút). Có thể rời màn này, memo vẫn được lưu khi xong.",
+      "verifying": "Đang kiểm tra bù các câu chưa kiểm tra, xong sẽ tạo memo.",
+      "none": "Cuộc họp này chưa có memo.",
+      "create": "Tạo memo",
+      "regenerate": "Tạo lại",
+      "regenerateConfirm": "Tạo lại sẽ thay memo hiện tại, kể cả phần bạn đã sửa tay. Tiếp tục?",
+      "regenerateYes": "Tạo lại memo",
+      "cancel": "Hủy",
+      "edit": "Sửa memo",
+      "save": "Lưu",
+      "saved": "Đã lưu memo.",
+      "editedBadge": "Đã sửa tay",
+      "editorLabel": "Nội dung memo (markdown)",
+      "failed": "Không tạo được memo: {reason}",
+      "failedKeep": "Memo cũ vẫn được giữ nguyên.",
+      "retry": "Thử lại",
+      "fallbackTitle": "Tạo memo bằng ứng dụng Claude khác",
+      "fallbackHelp": "Sao chép prompt kèm bản ghi, dán vào Claude (web hoặc app), rồi dán kết quả vào ô dưới đây.",
+      "copyPrompt": "Sao chép prompt + bản ghi",
+      "copied": "Đã sao chép. Dán vào Claude rồi chép kết quả về đây.",
+      "pasteLabel": "Kết quả từ Claude (JSON hoặc văn bản)",
+      "pasteSubmit": "Dùng làm memo",
+      "pasteEmpty": "Chưa có nội dung để dùng.",
+      "transcript": "Bản ghi",
+      "jumpTo": "Tới câu lúc {time}",
+      "notEnded": "Cuộc họp chưa kết thúc nên chưa tạo memo.",
+      "code": "MEMO"
+    }
   }
 }
