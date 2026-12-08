@@ -26,6 +26,11 @@ const handlers: IpcHandlers = {
   'setup:save-soniox-key': notUsed,
   'setup:delete-soniox-key': notUsed,
   'setup:check-claude-code': notUsed,
+  'meeting:get-setup': notUsed,
+  'meeting:check-glossaries': notUsed,
+  'meeting:create': notUsed,
+  'meeting:get-unfinished': notUsed,
+  'meeting:end': notUsed,
 };
 
 function fakeIpc() {

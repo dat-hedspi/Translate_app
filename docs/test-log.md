@@ -86,3 +86,19 @@ Phần tự động (unit + E2E) dùng bộ kiểm tra key giả và Claude Code
 | | Linux (key thật) | K1–K3, K5–K7 | Chưa test | |
 | | Windows 10/11 | K1–K8 | Chưa test | Bản npm của Claude Code là `claude.cmd`, app có xử lý riêng |
 | | macOS | K1–K8 | Chưa test | K6 quan trọng: app mở từ Dock không có PATH của shell |
+
+## C06: Tạo cuộc họp
+
+Màn họp sau khi bấm Bắt đầu là màn tạm: chưa thu âm. Thu âm và dịch nối ở C07, màn hai khung ở C08.
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| M1 | Danh sách micro (FR-AUD-001) | Cắm / rút micro USB khi đang ở màn Cuộc họp mới | Danh sách Thiết bị micro tự cập nhật, có tên thiết bị |
+| M2 | Nhớ lần trước (FR-MEET-006) | Tạo họp EN → VI, Cả hai, chọn micro USB; kết thúc; mở lại màn Cuộc họp mới | Điền sẵn đúng các lựa chọn đó |
+| M3 | Hộp nhắc (FR-MEET-007) | Bấm Bắt đầu → Quay lại | Không có cuộc họp nào được tạo |
+| M4 | Một cuộc họp một lúc (FR-MEET-017) | Bắt đầu họp, quay về Trước khi họp | Chỉ có nút Mở cuộc họp đang dở |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu, AI chạy tự động (E2E) | M2–M4 | Đạt | M1 chỉ có micro giả của Chromium |
+| | Windows / macOS / Linux thật | M1–M4 | Chưa test | |

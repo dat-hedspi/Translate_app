@@ -616,3 +616,226 @@ fieldset {
   background: var(--rail);
   transition: width 80ms linear;
 }
+
+/* ---- Form tạo cuộc họp (C06): mỗi mục là một hàng của bảng, cột trái là tên mục ---- */
+.form-row {
+  display: grid;
+  grid-template-columns: minmax(180px, 260px) minmax(0, 1fr);
+  gap: 32px;
+  padding: 22px 20px;
+  border-top: 1px solid var(--line);
+}
+.form-side h2 {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+.form-side p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-2);
+  max-width: 40ch;
+}
+.form-main {
+  min-width: 0;
+}
+.form-main > .field:last-child {
+  margin-bottom: 0;
+}
+.fields-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 20px;
+  max-width: 900px;
+}
+.fields-2 .field {
+  max-width: none;
+}
+.fields-2 .field.wide {
+  grid-column: 1 / -1;
+  max-width: 600px;
+}
+.field .opt {
+  font-weight: 400;
+  color: var(--text-2);
+}
+.field-error {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--bad);
+}
+.input[aria-invalid='true'] {
+  border-color: var(--bad);
+}
+select.input {
+  max-width: 520px;
+}
+.hint.tight-top {
+  margin: 8px 0 14px;
+}
+@media (max-width: 1000px) {
+  .form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .fields-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Nhóm chọn một: mỗi lựa chọn như một biển; đang chọn thì biển sáng (trắng), mã đảo màu. */
+.seg {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
+}
+.seg legend {
+  padding: 0;
+  margin-bottom: 8px;
+}
+.seg-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.seg-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 7px 12px 7px 8px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-s);
+  color: var(--text-2);
+  cursor: pointer;
+  transition:
+    background-color 120ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.seg-opt:not(:has(.code)) {
+  padding-left: 12px;
+}
+.seg-opt input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.seg-opt .code {
+  background: var(--field);
+  color: var(--text);
+  min-width: 34px;
+}
+.seg-opt:hover {
+  color: var(--text);
+  background: var(--field);
+}
+.seg-opt:has(input:checked) {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+}
+.seg-opt:has(input:checked) .code {
+  background: var(--bg);
+  color: var(--text);
+}
+.seg-opt:has(input:focus-visible) {
+  outline: 2px solid var(--rail);
+  outline-offset: 2px;
+}
+.lang-pair {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px 20px;
+}
+.btn.swap {
+  padding: 9px 11px;
+  margin-bottom: 1px;
+}
+
+/* Danh sách bộ từ điển */
+.checks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-width: 600px;
+}
+.checks label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-s);
+  cursor: pointer;
+}
+.checks label:hover {
+  background: var(--field);
+}
+.checks input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+.checks .name {
+  font-weight: 600;
+}
+.checks .muted {
+  font-size: 13px;
+}
+.checks .priority {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--rail);
+}
+.form-main .notice {
+  margin-top: 12px;
+}
+
+/* Hộp nhắc ghi âm (FR-MEET-007) */
+.confirm-dialog {
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  background: var(--panel);
+  color: var(--text);
+  width: min(560px, calc(100vw - 48px));
+  box-shadow: 0 24px 64px #00000080;
+}
+.confirm-dialog::backdrop {
+  background: #0a0c10b3;
+}
+.confirm-dialog .panel-head h2 {
+  font-size: 16px;
+}
+.confirm-dialog .panel-body p {
+  margin: 0 0 10px;
+  color: var(--text-2);
+  line-height: 1.55;
+}
+.confirm-dialog .panel-body .ask {
+  color: var(--text);
+  font-weight: 600;
+}
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+.langs svg {
+  align-self: center;
+  color: var(--text-2);
+}

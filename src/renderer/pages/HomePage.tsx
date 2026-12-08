@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { LoaderCircle, Play, Settings } from 'lucide-react';
+import { LoaderCircle, Play, Settings, SquareArrowRight } from 'lucide-react';
 import type { AppInfo } from '@shared/ipc-contract';
+import type { MeetingSummary } from '@shared/meeting';
 import type { SetupStatus } from '@shared/setup';
 import { t } from '../i18n';
 import { claudeView, readinessView, sonioxView, StatusLabel, storageView, type StatusView } from '../setup/status-view';
@@ -10,7 +10,11 @@ interface Props {
   infoError: boolean;
   status: SetupStatus | null;
   statusError: boolean;
+  /** FR-MEET-017: có cuộc họp chưa kết thúc thì mở lại cuộc họp đó, không tạo mới. */
+  unfinished: MeetingSummary | null;
   onOpenSettings: () => void;
+  onStart: () => void;
+  onResume: () => void;
 }
 
 interface RowProps {
@@ -45,8 +49,8 @@ function Row(props: RowProps) {
 }
 
 /** FR-CFG-005: màn đầu tiên cho thấy app đã sẵn sàng họp chưa và chặn bắt đầu khi thiếu key Soniox. */
-export function HomePage({ info, infoError, status, statusError, onOpenSettings }: Props) {
-  const [pending, setPending] = useState(false);
+export function HomePage(props: Props) {
+  const { info, infoError, status, statusError, unfinished, onOpenSettings, onStart, onResume } = props;
   const checking: StatusView = { tone: 'muted', Icon: LoaderCircle, text: t('home.loading') };
 
   let verdict: StatusView = checking;
@@ -57,8 +61,10 @@ export function HomePage({ info, infoError, status, statusError, onOpenSettings 
     if (status.storage === 'error') text = t('home.blockedStorage');
     else if (status.soniox.state === 'missing') text = t('home.blockedKey');
     else if (status.claudeCode.state !== 'ready') text = t('home.readyNoClaude');
-    if (pending && status.canStartMeeting) text = t('home.startPending');
     verdict = { ...base, text };
+    if (unfinished && status.canStartMeeting) {
+      verdict = { tone: 'warn', Icon: SquareArrowRight, text: t('home.unfinished', { name: unfinished.name }) };
+    }
   }
 
   return (
@@ -113,15 +119,22 @@ export function HomePage({ info, infoError, status, statusError, onOpenSettings 
           <div className="verdict" id="start-message" role="status">
             <StatusLabel view={verdict} testId="start-message" />
           </div>
-          <button
-            className="btn primary large"
-            disabled={!status?.canStartMeeting}
-            aria-describedby="start-message"
-            onClick={() => setPending(true)}
-          >
-            <Play size={16} aria-hidden="true" />
-            {t('home.start')}
-          </button>
+          {unfinished ? (
+            <button className="btn primary large" onClick={onResume}>
+              <SquareArrowRight size={16} aria-hidden="true" />
+              {t('home.resume')}
+            </button>
+          ) : (
+            <button
+              className="btn primary large"
+              disabled={!status?.canStartMeeting}
+              aria-describedby="start-message"
+              onClick={onStart}
+            >
+              <Play size={16} aria-hidden="true" />
+              {t('home.start')}
+            </button>
+          )}
         </div>
       </section>
 

@@ -6,6 +6,13 @@
  * Preload chỉ cho phép các kênh có trong các danh sách `*_CHANNELS` bên dưới.
  */
 import type { AudioSourceKind, CaptureMode } from './audio/types';
+import type {
+  CreateMeetingInput,
+  CreateMeetingResult,
+  GlossaryConflict,
+  MeetingSetupInfo,
+  MeetingSummary,
+} from './meeting';
 import type { ClaudeCodeStatus, SaveSonioxKeyResult, SetupStatus, SonioxKeyStatus } from './setup';
 
 export interface AppInfo {
@@ -61,6 +68,14 @@ export interface IpcContract {
   'setup:save-soniox-key': { args: [key: string]; result: SaveSonioxKeyResult };
   'setup:delete-soniox-key': { args: []; result: SonioxKeyStatus };
   'setup:check-claude-code': { args: []; result: ClaudeCodeStatus };
+  /** C06: mặc định lần trước, bộ từ điển, cuộc họp chưa kết thúc (FR-MEET-006, 017; FR-GLO-006). */
+  'meeting:get-setup': { args: []; result: MeetingSetupInfo };
+  /** FR-GLO-007: thuật ngữ trùng khác cách dịch giữa các bộ đã chọn (theo thứ tự chọn). */
+  'meeting:check-glossaries': { args: [glossaryIds: number[]]; result: GlossaryConflict[] };
+  /** Gọi sau khi người dùng xác nhận hộp nhắc ghi âm (FR-MEET-007). */
+  'meeting:create': { args: [input: CreateMeetingInput]; result: CreateMeetingResult };
+  'meeting:get-unfinished': { args: []; result: MeetingSummary | null };
+  'meeting:end': { args: [id: string]; result: MeetingSummary | null };
 }
 
 export interface IpcSendContract {
@@ -93,6 +108,11 @@ export const IPC_CHANNELS = [
   'setup:save-soniox-key',
   'setup:delete-soniox-key',
   'setup:check-claude-code',
+  'meeting:get-setup',
+  'meeting:check-glossaries',
+  'meeting:create',
+  'meeting:get-unfinished',
+  'meeting:end',
 ] as const satisfies readonly IpcChannel[];
 export const IPC_SEND_CHANNELS = ['audio:frame', 'audio:renderer-error'] as const satisfies readonly IpcSendChannel[];
 export const IPC_EVENT_CHANNELS = ['audio:level', 'audio:device-lost'] as const satisfies readonly IpcEventChannel[];

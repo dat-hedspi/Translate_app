@@ -25,6 +25,8 @@ import { isStorageError, openAppStorage, type AppStorage } from './storage';
 import { FakeSecretBox, type SecretBox } from './storage/secret-box';
 import { checkClaudeCode, createCommandRunner, fakeCommandRunner } from './setup/claude-code-status';
 import { SetupService } from './setup/setup-service';
+import { MeetingSetupService } from './meeting/meeting-setup';
+import { canStartMeeting } from '@shared/setup';
 import { FakeSonioxKeyChecker, HttpSonioxKeyChecker } from './setup/soniox-key-checker';
 
 let mainWindow: BrowserWindow | null = null;
@@ -180,6 +182,11 @@ void app.whenReady().then(async () => {
   await initStorage();
   const audio = createAudioService();
   const setup = createSetupService();
+  const storageState = !storage ? 'error' : storage.protection === 'weak' ? 'weak' : 'ok';
+  const meetings = new MeetingSetupService({
+    repos: storage?.repos ?? null,
+    canStartMeeting: () => canStartMeeting(setup.sonioxStatus(), storageState),
+  });
   const recordingsDir = join(app.getPath('userData'), 'debug-recordings');
 
   registerIpcHandlers(
@@ -211,6 +218,11 @@ void app.whenReady().then(async () => {
       'setup:save-soniox-key': (key) => setup.saveSonioxKey(key),
       'setup:delete-soniox-key': () => setup.deleteSonioxKey(),
       'setup:check-claude-code': async () => (await setup.getStatus(true)).claudeCode,
+      'meeting:get-setup': () => meetings.getSetupInfo(),
+      'meeting:check-glossaries': (ids) => meetings.findConflicts(ids),
+      'meeting:create': (input) => meetings.create(input),
+      'meeting:get-unfinished': () => meetings.unfinished(),
+      'meeting:end': (id) => meetings.end(id),
     },
     {
       'audio:frame': (kind, pcm) => {

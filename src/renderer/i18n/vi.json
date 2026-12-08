@@ -21,12 +21,13 @@
     "blockedStorage": "Chưa mở được dữ liệu trên máy nên chưa thể bắt đầu họp. Khởi động lại app.",
     "readyAll": "Đã sẵn sàng.",
     "readyNoClaude": "Vẫn họp được, nhưng bản dịch sẽ không được Claude kiểm tra lại và không có memo tự động.",
-    "startPending": "Màn tạo cuộc họp đang được làm, sẽ có ở bản tiếp theo.",
     "sub": "Ba điều kiện trước khi bắt đầu",
     "langsLabel": "Ngôn ngữ hỗ trợ: Nhật, Anh, Việt",
     "colCode": "Mã",
     "colItem": "Hạng mục",
-    "colStatus": "Trạng thái"
+    "colStatus": "Trạng thái",
+    "resume": "Mở cuộc họp đang dở",
+    "unfinished": "Đang có cuộc họp chưa kết thúc: {name}. Kết thúc cuộc họp đó trước khi bắt đầu cuộc họp mới."
   },
   "audio": {
     "heading": "Kiểm tra thu âm",
@@ -163,5 +164,93 @@
     "noClaude": "Họp được · chưa có Claude Code",
     "noKey": "Thiếu key Soniox",
     "storage": "Lỗi dữ liệu"
+  },
+  "lang": {
+    "ja-JP": {
+      "code": "JA",
+      "name": "Tiếng Nhật"
+    },
+    "en-US": {
+      "code": "EN",
+      "name": "Tiếng Anh"
+    },
+    "vi-VN": {
+      "code": "VI",
+      "name": "Tiếng Việt"
+    }
+  },
+  "newMeeting": {
+    "heading": "Cuộc họp mới",
+    "sub": "Điền thông tin rồi bấm Bắt đầu",
+    "defaultName": "Họp {date}",
+    "info": {
+      "title": "Thông tin",
+      "desc": "Dùng để tìm lại cuộc họp và viết memo.",
+      "name": "Tên cuộc họp",
+      "customer": "Khách hàng / công ty",
+      "participants": "Người tham gia",
+      "topic": "Chủ đề",
+      "optional": "không bắt buộc",
+      "emptyName": "Nhập tên cuộc họp."
+    },
+    "langs": {
+      "title": "Ngôn ngữ",
+      "desc": "Khách nói tiếng nào, dịch sang tiếng nào. Đổi chiều được trong lúc họp.",
+      "source": "Khách nói",
+      "target": "Dịch sang",
+      "swap": "Đổi chiều",
+      "same": "Ngôn ngữ khách nói và ngôn ngữ dịch đang giống nhau. Chọn lại một trong hai."
+    },
+    "audio": {
+      "title": "Nguồn âm",
+      "desc": "App nghe từ đâu.",
+      "mode": {
+        "mic": "Micro",
+        "system": "Âm thanh máy",
+        "both": "Cả hai"
+      },
+      "modeHint": {
+        "mic": "Họp trực tiếp: thu giọng trong phòng qua micro.",
+        "system": "Họp online: thu âm thanh Zoom, Teams, Meet đang phát trên máy.",
+        "both": "Họp online, đồng thời thu giọng của bạn và người ngồi cạnh qua micro."
+      },
+      "device": "Thiết bị micro",
+      "defaultDevice": "Mặc định của hệ thống",
+      "unnamedDevice": "Micro {n}"
+    },
+    "glossary": {
+      "title": "Từ điển",
+      "desc": "Thuật ngữ riêng giúp nhận dạng và dịch đúng hơn. Bộ chọn trước được ưu tiên.",
+      "none": "Chưa có bộ từ điển nào. Phần tạo và quản lý từ điển sẽ có ở bản sau.",
+      "terms": "{count} thuật ngữ",
+      "priority": "Ưu tiên {n}",
+      "conflictTitle": "Có thuật ngữ trùng nhưng khác cách dịch:",
+      "conflictLine": "{src}: dùng bản của \"{kept}\", bỏ bản của \"{ignored}\""
+    },
+    "cancel": "Hủy",
+    "start": "Bắt đầu cuộc họp",
+    "starting": "Đang bắt đầu…",
+    "error": {
+      "invalid": "Thông tin cuộc họp không hợp lệ. Kiểm tra lại các ô.",
+      "empty-name": "Nhập tên cuộc họp.",
+      "same-language": "Ngôn ngữ khách nói và ngôn ngữ dịch đang giống nhau. Chọn lại một trong hai.",
+      "not-ready": "Chưa bắt đầu được: thiếu key Soniox hoặc dữ liệu trên máy chưa mở được. Xem lại màn Trước khi họp.",
+      "meeting-in-progress": "Đang có cuộc họp chưa kết thúc. Kết thúc cuộc họp đó trước.",
+      "failed": "Có lỗi khi tạo cuộc họp. Thử lại."
+    },
+    "confirm": {
+      "title": "Thông báo cho mọi người trước khi bắt đầu",
+      "body": "Cuộc họp sẽ được ghi lại trên máy này, và âm thanh được gửi tới dịch vụ dịch Soniox. Nếu bật kiểm tra bản dịch, nội dung cũng được gửi cho Claude.",
+      "ask": "Bạn đã thông báo cho người tham gia chưa?",
+      "ok": "Đã thông báo, bắt đầu",
+      "back": "Quay lại"
+    }
+  },
+  "meeting": {
+    "live": "Đang họp",
+    "placeholder": "Màn hình hai khung (lời gốc và bản dịch) sẽ có ở bước tiếp theo. Hiện app chưa thu âm cho cuộc họp này.",
+    "end": "Kết thúc cuộc họp",
+    "ending": "Đang kết thúc…",
+    "startedAt": "Bắt đầu lúc {time}"
   }
 }
