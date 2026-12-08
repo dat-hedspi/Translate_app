@@ -23,7 +23,8 @@
     "dist:dir": "npm run build && electron-builder --dir",
     "eval:stt": "tsx --tsconfig tsconfig.node.json scripts/eval-stt.ts",
     "make:stt-sample": "tsx --tsconfig tsconfig.node.json scripts/make-stt-sample.ts",
-    "dist:linux": "npm run build && electron-builder --linux --publish never -c.extraMetadata.homepage=https://github.com/translate-app-local"
+    "dist:linux": "npm run build && electron-builder --linux --publish never -c.extraMetadata.homepage=https://github.com/translate-app-local",
+    "soak": "npm run build && playwright test -c playwright.soak.config.ts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

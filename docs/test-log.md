@@ -288,3 +288,21 @@ Hướng dẫn cài từng hệ điều hành: [docs/install/](install/README.md
 | 2026-12-08 | Ubuntu 22.04 (AI chạy) | B3 (dựng + chạy bản đóng gói) | Đạt | `npm run dist:linux` ra AppImage 150 MB, deb 116 MB; chạy bản `linux-unpacked` bằng Playwright: mở được, CSDL mã hóa tạo ở `~/.config/translate-app`, nhận Claude Code thật. Chưa cài .deb vào hệ thống (cần sudo) |
 | 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, bộ cập nhật giả) | B4, B5 (logic) | Đạt | |
 | | Windows / macOS (bộ cài từ GitHub Actions) | B1, B2, B4, B6 | Chưa test | Cần đẩy repo lên GitHub và tạo tag |
+
+## C17: Kiểm thử phi chức năng
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| N1 | Soak rút gọn (NFR-CAP-001) | `npm run soak` (Soniox / Claude giả, ~2.400 câu trong ~2 phút) | Đủ câu, giao diện phản hồi, memo tạo được, không câu nào "chưa kiểm tra" |
+| N2 | Soak 4 giờ thật (NFR-CAP-001, PERF-002, PERF-004) | Phát lại bản ghi âm 4 giờ (hoặc họp thật dài) trên bản cài, mở Task Manager / Activity Monitor | Không treo; CPU trung bình ≤ 15%, RAM ≤ 600 MB; bản dịch vẫn ≤ 3 giây |
+| N3 | Ma trận âm thanh (NFR-COMP-002) | Mỗi OS × Zoom / Teams / Google Meet (desktop và trình duyệt), nguồn "Âm thanh máy" | Có chữ và bản dịch |
+| N4 | Độ chính xác (NFR-ACC-001..005) | Bộ mẫu họp thật (TBD-02), người biết hai ngôn ngữ chấm | ≥ 90% câu đúng ý sau kiểm tra; thuật ngữ đúng 100% |
+| N5 | Kiểm tra theo ngữ cảnh kịp (NFR-PERF-005) | Họp thật 30 phút với Claude Code | ≥ 90% câu được kiểm tra trong 30 giây |
+| N6 | Log không chứa nội dung / key (NFR-OBS-001) | Unit `nfr-audit.test.ts` + xem stderr khi họp thật | Chỉ có mã sự kiện |
+| N7 | Chữ giao diện tiếng Việt (FR-SYS-008) | Unit `nfr-audit.test.ts` + xem từng màn | Không còn chữ cứng / tiếng Anh |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu, AI chạy tự động | N6, N7 | Đạt | Tìm thấy và sửa 3 mã ngôn ngữ viết cứng ở màn Trước khi họp |
+| 2026-12-08 | Ubuntu 22.04, bản chạy từ mã nguồn (AI chạy) | N1 | Đạt (RAM cần đo lại) | 2.400 câu trong 122 giây: đủ câu, cuộn về đầu 49 ms, memo 0,2 giây (Claude giả), 0 câu chưa kiểm tra. Tổng CPU mọi tiến trình ~5%. Tổng working set mọi tiến trình Electron 729 MB lúc mở → 872 MB lúc cuối (tăng đều, không thấy rò rỉ); con số này cộng trùng bộ nhớ dùng chung nên **chưa kết luận được NFR-PERF-004 (≤ 600 MB)**: đo lại ở N2 trên bản cài |
+

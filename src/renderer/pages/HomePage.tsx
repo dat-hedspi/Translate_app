@@ -77,9 +77,9 @@ export function HomePage(props: Props) {
           <span className="sub">{t('home.sub')}</span>
           <span className="sp" />
           <span className="langs" aria-label={t('home.langsLabel')}>
-            <span className="code">JA</span>
-            <span className="code">EN</span>
-            <span className="code">VI</span>
+            <span className="code">{t('lang.ja-JP.code')}</span>
+            <span className="code">{t('lang.en-US.code')}</span>
+            <span className="code">{t('lang.vi-VN.code')}</span>
           </span>
         </div>
         <div className="board-cols" aria-hidden="true">
