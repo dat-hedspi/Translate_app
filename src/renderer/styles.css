@@ -842,6 +842,13 @@ select.input {
   gap: 10px;
   margin-top: 18px;
 }
+/* Hàng nút đặt ngay dưới bảng của hộp thoại (không nằm trong panel-body). */
+.panel > .dialog-actions {
+  margin-top: 0;
+  padding: 14px 20px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--panel-head);
+}
 .langs svg {
   align-self: center;
   color: var(--text-2);
@@ -1758,4 +1765,72 @@ select.input {
   color: var(--text-3) !important;
   font-weight: 400 !important;
   font-size: 14px !important;
+}
+
+/* ---- C15: kiểm tra thiết bị ---- */
+.device-rows .device-row {
+  display: grid;
+  grid-template-columns: minmax(220px, 320px) 1fr;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 20px;
+  border-top: 1px solid var(--line);
+}
+.device-row .name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.device-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px 24px;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.device-controls .field {
+  margin: 0;
+  min-width: 260px;
+}
+.device-levels {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 8px 0 12px;
+  max-width: 520px;
+}
+.device-sub {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-2);
+  margin: 16px 0 6px;
+}
+.device-transcript {
+  list-style: none;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  min-height: 72px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-s);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.device-transcript li {
+  font-size: 15px;
+}
+.device-transcript li .code {
+  margin-right: 8px;
+  font-size: 11px;
+}
+.device-transcript li.draft {
+  font-style: italic;
+  color: var(--text-3);
+}
+.device-transcript li.muted {
+  color: var(--text-3);
+  font-size: 14px;
+}
+.device-page .notice {
+  margin: 8px 0;
 }

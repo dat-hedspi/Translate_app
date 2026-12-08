@@ -255,3 +255,17 @@ Cần Claude Code đã cài và đăng nhập. Mỗi lần tạo memo tính vào
 | 2026-12-08 | Ubuntu, AI chạy tự động (E2E) | S5 (logic), luôn nổi | Đạt | Một cửa sổ `isAlwaysOnTop`; tắt thì cuộc họp vẫn Đang họp, số câu tăng tiếp |
 | | Windows / macOS / Linux thật | S1–S4 | Chưa test | |
 
+## C15: Kiểm tra thiết bị và khôi phục cuộc họp gián đoạn
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| K1 | Kết nối và tài khoản (FR-SYS-007) | Kiểm tra thiết bị → Kiểm tra; thử lại khi tắt Wi-Fi | Có mạng: 3 mục đúng; tắt mạng: "Không có mạng" / "Không kết nối được Soniox" |
+| K2 | Thu thử + nhận dạng thử (FR-SYS-006) | Nói vài câu tiếng Việt / Nhật; thử "Âm thanh máy" khi phát video | Có mức âm, lời nhận dạng đúng; tự dừng sau 20 giây |
+| K3 | Tắt đột ngột (FR-MEET-016) | Đang họp, tắt app bằng Task Manager / `kill -9` / rút nguồn máy, mở lại | Hộp "Có cuộc họp bị gián đoạn"; Tiếp tục thì ghi tiếp cùng cuộc họp, mất tối đa ~10 giây cuối |
+| K4 | Kết thúc và lưu / Để sau | Như K3, chọn từng nút | Kết thúc → màn Memo; Để sau → cuộc họp ở Lịch sử với trạng thái Gián đoạn |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, Fake) | K1–K4 (logic) | Đạt | E2E giết tiến trình bằng SIGKILL rồi mở lại |
+| | Windows / macOS / Linux thật | K1–K4 | Chưa test | |
+

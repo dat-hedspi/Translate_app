@@ -76,6 +76,16 @@ export class SetupService {
     return { ok: true, status: this.sonioxStatus() };
   }
 
+  /** FR-SYS-007: kiểm tra lại key đã lưu với Soniox (màn Kiểm tra thiết bị). Hợp lệ thì đánh dấu đã xác minh. */
+  async recheckSavedKey(): Promise<'missing' | 'valid' | 'invalid' | 'unreachable'> {
+    const settings = this.deps.settings;
+    const stored = settings?.get(SONIOX_KEY_SETTING, storedKeySchema);
+    if (!settings || !stored) return 'missing';
+    const check = await this.deps.keyChecker.check(stored.key);
+    if (check.result === 'valid' && !stored.verified) settings.set(SONIOX_KEY_SETTING, { ...stored, verified: true });
+    return check.result;
+  }
+
   deleteSonioxKey(): SonioxKeyStatus {
     this.deps.settings?.delete(SONIOX_KEY_SETTING);
     return this.sonioxStatus();

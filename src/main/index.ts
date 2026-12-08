@@ -5,6 +5,7 @@ import {
   app,
   BrowserWindow,
   clipboard,
+  net,
   desktopCapturer,
   dialog,
   ipcMain,
@@ -30,6 +31,7 @@ import { isStorageError, openAppStorage, type AppStorage } from './storage';
 import { FakeSecretBox, type SecretBox } from './storage/secret-box';
 import { checkClaudeCode, createCommandRunner, fakeCommandRunner } from './setup/claude-code-status';
 import { SetupService } from './setup/setup-service';
+import { DeviceCheckService } from './setup/device-check';
 import { MeetingSetupService } from './meeting/meeting-setup';
 import { MeetingSessionManager } from './meeting/meeting-session';
 import { MeetingContentService } from './meeting/meeting-content';
@@ -164,6 +166,8 @@ async function initStorage(): Promise<void> {
   try {
     storage = await openAppStorage(app.getPath('userData'), box);
     if (storage.protection === 'weak') logEvent('warn', 'storage:weak-protection');
+    // FR-MEET-016: cuộc họp còn "Đang họp" từ lần chạy trước = app bị đóng đột ngột.
+    if (storage.repos.meetings.markInterruptedOnStartup() > 0) logEvent('warn', 'meeting:interrupted-on-startup');
   } catch (e) {
     logEvent('error', `storage:${isStorageError(e) ? e.code : 'unknown'}`);
   }
@@ -409,6 +413,18 @@ void app.whenReady().then(async () => {
     writeFile: (path, data) => writeFile(path, data),
     readFile: (path) => readFile(path),
   });
+  const sttFactory = createSttFactory(setup);
+  const deviceCheck = new DeviceCheckService({
+    recheckSavedKey: () => setup.recheckSavedKey(),
+    checkClaudeCode: async () => (await setup.getStatus(true)).claudeCode,
+    isOnline: () => (e2e ? process.env['TRANSLATE_APP_FAKE_STT_OFFLINE'] !== '1' : net.isOnline()),
+    audio,
+    createProvider: sttFactory,
+    busy: () => sessions.currentMeetingId() !== null,
+    emit: (e) => sendEvent(mainWindow?.webContents, 'device:test', e),
+    setTimer: (fn, ms) => setTimeout(fn, ms),
+    clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+  });
   const recordingsDir = join(app.getPath('userData'), 'debug-recordings');
 
   registerIpcHandlers(
@@ -485,6 +501,12 @@ void app.whenReady().then(async () => {
       'mini:open': () => (sessions.hasOpenMeeting() ? mini.open() : false),
       'mini:close': () => mini.close(),
       'mini:is-open': () => mini.isOpen(),
+      'device:check-connections': () => deviceCheck.checkConnections(),
+      'device:start-test': (input) => deviceCheck.start(input),
+      'device:stop-test': async () => {
+        await deviceCheck.stop('user');
+        return undefined;
+      },
       'segment:retranslate': async (id) =>
         verify && typeof id === 'number' ? verify.retranslate(id) : { ok: false, code: 'not-found' as const },
     },

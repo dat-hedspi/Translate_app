@@ -47,8 +47,16 @@ const PLATE_TONE: Record<MeetingSummary['status'], 'ok' | 'warn' | 'bad' | 'mute
  * Màn họp: hai khung lời gốc / bản dịch (C08) và điều khiển cuộc họp (C07).
  * FR-DSP-001..010, 013..015; FR-SPK-002, 003; FR-MEET-008..014.
  */
-export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSummary; onEnded: () => void }) {
-  const session = useMeetingSession(initial);
+export function MeetingPage({
+  meeting: initial,
+  onEnded,
+  resumeOnOpen = false,
+}: {
+  meeting: MeetingSummary;
+  onEnded: () => void;
+  resumeOnOpen?: boolean;
+}) {
+  const session = useMeetingSession(initial, resumeOnOpen);
   const { meeting, segments, partials, drafts, error, issues } = session;
   const id = initial.id;
   const [busy, setBusy] = useState(false);

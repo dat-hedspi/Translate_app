@@ -9,7 +9,8 @@
     "audioDebug": "Kiểm tra âm thanh (tạm)",
     "label": "Điều hướng chính",
     "history": "Lịch sử",
-    "glossary": "Từ điển"
+    "glossary": "Từ điển",
+    "deviceCheck": "Kiểm tra thiết bị"
   },
   "home": {
     "heading": "Trước khi họp",
@@ -620,5 +621,58 @@
     "waiting": "Đang chờ câu đầu tiên…",
     "noMeeting": "Không có cuộc họp đang mở.",
     "drag": "Kéo để di chuyển"
+  },
+  "device": {
+    "heading": "Kiểm tra thiết bị",
+    "lead": "Kiểm tra trước buổi họp quan trọng: mạng, key Soniox, Claude Code, và thu thử để xem app nghe được và nhận dạng đúng.",
+    "connections": "Kết nối và tài khoản",
+    "check": "Kiểm tra",
+    "checking": "Đang kiểm tra…",
+    "items": {
+      "internet": "Internet",
+      "soniox": "Key Soniox (nhận dạng và dịch)",
+      "claude": "Claude Code (kiểm tra bản dịch, memo)"
+    },
+    "result": {
+      "internet": {
+        "ok": "Có kết nối",
+        "offline": "Không có mạng"
+      },
+      "soniox": {
+        "valid": "Key hợp lệ",
+        "invalid": "Soniox từ chối key. Thay key trong Cài đặt.",
+        "unreachable": "Không kết nối được Soniox để kiểm tra.",
+        "missing": "Chưa có key. Thêm trong Cài đặt."
+      },
+      "claude": {
+        "ready": "Đã cài và đăng nhập",
+        "not-installed": "Chưa cài (vẫn họp được, không có kiểm tra bản dịch và memo tự động)",
+        "not-logged-in": "Chưa đăng nhập (chạy claude rồi /login)",
+        "error": "Không kiểm tra được"
+      }
+    },
+    "test": "Thu thử và nhận dạng thử",
+    "testHint": "Nói vài câu (tiếng Việt, Anh hoặc Nhật) hoặc phát âm thanh cuộc họp. App thu tối đa {s} giây, không lưu lại.",
+    "start": "Bắt đầu thu thử",
+    "stop": "Dừng",
+    "running": "Đang thu thử…",
+    "transcript": "Lời nhận dạng thử",
+    "transcriptEmpty": "Chưa nhận dạng được câu nào.",
+    "busy": "Đang có cuộc họp mở. Kết thúc cuộc họp trước khi thu thử.",
+    "noKey": "Cần key Soniox để nhận dạng thử. Thêm key trong Cài đặt.",
+    "sttFailed": "Không kết nối được Soniox để nhận dạng thử. Kiểm tra mạng.",
+    "stopped": {
+      "timeout": "Đã hết {s} giây thu thử.",
+      "user": "Đã dừng thu thử.",
+      "error": "Thu thử bị dừng do lỗi kết nối hoặc thiết bị."
+    },
+    "recorder": "Ghi âm mẫu ra file WAV (công cụ tạm cho C03)"
+  },
+  "recover": {
+    "title": "Có cuộc họp bị gián đoạn",
+    "message": "Cuộc họp \"{name}\" chưa kết thúc (app bị đóng đột ngột hoặc mất kết nối). Nội dung đã ghi vẫn còn.",
+    "resume": "Tiếp tục cuộc họp",
+    "end": "Kết thúc và lưu",
+    "later": "Để sau"
   }
 }

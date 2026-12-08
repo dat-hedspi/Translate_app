@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AppInfo } from '@shared/ipc-contract';
 import type { MeetingSummary } from '@shared/meeting';
 import type { SetupStatus } from '@shared/setup';
@@ -6,6 +6,7 @@ import { t } from './i18n';
 import { AudioDebugPage } from './pages/AudioDebugPage';
 import { HomePage } from './pages/HomePage';
 import { MeetingPage } from './pages/MeetingPage';
+import { DeviceCheckPage } from './pages/DeviceCheckPage';
 import { GlossaryPage } from './pages/GlossaryPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { MeetingDetailPage, type DetailTab } from './pages/MeetingDetailPage';
@@ -19,15 +20,24 @@ import type { GlossaryInfo } from '@shared/glossary';
 import type { MeetingLanguage } from '@shared/meeting';
 
 type Page =
-  'home' | 'history' | 'glossary' | 'settings' | 'audio-debug' | 'new-meeting' | 'meeting' | 'memo' | 'detail';
-type TabPage = 'home' | 'history' | 'glossary' | 'settings' | 'audio-debug';
+  | 'home'
+  | 'history'
+  | 'glossary'
+  | 'settings'
+  | 'device-check'
+  | 'audio-debug'
+  | 'new-meeting'
+  | 'meeting'
+  | 'memo'
+  | 'detail';
+type TabPage = 'home' | 'history' | 'glossary' | 'settings' | 'device-check';
 
 const TABS: { id: TabPage; label: () => string }[] = [
   { id: 'home', label: () => t('nav.home') },
   { id: 'history', label: () => t('nav.history') },
   { id: 'glossary', label: () => t('nav.glossary') },
   { id: 'settings', label: () => t('nav.settings') },
-  { id: 'audio-debug', label: () => t('nav.audioDebug') },
+  { id: 'device-check', label: () => t('nav.deviceCheck') },
 ];
 
 export function App() {
@@ -39,6 +49,9 @@ export function App() {
   const [claudeChecking, setClaudeChecking] = useState(false);
   const [unfinished, setUnfinished] = useState<MeetingSummary | null>(null);
   const [memoMeetingId, setMemoMeetingId] = useState<string | null>(null);
+  /** FR-MEET-016: hộp hỏi khi mở app có cuộc họp Gián đoạn (một lần mỗi lần mở app). */
+  const [recoverAsked, setRecoverAsked] = useState(false);
+  const [resumeOnOpen, setResumeOnOpen] = useState(false);
   const [detail, setDetail] = useState<{ id: string; tab: DetailTab } | null>(null);
   /** FR-GLO-013: đoạn bôi đen cần thêm vào từ điển. */
   const [addTerm, setAddTerm] = useState<{ src: string; srcLang: MeetingLanguage; sets: GlossaryInfo[] } | null>(null);
@@ -93,7 +106,13 @@ export function App() {
             <button
               key={tab.id}
               className="tab"
-              aria-current={page === tab.id || (tab.id === 'history' && page === 'detail') ? 'page' : undefined}
+              aria-current={
+                page === tab.id ||
+                (tab.id === 'history' && page === 'detail') ||
+                (tab.id === 'device-check' && page === 'audio-debug')
+                  ? 'page'
+                  : undefined
+              }
               onClick={() => go(tab.id)}
             >
               {tab.label()}
@@ -112,7 +131,10 @@ export function App() {
           unfinished={unfinished}
           onOpenSettings={() => go('settings')}
           onStart={() => go('new-meeting')}
-          onResume={() => go('meeting')}
+          onResume={() => {
+            setResumeOnOpen(false);
+            go('meeting');
+          }}
         />
       )}
       {page === 'new-meeting' && (
@@ -127,7 +149,9 @@ export function App() {
       {page === 'meeting' && unfinished && (
         <MeetingPage
           meeting={unfinished}
+          resumeOnOpen={resumeOnOpen}
           onEnded={() => {
+            setResumeOnOpen(false);
             // FR-MEMO-001: kết thúc họp → sang màn memo của cuộc họp đó (memo tự tạo ở main).
             setMemoMeetingId(unfinished.id);
             setUnfinished(null);
@@ -174,6 +198,29 @@ export function App() {
         />
       )}
       {page === 'audio-debug' && info && <AudioDebugPage platform={info.platform} />}
+      {page === 'device-check' && info && (
+        <DeviceCheckPage platform={info.platform} onOpenRecorder={() => go('audio-debug')} />
+      )}
+      {!recoverAsked && unfinished?.status === 'interrupted' && page === 'home' && (
+        <RecoverDialog
+          meeting={unfinished}
+          onResume={() => {
+            setRecoverAsked(true);
+            setResumeOnOpen(true);
+            go('meeting');
+          }}
+          onEnd={() => {
+            setRecoverAsked(true);
+            const mid = unfinished.id;
+            void window.api.invoke('meeting:end', mid).then(() => {
+              setMemoMeetingId(mid);
+              setUnfinished(null);
+              go('memo');
+            });
+          }}
+          onLater={() => setRecoverAsked(true)}
+        />
+      )}
       {page === 'glossary' && <GlossaryPage />}
       {addTerm && (
         <TermDialog
@@ -185,5 +232,45 @@ export function App() {
         />
       )}
     </>
+  );
+}
+
+/** FR-MEET-016, UC-08: mở app có cuộc họp Gián đoạn → Tiếp tục / Kết thúc và lưu / Để sau. */
+function RecoverDialog(props: {
+  meeting: MeetingSummary;
+  onResume: () => void;
+  onEnd: () => void;
+  onLater: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const resumeRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    d?.showModal();
+    resumeRef.current?.focus(); // hành động chính được chọn sẵn
+    return () => d?.close();
+  }, []);
+  return (
+    <dialog ref={ref} className="confirm-dialog" aria-labelledby="recover-title" onClose={props.onLater}>
+      <div className="panel">
+        <div className="panel-head">
+          <h2 id="recover-title">{t('recover.title')}</h2>
+        </div>
+        <div className="panel-body">
+          <p>{t('recover.message', { name: props.meeting.name })}</p>
+        </div>
+        <div className="dialog-actions">
+          <button type="button" className="btn" onClick={props.onLater}>
+            {t('recover.later')}
+          </button>
+          <button type="button" className="btn" onClick={props.onEnd}>
+            {t('recover.end')}
+          </button>
+          <button type="button" className="btn primary" ref={resumeRef} onClick={props.onResume}>
+            {t('recover.resume')}
+          </button>
+        </div>
+      </div>
+    </dialog>
   );
 }

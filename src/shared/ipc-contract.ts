@@ -31,6 +31,7 @@ import type {
   RetranslateResult,
   UpdateInfoResult,
 } from './history';
+import type { ConnectionCheck, DeviceTestEvent, DeviceTestInput, DeviceTestStart } from './device-check';
 import type { ExportOptions, ExportResult } from './export';
 import type {
   FileResult,
@@ -167,6 +168,10 @@ export interface IpcContract {
   'mini:open': { args: []; result: boolean };
   'mini:close': { args: []; result: boolean };
   'mini:is-open': { args: []; result: boolean };
+  /** C15: FR-SYS-006, 007. */
+  'device:check-connections': { args: []; result: ConnectionCheck };
+  'device:start-test': { args: [input: DeviceTestInput]; result: DeviceTestStart };
+  'device:stop-test': { args: []; result: undefined };
 }
 
 export interface IpcSendContract {
@@ -187,6 +192,8 @@ export interface IpcEventContract {
   'glossary:add-selection': { text: string };
   /** C11: cửa sổ nhỏ vừa bật / tắt. */
   'mini:state': { open: boolean };
+  /** C15: lời nhận dạng thử / kết thúc thu thử. */
+  'device:test': DeviceTestEvent;
 }
 
 export type IpcChannel = keyof IpcContract;
@@ -253,6 +260,9 @@ export const IPC_CHANNELS = [
   'mini:open',
   'mini:close',
   'mini:is-open',
+  'device:check-connections',
+  'device:start-test',
+  'device:stop-test',
 ] as const satisfies readonly IpcChannel[];
 export const IPC_SEND_CHANNELS = ['audio:frame', 'audio:renderer-error'] as const satisfies readonly IpcSendChannel[];
 export const IPC_EVENT_CHANNELS = [
@@ -262,6 +272,7 @@ export const IPC_EVENT_CHANNELS = [
   'memo:update',
   'glossary:add-selection',
   'mini:state',
+  'device:test',
 ] as const satisfies readonly IpcEventChannel[];
 
 // Bắt lỗi lúc typecheck nếu thêm kênh vào contract mà quên khai báo trong danh sách.

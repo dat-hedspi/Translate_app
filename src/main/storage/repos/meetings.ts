@@ -100,6 +100,16 @@ export class MeetingRepository {
     return row ? toMeeting(row) : null;
   }
 
+  /**
+   * FR-MEET-016 (C15): lúc mở app không có phiên nào đang chạy, nên cuộc họp còn "Đang họp" là do app bị đóng đột ngột:
+   * chuyển sang Gián đoạn. Cuộc họp Tạm dừng giữ nguyên. Trả số cuộc họp đã chuyển.
+   */
+  markInterruptedOnStartup(): number {
+    return this.db
+      .prepare(`UPDATE meetings SET status = 'interrupted', updated_at = ? WHERE status = 'active'`)
+      .run(this.now()).changes;
+  }
+
   /** Cuộc họp chưa kết thúc: dùng cho FR-MEET-016/017 và FR-HIS-011. */
   listUnfinished(): Meeting[] {
     return (this.db.prepare(`SELECT * FROM meetings WHERE status <> 'ended' ${ORDER}`).all() as MeetingRow[]).map(

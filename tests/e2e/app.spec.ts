@@ -40,7 +40,8 @@ test('AT-C04 / NFR-SEC-001: khởi động tạo CSDL mã hóa và file khóa đ
 });
 
 test('AT-C01 / FR-AUD-001, 004: thu micro, thấy mức âm và ghi được WAV 16 kHz mono', async () => {
-  await page.getByRole('button', { name: 'Kiểm tra âm thanh (tạm)' }).click();
+  await page.getByRole('button', { name: 'Kiểm tra thiết bị' }).click();
+  await page.getByRole('button', { name: 'Ghi âm mẫu ra file WAV (công cụ tạm cho C03)' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kiểm tra thu âm');
   await page.getByRole('radio', { name: 'Micro', exact: true }).check();
   // Ghi lại mức âm cao nhất nhận từ main (micro giả của Chromium phát bíp ngắn xen khoảng im lặng).

@@ -23,7 +23,8 @@ export interface LivePartial {
  * Renderer tự thu micro / loopback (Windows, macOS) theo yêu cầu của main và gửi khung PCM sang main;
  * main điều khiển phiên Soniox và đẩy câu / bản dịch / trạng thái qua `meeting:live`.
  */
-export function useMeetingSession(initial: MeetingSummary) {
+/** `resumeOnOpen`: mở cuộc họp Gián đoạn rồi tiếp tục ghi ngay (người dùng chọn Tiếp tục ở hộp khôi phục, FR-MEET-016). */
+export function useMeetingSession(initial: MeetingSummary, resumeOnOpen = false) {
   const id = initial.id;
   const [meeting, setMeeting] = useState(initial);
   const [micDeviceId, setMicDeviceId] = useState<string | null>(null);
@@ -163,13 +164,17 @@ export function useMeetingSession(initial: MeetingSummary) {
     });
     void (async () => {
       setSegments(await window.api.invoke('meeting:list-segments', id));
-      await apply(await window.api.invoke('meeting:open', id));
+      const opened = await window.api.invoke('meeting:open', id);
+      await apply(opened);
+      if (resumeOnOpen && opened.ok && opened.meeting.status === 'interrupted') {
+        await apply(await window.api.invoke('meeting:resume', id));
+      }
     })();
     return () => {
       off();
       void stopCapture();
     };
-  }, [id, apply, stopCapture, upsert]);
+  }, [id, apply, stopCapture, upsert, resumeOnOpen]);
 
   const pause = useCallback(async () => {
     await stopCapture();

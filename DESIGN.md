@@ -388,6 +388,13 @@ Icon lucide 16px (nét 2.25) + chữ 13px/600, cùng màu tone (`ok` / `warn` / 
 - 3 câu gần nhất xếp dưới cùng, chữ theo cỡ đã chọn (16 / 18 / 21 / 25px): câu mới nhất `text` 600, câu cũ `text-2`, bản dịch tạm nghiêng `text-3`. Câu thuộc ngôn ngữ đích hiện lời gốc.
 - Nút "Cửa sổ nhỏ" (`PictureInPicture2`, có chữ) ở đầu bảng màn họp, `aria-pressed` khi đang bật.
 
+### Kiểm tra thiết bị và khôi phục (C15): đã build
+- Tab "Kiểm tra thiết bị" thay tab tạm "Kiểm tra âm thanh (tạm)"; công cụ ghi WAV của C01 vẫn mở được bằng liên kết cuối trang.
+- Bảng "Kết nối và tài khoản": ba dòng (Internet, Key Soniox, Claude Code), tên 15px/600, kết quả là nhãn trạng thái icon + chữ; nút "Kiểm tra" ở đầu bảng.
+- Bảng "Thu thử và nhận dạng thử": chọn nguồn âm (Segmented) và micro, nút chính "Bắt đầu thu thử" / "Dừng"; thanh mức âm từng nguồn; ô lời nhận dạng nền `bg` viền `line`, mỗi câu có ô mã nguồn (Micro / Online), câu tạm nghiêng `text-3`.
+- Hộp "Có cuộc họp bị gián đoạn" khi mở app: hộp thoại (`showModal`), ba nút Để sau / Kết thúc và lưu / Tiếp tục cuộc họp (nút chính, được chọn sẵn).
+- Hàng nút của mọi hộp thoại (đặt ngay dưới bảng) có đệm 14px 20px 18px, kẻ trên `line`, nền `panel-head`.
+
 ## Do's and Don'ts
 
 ### Do:

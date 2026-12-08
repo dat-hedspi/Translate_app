@@ -72,6 +72,9 @@ const handlers: IpcHandlers = {
   'mini:open': notUsed,
   'mini:close': notUsed,
   'mini:is-open': notUsed,
+  'device:check-connections': notUsed,
+  'device:start-test': notUsed,
+  'device:stop-test': notUsed,
 };
 
 function fakeIpc() {
