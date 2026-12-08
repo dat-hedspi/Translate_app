@@ -1,6 +1,6 @@
 {
   "name": "translate-app",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Ứng dụng dịch realtime cho cuộc họp (Việt, Anh, Nhật)",
   "author": "translate-app",
