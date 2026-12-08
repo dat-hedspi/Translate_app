@@ -8,7 +8,7 @@
  */
 import { execFile } from 'node:child_process';
 import { homedir, tmpdir } from 'node:os';
-import { delimiter, join } from 'node:path';
+import { posix, win32 } from 'node:path';
 import { z } from 'zod';
 import type { ClaudeCodeStatus } from '@shared/setup';
 
@@ -60,12 +60,14 @@ export async function checkClaudeCode(run: CommandRunner): Promise<ClaudeCodeSta
  * mà bộ cài Claude Code thường dùng.
  */
 export function claudeSearchPath(env: NodeJS.ProcessEnv, platform: NodeJS.Platform, home: string): string {
+  // Dùng quy tắc đường dẫn của hệ điều hành đích (dấu phân cách PATH, dấu thư mục), không phải của máy đang chạy.
+  const p = platform === 'win32' ? win32 : posix;
   const extra =
     platform === 'win32'
-      ? [join(home, '.local', 'bin'), join(env['APPDATA'] ?? join(home, 'AppData', 'Roaming'), 'npm')]
-      : [join(home, '.local', 'bin'), join(home, '.claude', 'local'), '/usr/local/bin', '/opt/homebrew/bin'];
-  const current = (env['PATH'] ?? env['Path'] ?? '').split(delimiter).filter(Boolean);
-  return [...current, ...extra.filter((d) => !current.includes(d))].join(delimiter);
+      ? [p.join(home, '.local', 'bin'), p.join(env['APPDATA'] ?? p.join(home, 'AppData', 'Roaming'), 'npm')]
+      : [p.join(home, '.local', 'bin'), p.join(home, '.claude', 'local'), '/usr/local/bin', '/opt/homebrew/bin'];
+  const current = (env['PATH'] ?? env['Path'] ?? '').split(p.delimiter).filter(Boolean);
+  return [...current, ...extra.filter((d) => !current.includes(d))].join(p.delimiter);
 }
 
 /** Chạy lệnh thật: thư mục tạm, không shell (trừ `claude.cmd` của npm trên Windows), có timeout. */

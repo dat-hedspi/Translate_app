@@ -4,5 +4,6 @@ export default defineConfig({
   testDir: 'tests/e2e',
   timeout: 60_000,
   retries: process.env['CI'] ? 1 : 0,
-  reporter: process.env['CI'] ? 'list' : 'line',
+  // CI: reporter `github` ghi test lỗi thành chú thích trên GitHub (xem được không cần tải log).
+  reporter: process.env['CI'] ? [['github'], ['list']] : 'line',
 });

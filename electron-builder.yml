@@ -16,6 +16,9 @@ files:
   # SQLite mã hóa (ADR-005): chỉ cần file .node dựng sẵn, bỏ mã nguồn C. File .node của hệ điều hành khác bị bỏ ở từng mục bên dưới.
   - '!node_modules/better-sqlite3-multiple-ciphers/{deps,src,binding.gyp}{,/**}'
 asarUnpack: []
+# better-sqlite3-multiple-ciphers có sẵn bản dựng cho mọi hệ điều hành (prebuilds/*.node, nạp theo nền tảng lúc chạy):
+# không biên dịch lại bằng node-gyp (trên Windows CI bước này làm hỏng bản dựng; dựng chéo từ Linux cũng không làm được).
+npmRebuild: false
 # Nơi phát hành (GitHub Releases) chỉ đặt khi phát hành, trong .github/workflows/release.yml, để dựng thử trên máy
 # không cần repo GitHub. Bản dựng trên máy vì vậy không có app-update.yml và không tự cập nhật.
 

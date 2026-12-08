@@ -171,7 +171,8 @@ afterEach(() => {
   rmSync(dir, { recursive: true, force: true });
 });
 
-describe('AT-C09: mất kết nối, giữ tạm, dịch bù', () => {
+// Ca mất mạng 2 / 12 phút đẩy hàng nghìn khung qua CSDL: máy CI Windows chậm hơn nhiều so với máy dev.
+describe('AT-C09: mất kết nối, giữ tạm, dịch bù', { timeout: 60_000 }, () => {
   it('FR-TRN-012, 014, 015: mất mạng 2 phút → vẫn thu, giữ tạm; có mạng lại đủ câu, đúng mốc thời gian, xóa âm thanh tạm', async () => {
     const id = newMeeting();
     await mgr.open(id);

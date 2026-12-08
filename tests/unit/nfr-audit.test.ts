@@ -17,7 +17,7 @@ describe('C17: rà soát phi chức năng', () => {
     const offenders: string[] = [];
     for (const f of files(join(ROOT, 'src/main'), /\.ts$/)) {
       const src = readFileSync(f, 'utf8');
-      const rel = f.slice(ROOT.length + 1);
+      const rel = f.slice(ROOT.length + 1).replace(/\\/g, '/'); // Windows dùng dấu \\
       if (/\bconsole\.(log|info|warn|error|debug)\(/.test(src)) offenders.push(`${rel}: console`);
       if (rel !== 'src/main/log.ts' && /process\.(stdout|stderr)\.write\(/.test(src)) offenders.push(`${rel}: stdio`);
       for (const m of src.matchAll(/logEvent\(\s*'(?:warn|error)',\s*([^)]*)\)/g)) {

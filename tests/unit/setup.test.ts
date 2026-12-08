@@ -249,6 +249,17 @@ describe('FR-CFG-007: trạng thái Claude Code', () => {
     expect(p).toContain('/opt/homebrew/bin');
   });
 
+  it('Windows: PATH nối bằng ";" và đường dẫn kiểu Windows, dù test chạy trên máy nào', () => {
+    const p = claudeSearchPath(
+      { PATH: 'C:\\Windows', APPDATA: 'C:\\Users\\u\\AppData\\Roaming' },
+      'win32',
+      'C:\\Users\\u',
+    ).split(';');
+    expect(p[0]).toBe('C:\\Windows');
+    expect(p).toContain('C:\\Users\\u\\.local\\bin');
+    expect(p).toContain('C:\\Users\\u\\AppData\\Roaming\\npm');
+  });
+
   it('getStatus dùng lại kết quả cũ, chỉ chạy lại khi được yêu cầu', async () => {
     const check = vi.fn(READY);
     const service = new SetupService({
