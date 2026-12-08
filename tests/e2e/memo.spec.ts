@@ -1,9 +1,10 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RendererApi } from '../../src/shared/ipc-contract';
 import { meetingScript } from '../fixtures/meeting-script';
+import { closeApp, removeDir } from './helpers';
 
 /**
  * AT-C12: memo tự động với Claude Code giả (không gọi Claude thật). Kịch bản 8 câu, mỗi câu cách 1 giây
@@ -82,8 +83,8 @@ test('AT-C12, FR-MEMO-001..010: kết thúc họp → memo tự tạo; bấm m�
     await expect(memo).toContainText('Cuộc họp có 8 câu.');
     await expect(page.getByText('Đã sửa tay')).toHaveCount(0);
   } finally {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   }
 });
 
@@ -110,7 +111,7 @@ test('AT-C12, FR-MEMO-011, 013: không có Claude Code → báo lỗi, sao chép
     await expect(memo.getByRole('heading', { name: 'Họp memo AT-C12' })).toBeVisible();
     await expect(page.getByTestId('memo-error')).toHaveCount(0);
   } finally {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   }
 });

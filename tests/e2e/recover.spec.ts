@@ -1,9 +1,10 @@
 import { _electron as electron, expect, test, type ElectronApplication } from '@playwright/test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RendererApi } from '../../src/shared/ipc-contract';
 import { meetingScript } from '../fixtures/meeting-script';
+import { closeApp, removeDir } from './helpers';
 
 type G = { api: RendererApi };
 
@@ -62,8 +63,8 @@ test('AT-C15, FR-MEET-016: giết tiến trình giữa cuộc họp → mở l�
     await page.getByRole('button', { name: 'Kết thúc', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Memo cuộc họp');
   } finally {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   }
 });
 
@@ -93,15 +94,15 @@ test('AT-C15, FR-MEET-016: chọn "Kết thúc và lưu" → sang memo; "Để s
     await page.getByRole('button', { name: 'Lịch sử' }).click();
     await expect(page.getByTestId('history-row').first()).toContainText('Gián đoạn');
 
-    await app.close();
+    await closeApp(app);
     app = await launch(dir);
     page = await app.firstWindow();
     await page.getByRole('dialog').getByRole('button', { name: 'Kết thúc và lưu' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Memo cuộc họp');
     await expect(page.getByTestId('memo-main')).toContainText('Họp một');
   } finally {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   }
 });
 
@@ -125,7 +126,7 @@ test('AT-C15, FR-SYS-006, 007: kiểm tra mạng / key / Claude Code; thu thử 
     await page.getByRole('button', { name: 'Dừng' }).click();
     await expect(page.getByTestId('dev-message')).toContainText('Đã dừng thu thử.');
   } finally {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   }
 });

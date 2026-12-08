@@ -1,9 +1,10 @@
 import { _electron as electron, expect, test } from '@playwright/test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RendererApi } from '../../src/shared/ipc-contract';
 import { meetingScript } from '../fixtures/meeting-script';
+import { closeApp, removeDir } from './helpers';
 
 type G = { api: RendererApi };
 
@@ -50,7 +51,7 @@ test('AT-C09, FR-TRN-012, 014, FR-AUD-006: mất mạng vẫn Đang họp + cả
     await page.getByRole('button', { name: 'Kết thúc', exact: true }).click();
     await expect(page.getByTestId('memo-generating')).toBeVisible();
   } finally {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   }
 });

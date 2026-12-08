@@ -1,7 +1,8 @@
 import { _electron as electron, expect, test } from '@playwright/test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { closeApp, removeDir } from './helpers';
 
 /** AT-C16 (phần tự động, bộ cập nhật giả): báo bản mới, tải, sẵn sàng khởi động lại để cài. */
 test('AT-C16, FR-SYS-002, 003: có bản mới → dải thông báo; Cài đặt → tải → khởi động lại và cập nhật', async () => {
@@ -36,7 +37,7 @@ test('AT-C16, FR-SYS-002, 003: có bản mới → dải thông báo; Cài đặ
     await expect(page.getByRole('alertdialog')).toContainText('Không khôi phục được');
     await page.getByRole('button', { name: 'Hủy' }).click();
   } finally {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   }
 });

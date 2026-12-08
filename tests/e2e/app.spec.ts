@@ -1,8 +1,9 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
-import { existsSync, mkdtempSync, readFileSync, rmSync, statSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RecordingFile, RendererApi } from '../../src/shared/ipc-contract';
+import { closeApp, removeDir } from './helpers';
 
 let app: ElectronApplication;
 let page: Page;
@@ -22,8 +23,8 @@ test.beforeAll(async () => {
 });
 
 test.afterAll(async () => {
-  await app.close();
-  rmSync(userData, { recursive: true, force: true });
+  await closeApp(app);
+  removeDir(userData);
 });
 
 test('FR-SYS-008: cửa sổ chính có tiêu đề tiếng Việt và gọi được kênh IPC mẫu', async () => {

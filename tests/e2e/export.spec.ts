@@ -1,9 +1,10 @@
 import { _electron as electron, expect, test } from '@playwright/test';
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RendererApi } from '../../src/shared/ipc-contract';
 import { meetingScript } from '../fixtures/meeting-script';
+import { closeApp, removeDir } from './helpers';
 
 type G = { api: RendererApi };
 
@@ -62,15 +63,15 @@ test('AT-C14, FR-EXP-001..007: chưa có memo → báo; xuất bản ghi ra .doc
     const file = join(out, `Họp xuất Word ${day.getFullYear()}-${p2(day.getMonth() + 1)}-${p2(day.getDate())}.docx`);
     expect(existsSync(file)).toBe(true);
 
-    // FR-EXP-006: thư mục không ghi được → báo, nút đổi thành "Chọn nơi khác".
+    // FR-EXP-006: không ghi được file → báo, nút đổi thành "Chọn nơi khác". Giả lập bằng một thư mục trùng tên file
+    // (chmod không chặn ghi trên Windows).
     rmSync(file);
-    chmodSync(out, 0o555);
+    mkdirSync(file);
     await page.getByRole('button', { name: 'Chọn nơi lưu và xuất' }).click();
     await expect(page.getByTestId('export-result')).toContainText('Không lưu được file');
     await expect(page.getByRole('button', { name: 'Chọn nơi khác' })).toBeVisible();
   } finally {
-    chmodSync(out, 0o755);
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   }
 });

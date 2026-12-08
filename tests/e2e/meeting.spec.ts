@@ -1,8 +1,9 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RendererApi } from '../../src/shared/ipc-contract';
+import { closeApp, removeDir } from './helpers';
 
 /** AT-C06. Kiểm tra key và Claude Code dùng bản giả (xem main/index.ts, chế độ E2E). */
 let app: ElectronApplication;
@@ -26,8 +27,8 @@ test.describe.serial('AT-C06: tạo cuộc họp', () => {
     await page.getByRole('button', { name: 'Trước khi họp' }).click();
   });
   test.afterAll(async () => {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   });
 
   test('FR-MEET-001, 006: mở màn tạo họp, tên mặc định theo ngày giờ, lần đầu Nhật → Việt', async () => {

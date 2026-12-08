@@ -1,9 +1,10 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RendererApi } from '../../src/shared/ipc-contract';
 import { meetingScript, meetingSentences } from '../fixtures/meeting-script';
+import { closeApp, removeDir } from './helpers';
 
 /**
  * AT-C07: pipeline họp với FakeStt (kịch bản 20 câu, không gọi Soniox). Âm thanh lấy từ micro giả của Chromium,
@@ -40,8 +41,8 @@ test.describe.serial('AT-C07: pipeline họp realtime', () => {
   });
   test.afterAll(async () => {
     if (meetingId) await page.evaluate((id) => (globalThis as unknown as G).api.invoke('meeting:end', id), meetingId);
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   });
 
   test('AT-C07, FR-MEET-008: kịch bản 20 câu → đủ 20 câu trong CSDL, đúng người nói, nguồn âm, câu khác ngôn ngữ "Không dịch"', async () => {

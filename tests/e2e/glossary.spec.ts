@@ -1,9 +1,10 @@
 import { _electron as electron, expect, test } from '@playwright/test';
-import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import ExcelJS from 'exceljs';
 import { HEADERS, SHEET } from '../../src/main/glossary/glossary-excel';
+import { closeApp, removeDir } from './helpers';
 
 /** AT-C10 (E2E): quản lý bộ / thuật ngữ, nhập Excel có dòng lỗi, xuất Excel, thêm từ đoạn bôi đen. */
 test('AT-C10, FR-GLO-001..005, 009..013: từ điển thuật ngữ', async () => {
@@ -99,7 +100,7 @@ test('AT-C10, FR-GLO-001..005, 009..013: từ điển thuật ngữ', async () =
     await page.getByRole('alertdialog').locator('..').getByRole('button', { name: 'Xóa bộ' }).click();
     await expect(page.getByText('Chưa có bộ từ điển nào.')).toBeVisible();
   } finally {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   }
 });

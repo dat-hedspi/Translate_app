@@ -52,6 +52,11 @@ export function App() {
   const [memoMeetingId, setMemoMeetingId] = useState<string | null>(null);
   /** FR-MEET-016: hộp hỏi khi mở app có cuộc họp Gián đoạn (một lần mỗi lần mở app). */
   const [recoverAsked, setRecoverAsked] = useState(false);
+  /**
+   * Cuộc họp đã ở trạng thái Gián đoạn ngay lúc mở app (app bị tắt đột ngột lần trước). Chỉ cuộc họp này mới hỏi;
+   * cuộc họp bị gián đoạn trong lúc đang dùng app (mất micro, key bị từ chối) thì xử lý ngay ở màn họp.
+   */
+  const [startupInterruptedId, setStartupInterruptedId] = useState<string | null>(null);
   const [resumeOnOpen, setResumeOnOpen] = useState(false);
   /** FR-SYS-002: có bản mới thì báo ở dải dưới thanh trên (không hiện trong lúc họp để khỏi rối mắt). */
   const update = useUpdateState();
@@ -83,7 +88,13 @@ export function App() {
   useEffect(() => {
     window.api.invoke('app:get-info').then(setInfo, () => setInfoError(true));
     window.api.invoke('setup:get-status', { refreshClaudeCode: false }).then(setStatus, () => setStatusError(true));
-    window.api.invoke('meeting:get-unfinished').then(setUnfinished, () => setUnfinished(null));
+    window.api.invoke('meeting:get-unfinished').then(
+      (m) => {
+        setUnfinished(m);
+        if (m?.status === 'interrupted') setStartupInterruptedId(m.id);
+      },
+      () => setUnfinished(null),
+    );
   }, []);
 
   const loadUnfinished = useCallback(() => {
@@ -217,26 +228,29 @@ export function App() {
       {page === 'device-check' && info && (
         <DeviceCheckPage platform={info.platform} onOpenRecorder={() => go('audio-debug')} />
       )}
-      {!recoverAsked && unfinished?.status === 'interrupted' && page === 'home' && (
-        <RecoverDialog
-          meeting={unfinished}
-          onResume={() => {
-            setRecoverAsked(true);
-            setResumeOnOpen(true);
-            go('meeting');
-          }}
-          onEnd={() => {
-            setRecoverAsked(true);
-            const mid = unfinished.id;
-            void window.api.invoke('meeting:end', mid).then(() => {
-              setMemoMeetingId(mid);
-              setUnfinished(null);
-              go('memo');
-            });
-          }}
-          onLater={() => setRecoverAsked(true)}
-        />
-      )}
+      {!recoverAsked &&
+        unfinished?.status === 'interrupted' &&
+        unfinished.id === startupInterruptedId &&
+        page === 'home' && (
+          <RecoverDialog
+            meeting={unfinished}
+            onResume={() => {
+              setRecoverAsked(true);
+              setResumeOnOpen(true);
+              go('meeting');
+            }}
+            onEnd={() => {
+              setRecoverAsked(true);
+              const mid = unfinished.id;
+              void window.api.invoke('meeting:end', mid).then(() => {
+                setMemoMeetingId(mid);
+                setUnfinished(null);
+                go('memo');
+              });
+            }}
+            onLater={() => setRecoverAsked(true)}
+          />
+        )}
       {page === 'glossary' && <GlossaryPage />}
       {addTerm && (
         <TermDialog

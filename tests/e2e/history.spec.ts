@@ -1,9 +1,10 @@
 import { _electron as electron, expect, test, type Page } from '@playwright/test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RendererApi } from '../../src/shared/ipc-contract';
 import { meetingScript } from '../fixtures/meeting-script';
+import { closeApp, removeDir } from './helpers';
 
 type G = { api: RendererApi };
 
@@ -127,7 +128,7 @@ test('AT-C13, FR-HIS-001..012: lịch sử, tìm kiếm, sửa câu, dịch lạ
         if (m) await g.api.invoke('meeting:end', m.id);
       })
       .catch(() => undefined);
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   }
 });

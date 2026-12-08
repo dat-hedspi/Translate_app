@@ -1,9 +1,10 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RendererApi } from '../../src/shared/ipc-contract';
 import { meetingScript } from '../fixtures/meeting-script';
+import { closeApp, removeDir } from './helpers';
 
 /** AT-C08: màn hai khung với kịch bản giả 200 câu (FakeStt, ~4 giây âm thanh micro giả). */
 let app: ElectronApplication;
@@ -39,8 +40,8 @@ test.describe.serial('AT-C08: giao diện hai khung', () => {
   });
   test.afterAll(async () => {
     if (meetingId) await page.evaluate((id) => (globalThis as unknown as G).api.invoke('meeting:end', id), meetingId);
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   });
 
   test('FR-DSP-001, 015: hai khung, "Đang nghe…" khi chưa có câu; 200 câu chỉ vẽ phần đang thấy', async () => {

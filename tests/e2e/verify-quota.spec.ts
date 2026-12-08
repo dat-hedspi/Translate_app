@@ -1,9 +1,10 @@
 import { _electron as electron, expect, test } from '@playwright/test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RendererApi } from '../../src/shared/ipc-contract';
 import { meetingScript } from '../fixtures/meeting-script';
+import { closeApp, removeDir } from './helpers';
 
 type G = { api: RendererApi };
 
@@ -44,7 +45,7 @@ test('AT-C19, FR-TRN-021: hết hạn mức gói Claude → báo một lần, cu
     await page.getByRole('button', { name: 'Về trang chính' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trước khi họp');
   } finally {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   }
 });

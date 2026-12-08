@@ -1,7 +1,8 @@
 import { _electron as electron, expect, test, type ElectronApplication, type Page } from '@playwright/test';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { closeApp, removeDir } from './helpers';
 
 /**
  * AT-C05. E2E dùng FakeSonioxKeyChecker (key có chữ "valid" là hợp lệ) và Claude Code giả
@@ -34,8 +35,8 @@ test.describe.serial('AT-C05: không có Claude Code', () => {
     ({ app, page, dir } = await launch('missing'));
   });
   test.afterAll(async () => {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   });
 
   test('FR-CFG-005: chưa có key Soniox thì nút Bắt đầu bị chặn kèm hướng dẫn', async () => {
@@ -98,8 +99,8 @@ test.describe('AT-C05: có Claude Code', () => {
       await expect(page.getByTestId('start-message')).toHaveText('Đã sẵn sàng.');
       await expect(startButton(page)).toBeEnabled();
     } finally {
-      await app.close();
-      rmSync(dir, { recursive: true, force: true });
+      await closeApp(app);
+      removeDir(dir);
     }
   });
 });

@@ -1,9 +1,10 @@
 import { _electron as electron, expect, test } from '@playwright/test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RendererApi } from '../../src/shared/ipc-contract';
 import { meetingScript } from '../fixtures/meeting-script';
+import { closeApp, removeDir } from './helpers';
 
 type G = { api: RendererApi };
 
@@ -68,7 +69,7 @@ test('AT-C11, FR-DSP-011, 012: cửa sổ nhỏ luôn nổi, bật / tắt khôn
     await page.getByRole('button', { name: 'Kết thúc', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Memo cuộc họp');
   } finally {
-    await app.close();
-    rmSync(dir, { recursive: true, force: true });
+    await closeApp(app);
+    removeDir(dir);
   }
 });
