@@ -7,6 +7,7 @@ import {
   desktopCapturer,
   dialog,
   ipcMain,
+  Menu,
   session,
   shell,
   systemPreferences,
@@ -29,6 +30,7 @@ import { checkClaudeCode, createCommandRunner, fakeCommandRunner } from './setup
 import { SetupService } from './setup/setup-service';
 import { MeetingSetupService } from './meeting/meeting-setup';
 import { MeetingSessionManager } from './meeting/meeting-session';
+import { MeetingContentService } from './meeting/meeting-content';
 import { FakeSttProvider, parseSttScript } from './providers/stt/fake';
 import { SonioxSttProvider } from './providers/stt/soniox';
 import type { SttProvider } from './providers/stt/types';
@@ -78,6 +80,12 @@ function createMainWindow(): BrowserWindow {
   });
 
   win.once('ready-to-show', () => win.show());
+
+  // FR-DSP-014: chọn chữ trong hai khung rồi bấm chuột phải → Sao chép (Ctrl/Cmd+C vẫn dùng được).
+  win.webContents.on('context-menu', (_e, params) => {
+    if (!params.selectionText.trim()) return;
+    Menu.buildFromTemplate([{ label: vi.meeting.copy, role: 'copy' }]).popup({ window: win });
+  });
 
   // Không mở cửa sổ mới trong app; link ngoài mở bằng trình duyệt.
   win.webContents.setWindowOpenHandler(({ url }) => {
@@ -244,6 +252,10 @@ void app.whenReady().then(async () => {
     emit: (e) => sendEvent(mainWindow?.webContents, 'meeting:live', e),
     now: () => Date.now(),
   });
+  const content = new MeetingContentService({
+    repos: storage?.repos ?? null,
+    elapsedMs: (id) => sessions.elapsedMs(id),
+  });
   const recordingsDir = join(app.getPath('userData'), 'debug-recordings');
 
   registerIpcHandlers(
@@ -286,6 +298,14 @@ void app.whenReady().then(async () => {
       'meeting:swap': (id) => sessions.swap(id),
       'meeting:change-source': (id, input) => sessions.changeSource(id, input),
       'meeting:list-segments': (id) => sessions.listSegments(id),
+      'display:get-prefs': () => content.getPrefs(),
+      'display:set-prefs': (prefs) => content.setPrefs(prefs),
+      'segment:set-important': (id, important) => content.setImportant(id, important),
+      'segment:set-speaker': (id, label) => content.setSpeaker(id, label),
+      'speaker:list': (id) => content.listSpeakers(id),
+      'speaker:rename': (id, label, name) => content.renameSpeaker(id, label, name),
+      'note:list': (id) => content.listNotes(id),
+      'note:add': (id, text) => content.addNote(id, text),
     },
     {
       'audio:frame': (kind, pcm) => {

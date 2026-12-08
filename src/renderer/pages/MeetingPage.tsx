@@ -1,31 +1,34 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
+  AArrowDown,
+  AArrowUp,
   ArrowLeftRight,
   ArrowRight,
   CircleAlert,
-  CircleSlash,
-  Clock,
+  Columns2,
   Mic,
+  NotebookPen,
   Pause,
   Play,
+  Rows2,
   Square,
   TriangleAlert,
 } from 'lucide-react';
 import type { AudioSourceKind, CaptureMode } from '@shared/audio/types';
-import type { PermissionIssue, StartCaptureResult } from '@shared/ipc-contract';
 import { CAPTURE_MODES, type MeetingSummary } from '@shared/meeting';
-import type { LiveSegment, MeetingLiveEvent, SessionResult } from '@shared/meeting-live';
-import { CaptureError, openMicStream, openSystemStream, pipeStreamToMain, type CaptureHandle } from '../audio/capture';
+import {
+  DEFAULT_DISPLAY_PREFS,
+  FONT_SCALES,
+  type DisplayPrefs,
+  type LiveNote,
+  type LiveSegment,
+  type SpeakerName,
+} from '@shared/meeting-live';
 import { guidanceKey } from '../audio/guidance';
 import { Segmented } from '../components/Segmented';
-import { t, type MessageKey } from '../i18n';
-
-type ErrorKey = Extract<SessionResult, { ok: false }>['reason'] | Extract<MeetingLiveEvent, { type: 'error' }>['code'];
-
-interface LivePartial {
-  text: string;
-  translation: string;
-}
+import { t } from '../i18n';
+import { clock, TwoPane, type Row } from '../meeting/TwoPane';
+import { useMeetingSession, type LivePartial } from '../meeting/useMeetingSession';
 
 const PLATE_TONE: Record<MeetingSummary['status'], 'ok' | 'warn' | 'bad' | 'muted'> = {
   active: 'ok',
@@ -34,140 +37,69 @@ const PLATE_TONE: Record<MeetingSummary['status'], 'ok' | 'warn' | 'bad' | 'mute
   ended: 'muted',
 };
 
-function clock(ms: number): string {
-  const s = Math.floor(ms / 1000);
-  const hh = Math.floor(s / 3600);
-  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-  const ss = String(s % 60).padStart(2, '0');
-  return hh > 0 ? `${hh}:${mm}:${ss}` : `${mm}:${ss}`;
-}
-
-function speakerName(label: string | null): string {
-  const n = label?.split(':')[1];
-  return n ? t('meeting.speaker', { n }) : t('meeting.unknownSpeaker');
-}
-
-const jaLang = (lang: string | null) => (lang?.startsWith('ja') ? 'ja' : undefined);
+/** Số màu người nói khai báo trong styles.css (--spk-0..5). */
+const SPEAKER_COLORS = 6;
 
 /**
- * C07: màn họp có điều khiển (FR-MEET-008..014) và danh sách câu realtime (FR-TRN-002..006, 009, 013;
- * FR-SPK-001, 004, 005). C08 thay danh sách bằng màn hai khung.
- * Renderer tự thu micro / loopback (Windows, macOS) và gửi khung PCM sang main; main điều khiển phiên Soniox.
+ * Màn họp: hai khung lời gốc / bản dịch (C08) và điều khiển cuộc họp (C07).
+ * FR-DSP-001..010, 013..015; FR-SPK-002, 003; FR-MEET-008..014.
  */
 export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSummary; onEnded: () => void }) {
-  const [meeting, setMeeting] = useState(initial);
-  const [micDeviceId, setMicDeviceId] = useState<string | null>(null);
-  const [segments, setSegments] = useState<LiveSegment[]>([]);
-  const [partials, setPartials] = useState<Partial<Record<AudioSourceKind, LivePartial>>>({});
-  const [drafts, setDrafts] = useState<Record<number, string>>({});
-  const [error, setError] = useState<ErrorKey | null>(null);
-  const [issues, setIssues] = useState<PermissionIssue[]>([]);
+  const session = useMeetingSession(initial);
+  const { meeting, segments, partials, drafts, error, issues } = session;
+  const id = initial.id;
   const [busy, setBusy] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [sourceOpen, setSourceOpen] = useState(false);
   const [sourceMode, setSourceMode] = useState<CaptureMode>(initial.audioMode);
   const [platform, setPlatform] = useState('');
-  const handles = useRef<CaptureHandle[]>([]);
-  const bottom = useRef<HTMLDivElement>(null);
-  const id = initial.id;
-
-  const stopCapture = useCallback(async () => {
-    const current = handles.current;
-    handles.current = [];
-    await Promise.all(current.map((h) => h.stop()));
-  }, []);
-
-  /** Mở các nguồn renderer phải tự thu; lỗi quyền / thiết bị thì báo main để chuyển Gián đoạn. */
-  const startCapture = useCallback(
-    async (capture: StartCaptureResult, deviceId: string | null) => {
-      await stopCapture();
-      if (!capture.ok) {
-        setIssues(capture.issues);
-        return;
-      }
-      setIssues([]);
-      for (const kind of capture.rendererCaptures) {
-        try {
-          const stream = kind === 'mic' ? await openMicStream(deviceId) : await openSystemStream();
-          handles.current.push(
-            await pipeStreamToMain(kind, stream, () => window.api.send('audio:renderer-error', kind, 'device-lost')),
-          );
-        } catch (err) {
-          const reason = err instanceof CaptureError ? err.reason : 'capture-failed';
-          setIssues([{ source: kind, reason }]);
-          window.api.send('audio:renderer-error', kind, reason);
-          return;
-        }
-      }
-    },
-    [stopCapture],
-  );
-
-  /** Kết quả của open / resume / đổi nguồn: cập nhật trạng thái và mở lại thu âm nếu main yêu cầu. */
-  const apply = useCallback(
-    async (res: SessionResult) => {
-      if (!res.ok) {
-        setError(res.reason);
-        return;
-      }
-      setMeeting(res.meeting);
-      setMicDeviceId(res.micDeviceId);
-      setError(null);
-      if (res.capture) await startCapture(res.capture, res.micDeviceId);
-    },
-    [startCapture],
-  );
+  const [prefs, setPrefs] = useState<DisplayPrefs>(DEFAULT_DISPLAY_PREFS);
+  const [speakers, setSpeakers] = useState<SpeakerName[]>([]);
+  const [notes, setNotes] = useState<LiveNote[]>([]);
+  const [editing, setEditing] = useState<LiveSegment | null>(null);
 
   useEffect(() => {
-    const off = window.api.on('meeting:live', (e) => {
-      if (e.type === 'state') {
-        if (e.meeting.id !== id) return;
-        setMeeting(e.meeting);
-        if (e.meeting.status !== 'active') void stopCapture();
-        return;
-      }
-      if (e.meetingId !== id) return;
-      switch (e.type) {
-        case 'partial':
-          setPartials((p) => ({ ...p, [e.channel]: { text: e.text, translation: e.translation } }));
-          break;
-        case 'segment':
-          setSegments((list) => {
-            const i = list.findIndex((s) => s.id === e.segment.id);
-            if (i < 0) return [...list, e.segment];
-            const next = [...list];
-            next[i] = e.segment;
-            return next;
-          });
-          if (e.segment.translationState !== 'pending') {
-            setDrafts((d) => {
-              if (!(e.segment.id in d)) return d;
-              return Object.fromEntries(Object.entries(d).filter(([k]) => Number(k) !== e.segment.id));
-            });
-          }
-          break;
-        case 'translation-draft':
-          setDrafts((d) => ({ ...d, [e.segmentId]: e.text }));
-          break;
-        case 'error':
-          setError(e.code);
-          break;
-      }
-    });
     void (async () => {
       setPlatform((await window.api.invoke('app:get-info')).platform);
-      setSegments(await window.api.invoke('meeting:list-segments', id));
-      await apply(await window.api.invoke('meeting:open', id));
+      setPrefs(await window.api.invoke('display:get-prefs'));
+      setNotes(await window.api.invoke('note:list', id));
     })();
-    return () => {
-      off();
-      void stopCapture();
-    };
-  }, [id, apply, stopCapture]);
+  }, [id]);
 
+  // Nhãn người nói mới xuất hiện thì tải lại danh sách (thứ tự = thứ tự xuất hiện trong cuộc họp).
+  const labelKey = useMemo(
+    () => [...new Set(segments.map((s) => s.speakerLabel).filter((l): l is string => l !== null))].join('|'),
+    [segments],
+  );
   useEffect(() => {
-    bottom.current?.scrollIntoView({ block: 'end' });
-  }, [segments.length, partials]);
+    void window.api.invoke('speaker:list', id).then(setSpeakers);
+  }, [id, labelKey]);
+
+  const speakerIndex = useMemo(() => new Map(speakers.map((s, i) => [s.label, i])), [speakers]);
+  const speakerName = useCallback(
+    (label: string | null) => {
+      if (label === null) return t('meeting.unknownSpeaker');
+      const i = speakerIndex.get(label);
+      const custom = i === undefined ? null : speakers[i]?.displayName;
+      return custom || t('meeting.speaker', { n: (i ?? speakerIndex.size) + 1 });
+    },
+    [speakerIndex, speakers],
+  );
+  const speakerColor = useCallback(
+    (label: string | null) => {
+      const i = label === null ? undefined : speakerIndex.get(label);
+      return i === undefined ? null : i % SPEAKER_COLORS;
+    },
+    [speakerIndex],
+  );
+
+  const rows = useMemo<Row[]>(() => {
+    const out: Row[] = segments.map((seg) => ({ kind: 'seg', seg, draft: drafts[seg.id] }));
+    for (const [channel, p] of Object.entries(partials) as [AudioSourceKind, LivePartial][]) {
+      if (p.text) out.push({ kind: 'partial', channel, text: p.text, translation: p.translation });
+    }
+    return out;
+  }, [segments, drafts, partials]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -178,44 +110,31 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
     }
   }
 
-  const pause = () =>
-    run(async () => {
-      await stopCapture();
-      await apply(await window.api.invoke('meeting:pause', id));
-    });
-  const resume = () => run(async () => apply(await window.api.invoke('meeting:resume', id)));
-  const swap = () => run(async () => apply(await window.api.invoke('meeting:swap', id)));
-  const changeSource = () =>
-    run(async () => {
-      await stopCapture();
-      await apply(
-        await window.api.invoke('meeting:change-source', id, {
-          audioMode: sourceMode,
-          micDeviceId: sourceMode === 'system' ? null : micDeviceId,
-        }),
-      );
-      setSourceOpen(false);
-    });
-  const end = () =>
-    run(async () => {
-      await stopCapture();
-      await window.api.invoke('meeting:end', id);
-      onEnded();
-    });
+  const savePrefs = (next: DisplayPrefs) => {
+    setPrefs(next);
+    void window.api.invoke('display:set-prefs', next);
+  };
+  const scaleIdx = FONT_SCALES.indexOf(prefs.fontScale);
+  const setScale = (delta: number) => {
+    const next = FONT_SCALES[Math.min(FONT_SCALES.length - 1, Math.max(0, scaleIdx + delta))];
+    if (next) savePrefs({ ...prefs, fontScale: next });
+  };
+
+  const toggleImportant = async (seg: LiveSegment) => {
+    const updated = await window.api.invoke('segment:set-important', seg.id, !seg.important);
+    if (updated) session.upsert(updated);
+  };
 
   const status = meeting.status;
-  const started = meeting.startedAt
-    ? new Intl.DateTimeFormat('vi-VN', { timeStyle: 'short' }).format(new Date(meeting.startedAt))
-    : null;
-  const livePartials = (Object.entries(partials) as [AudioSourceKind, LivePartial][]).filter(([, p]) => p.text);
 
   return (
-    <main className="page meeting-page">
-      <section className="panel" aria-labelledby="meeting-title">
+    <main className={`page meeting-page fs-${prefs.fontScale}`}>
+      <section className="panel meeting-board" aria-labelledby="meeting-title">
         <div className="panel-head board-head">
           <span className={`plate ${PLATE_TONE[status]}`} key={status} data-testid="meeting-state">
             {t(`meeting.state.${status}`)}
           </span>
+          <MeetingClockView clock={session.clock} />
           <h1 id="meeting-title" className="board-title">
             {meeting.name}
           </h1>
@@ -229,54 +148,95 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
             <span className="code">{t(`lang.${meeting.targetLang}.code`)}</span>
           </span>
           <span className="sp" />
-          {started && <span className="sub">{t('meeting.startedAt', { time: started })}</span>}
+          <div
+            className="view-tools"
+            role="group"
+            aria-label={t('meeting.display.fontScale', { size: t(`meeting.display.sizes.${prefs.fontScale}`) })}
+          >
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={t('meeting.display.smaller')}
+              title={t('meeting.display.smaller')}
+              disabled={scaleIdx === 0}
+              onClick={() => setScale(-1)}
+            >
+              <AArrowDown size={17} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-label={t('meeting.display.larger')}
+              title={t('meeting.display.larger')}
+              disabled={scaleIdx === FONT_SCALES.length - 1}
+              onClick={() => setScale(1)}
+            >
+              <AArrowUp size={17} aria-hidden="true" />
+            </button>
+            <span className="tool-sep" aria-hidden="true" />
+            <button
+              type="button"
+              className="icon-btn"
+              aria-pressed={prefs.layout === 'lr'}
+              aria-label={t('meeting.display.lr')}
+              title={t('meeting.display.lr')}
+              onClick={() => savePrefs({ ...prefs, layout: 'lr' })}
+            >
+              <Columns2 size={17} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              aria-pressed={prefs.layout === 'tb'}
+              aria-label={t('meeting.display.tb')}
+              title={t('meeting.display.tb')}
+              onClick={() => savePrefs({ ...prefs, layout: 'tb' })}
+            >
+              <Rows2 size={17} aria-hidden="true" />
+            </button>
+          </div>
         </div>
 
-        <div className="panel-body transcript" aria-live="polite" data-testid="transcript">
-          {status !== 'active' && (
-            <div className={`notice ${status === 'paused' ? 'warn' : 'bad'}`} role="status">
-              {status === 'paused' ? (
-                <Pause size={16} aria-hidden="true" />
-              ) : (
+        {(status !== 'active' || error || issues.length > 0) && (
+          <div className="meeting-notices">
+            {status !== 'active' && (
+              <div className={`notice ${status === 'paused' ? 'warn' : 'bad'}`} role="status">
+                {status === 'paused' ? (
+                  <Pause size={16} aria-hidden="true" />
+                ) : (
+                  <CircleAlert size={16} aria-hidden="true" />
+                )}
+                <p>{t(status === 'paused' ? 'meeting.pausedHint' : 'meeting.interruptedHint')}</p>
+              </div>
+            )}
+            {error && (
+              <div className="notice bad" role="alert" data-testid="meeting-error">
                 <CircleAlert size={16} aria-hidden="true" />
-              )}
-              <p>{t(status === 'paused' ? 'meeting.pausedHint' : 'meeting.interruptedHint')}</p>
-            </div>
-          )}
-          {error && (
-            <div className="notice bad" role="alert" data-testid="meeting-error">
-              <CircleAlert size={16} aria-hidden="true" />
-              <p>{t(`meeting.errors.${error}`)}</p>
-            </div>
-          )}
-          {issues.map((i) => (
-            <div key={i.source} className="notice bad" role="alert">
-              <Mic size={16} aria-hidden="true" />
-              <p>{t(guidanceKey(i.reason, platform))}</p>
-            </div>
-          ))}
-
-          {segments.length === 0 && livePartials.length === 0 && <p className="hint tight">{t('meeting.empty')}</p>}
-          <ol className="lines">
-            {segments.map((s) => (
-              <SegmentLine key={s.id} s={s} draft={drafts[s.id]} />
+                <p>{t(`meeting.errors.${error}`)}</p>
+              </div>
+            )}
+            {issues.map((i) => (
+              <div key={i.source} className="notice bad" role="alert">
+                <Mic size={16} aria-hidden="true" />
+                <p>{t(guidanceKey(i.reason, platform))}</p>
+              </div>
             ))}
-          </ol>
-          {livePartials.map(([kind, p]) => (
-            <div key={kind} className="line partial" data-testid={`partial-${kind}`}>
-              <span className="line-meta">{t(`meeting.channel.${kind}`)}</span>
-              <p className="line-src">{p.text}</p>
-              {p.translation && <p className="line-tr">{p.translation}</p>}
-            </div>
-          ))}
-          {status === 'active' && (
-            <p className="status muted listening">
-              <Clock size={16} aria-hidden="true" />
-              {t('meeting.listening')}
-            </p>
-          )}
-          <div ref={bottom} />
-        </div>
+          </div>
+        )}
+
+        <TwoPane
+          rows={rows}
+          layout={prefs.layout}
+          sourceLang={meeting.sourceLang}
+          targetLang={meeting.targetLang}
+          listening={status === 'active'}
+          speakerName={speakerName}
+          speakerColor={speakerColor}
+          onToggleImportant={(s) => void toggleImportant(s)}
+          onEditSpeaker={setEditing}
+        />
+
+        <NoteBar meetingId={id} notes={notes} onAdded={(n) => setNotes((list) => [...list, n])} />
 
         {sourceOpen && (
           <div className="board-foot source-pick">
@@ -292,7 +252,17 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
             <button type="button" className="btn" onClick={() => setSourceOpen(false)}>
               {t('meeting.cancel')}
             </button>
-            <button type="button" className="btn" disabled={busy} onClick={() => void changeSource()}>
+            <button
+              type="button"
+              className="btn"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await session.changeSource(sourceMode);
+                  setSourceOpen(false);
+                })
+              }
+            >
               {t('meeting.applySource')}
             </button>
           </div>
@@ -308,7 +278,17 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
             <button type="button" className="btn" autoFocus onClick={() => setConfirmEnd(false)}>
               {t('meeting.endConfirmNo')}
             </button>
-            <button type="button" className="btn primary" disabled={busy} onClick={() => void end()}>
+            <button
+              type="button"
+              className="btn primary"
+              disabled={busy}
+              onClick={() =>
+                void run(async () => {
+                  await session.end();
+                  onEnded();
+                })
+              }
+            >
               <Square size={15} aria-hidden="true" />
               {busy ? t('meeting.ending') : t('meeting.endConfirmYes')}
             </button>
@@ -316,17 +296,17 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
         ) : (
           <div className="board-foot">
             {status === 'active' ? (
-              <button type="button" className="btn" disabled={busy} onClick={() => void pause()}>
+              <button type="button" className="btn" disabled={busy} onClick={() => void run(session.pause)}>
                 <Pause size={15} aria-hidden="true" />
                 {t('meeting.pause')}
               </button>
             ) : (
-              <button type="button" className="btn" disabled={busy} onClick={() => void resume()}>
+              <button type="button" className="btn" disabled={busy} onClick={() => void run(session.resume)}>
                 <Play size={15} aria-hidden="true" />
                 {t('meeting.resume')}
               </button>
             )}
-            <button type="button" className="btn" disabled={busy} onClick={() => void swap()}>
+            <button type="button" className="btn" disabled={busy} onClick={() => void run(session.swap)}>
               <ArrowLeftRight size={15} aria-hidden="true" />
               {t('meeting.swap')}
             </button>
@@ -351,42 +331,194 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
           </div>
         )}
       </section>
+
+      {editing && (
+        <SpeakerDialog
+          meetingId={id}
+          seg={editing}
+          speakers={speakers}
+          speakerName={speakerName}
+          onClose={() => setEditing(null)}
+          onRenamed={setSpeakers}
+          onReassigned={(s) => session.upsert(s)}
+        />
+      )}
     </main>
   );
 }
 
-function SegmentLine({ s, draft }: { s: LiveSegment; draft: string | undefined }) {
+/** Đồng hồ họp tabular, đếm tiếp ở renderer khi đang họp. */
+function MeetingClockView({ clock: c }: { clock: { elapsedMs: number; running: boolean; at: number } }) {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    if (!c.running) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [c.running]);
+  const ms = c.elapsedMs + (c.running ? Math.max(0, now - c.at) : 0);
+  const text = clock(ms);
   return (
-    <li className="line" data-testid="segment" data-state={s.translationState}>
-      <span className="line-meta">
-        <span className="line-time">{clock(s.tStartMs)}</span>
-        <span>{speakerName(s.speakerLabel)}</span>
-        <span>{t(`meeting.channel.${s.sourceChannel}`)}</span>
-        {s.lowConfidence && (
-          <span className="status warn">
-            <TriangleAlert size={14} aria-hidden="true" />
-            {t('meeting.lowConfidence')}
-          </span>
-        )}
-      </span>
-      <p className="line-src" lang={jaLang(s.lang)}>
-        {s.text}
-      </p>
-      <TranslationLine s={s} draft={draft} />
-    </li>
+    <span className="meeting-clock" aria-label={t('meeting.clock', { time: text })} data-testid="meeting-clock">
+      {text}
+    </span>
   );
 }
 
-function TranslationLine({ s, draft }: { s: LiveSegment; draft: string | undefined }) {
-  if (s.translationState === 'done' && s.translation) return <p className="line-tr">{s.translation}</p>;
-  if (s.translationState === 'pending' && draft) return <p className="line-tr draft">{draft}</p>;
-  const state = s.translationState === 'done' ? 'failed' : s.translationState;
-  const key: MessageKey = `meeting.translation.${state}`;
-  const Icon = state === 'skipped' ? CircleSlash : state === 'failed' ? CircleAlert : Clock;
+/** FR-DSP-013: ghi chú tay, lưu kèm mốc thời gian họp. */
+function NoteBar({
+  meetingId,
+  notes,
+  onAdded,
+}: {
+  meetingId: string;
+  notes: LiveNote[];
+  onAdded: (n: LiveNote) => void;
+}) {
+  const [text, setText] = useState('');
+  const submit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    const note = await window.api.invoke('note:add', meetingId, text);
+    if (note) {
+      onAdded(note);
+      setText('');
+    }
+  };
   return (
-    <p className={`status ${state === 'failed' ? 'warn' : 'muted'} line-note`}>
-      <Icon size={14} aria-hidden="true" />
-      {t(key)}
-    </p>
+    <form className="note-bar" onSubmit={(e) => void submit(e)}>
+      <NotebookPen size={16} aria-hidden="true" className="note-icon" />
+      <label className="sr-only" htmlFor="note-input">
+        {t('meeting.notes.label')}
+      </label>
+      <input
+        id="note-input"
+        className="input"
+        value={text}
+        maxLength={2000}
+        placeholder={t('meeting.notes.placeholder')}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <button type="submit" className="btn" disabled={!text.trim()}>
+        {t('meeting.notes.add')}
+      </button>
+      {notes.length > 0 && (
+        <details className="note-list">
+          <summary data-testid="note-count">{t('meeting.notes.count', { n: notes.length })}</summary>
+          <ol>
+            {notes.map((n) => (
+              <li key={n.id}>
+                <span className="cell-time">{clock(n.tMs)}</span> {n.text}
+              </li>
+            ))}
+          </ol>
+        </details>
+      )}
+    </form>
+  );
+}
+
+/** FR-SPK-002 (đổi tên cho cả cuộc họp) và FR-SPK-003 (đổi người nói của riêng câu này). */
+function SpeakerDialog(props: {
+  meetingId: string;
+  seg: LiveSegment;
+  speakers: SpeakerName[];
+  speakerName: (label: string | null) => string;
+  onClose: () => void;
+  onRenamed: (list: SpeakerName[]) => void;
+  onReassigned: (s: LiveSegment) => void;
+}) {
+  const { seg, speakers, speakerName, onClose } = props;
+  const ref = useRef<HTMLDialogElement>(null);
+  const current = speakers.find((s) => s.label === seg.speakerLabel);
+  const [name, setName] = useState(current?.displayName ?? '');
+  const [target, setTarget] = useState<string>(seg.speakerLabel ?? '');
+
+  useEffect(() => {
+    const d = ref.current;
+    d?.showModal();
+    return () => d?.close();
+  }, []);
+
+  const rename = async (e: FormEvent) => {
+    e.preventDefault();
+    if (seg.speakerLabel === null) return;
+    props.onRenamed(await window.api.invoke('speaker:rename', props.meetingId, seg.speakerLabel, name));
+    onClose();
+  };
+  const reassign = async () => {
+    const updated = await window.api.invoke('segment:set-speaker', seg.id, target === '' ? null : target);
+    if (updated) props.onReassigned(updated);
+    onClose();
+  };
+
+  return (
+    <dialog
+      ref={ref}
+      className="confirm-dialog speaker-dialog"
+      aria-labelledby="speaker-dialog-title"
+      onClose={onClose}
+    >
+      <div className="panel">
+        <div className="panel-head">
+          <h2 id="speaker-dialog-title">{t('meeting.speakerEdit.title', { time: clock(seg.tStartMs) })}</h2>
+        </div>
+        <div className="panel-body">
+          {seg.speakerLabel !== null && (
+            <form className="field" onSubmit={(e) => void rename(e)}>
+              <label className="label" htmlFor="speaker-name">
+                {t('meeting.speakerEdit.renameLabel', { speaker: speakerName(seg.speakerLabel) })}
+              </label>
+              <div className="key-row">
+                <input
+                  id="speaker-name"
+                  className="input"
+                  value={name}
+                  maxLength={60}
+                  autoFocus
+                  placeholder={speakerName(seg.speakerLabel)}
+                  onChange={(e) => setName(e.target.value)}
+                />
+                <button type="submit" className="btn primary">
+                  {t('meeting.speakerEdit.rename')}
+                </button>
+              </div>
+            </form>
+          )}
+          <div className="field">
+            <label className="label" htmlFor="speaker-reassign">
+              {t('meeting.speakerEdit.reassignLabel')}
+            </label>
+            <div className="key-row">
+              <select
+                id="speaker-reassign"
+                className="input"
+                value={target}
+                onChange={(e) => setTarget(e.target.value)}
+              >
+                {speakers.map((s) => (
+                  <option key={s.label} value={s.label}>
+                    {speakerName(s.label)}
+                  </option>
+                ))}
+                <option value="">{t('meeting.speakerEdit.unknown')}</option>
+              </select>
+              <button
+                type="button"
+                className="btn"
+                disabled={target === (seg.speakerLabel ?? '')}
+                onClick={() => void reassign()}
+              >
+                {t('meeting.speakerEdit.reassign')}
+              </button>
+            </div>
+          </div>
+        </div>
+        <div className="dialog-actions">
+          <button type="button" className="btn" onClick={onClose}>
+            {t('meeting.speakerEdit.close')}
+          </button>
+        </div>
+      </div>
+    </dialog>
   );
 }

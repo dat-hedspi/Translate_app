@@ -123,3 +123,20 @@ Cần key Soniox thật và nói thật. Màn họp C07 là danh sách câu đơ
 |---|---|---|---|---|
 | 2026-12-08 | Ubuntu, AI chạy tự động (E2E, FakeStt) | P1, P2, P4, P5, P8 (logic) | Đạt | Không có âm thanh thật, không gọi Soniox |
 | | Windows / macOS / Linux thật | P1–P9 | Chưa test | |
+
+## C08: Giao diện hai khung
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| D1 | Hai khung ngang hàng (FR-DSP-001..004) | Họp thật 10 phút, cả hai bố cục | Câu gốc và bản dịch cùng hàng; tự cuộn tới câu mới; câu hiện tại chữ lớn đọc được từ xa |
+| D2 | Cuộn lên (FR-DSP-005..007) | Đang họp, cuộn lên xem câu cũ | Ngừng tự cuộn, hiện "Về câu mới nhất"; bấm thì về câu mới và tự cuộn lại |
+| D3 | Cỡ chữ, bố cục (FR-DSP-008, 009) | Đổi cỡ chữ, bố cục; tắt app mở lại | Áp dụng ngay, lần sau giữ nguyên |
+| D4 | Đổi tên người nói (FR-SPK-002, 003) | Bấm tên người nói, đặt tên; đổi người nói của một câu bị gán nhầm | Tên mới hiện ở mọi câu của người đó; chỉ câu được đổi mới đổi |
+| D5 | Đánh dấu, ghi chú, sao chép (FR-DSP-010, 013, 014) | Bấm cờ; nhập ghi chú, Enter; bôi đen chữ → chuột phải → Sao chép | Câu được đánh dấu khác câu thường; ghi chú có giờ; dán được chữ đã chép |
+| D6 | Họp dài (C08, ~2.000 câu) | Họp 2–4 giờ hoặc dùng kịch bản giả dài | Cuộn vẫn mượt, không giật khi có câu mới |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu, AI chạy tự động (E2E, FakeStt 200 câu) | D2–D5 (trừ sao chép bằng chuột phải) | Đạt | Danh sách ảo hóa: 200 câu chỉ vẽ dưới 60 hàng |
+| | Windows / macOS / Linux thật | D1–D6 | Chưa test | |
+

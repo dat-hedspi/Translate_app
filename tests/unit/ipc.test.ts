@@ -37,6 +37,14 @@ const handlers: IpcHandlers = {
   'meeting:swap': notUsed,
   'meeting:change-source': notUsed,
   'meeting:list-segments': notUsed,
+  'display:get-prefs': notUsed,
+  'display:set-prefs': notUsed,
+  'segment:set-important': notUsed,
+  'segment:set-speaker': notUsed,
+  'speaker:list': notUsed,
+  'speaker:rename': notUsed,
+  'note:list': notUsed,
+  'note:add': notUsed,
 };
 
 function fakeIpc() {

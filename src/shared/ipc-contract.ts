@@ -13,7 +13,15 @@ import type {
   MeetingSetupInfo,
   MeetingSummary,
 } from './meeting';
-import type { ChangeSourceInput, LiveSegment, MeetingLiveEvent, SessionResult } from './meeting-live';
+import type {
+  ChangeSourceInput,
+  DisplayPrefs,
+  LiveNote,
+  LiveSegment,
+  MeetingLiveEvent,
+  SessionResult,
+  SpeakerName,
+} from './meeting-live';
 import type { ClaudeCodeStatus, SaveSonioxKeyResult, SetupStatus, SonioxKeyStatus } from './setup';
 
 export interface AppInfo {
@@ -85,6 +93,19 @@ export interface IpcContract {
   'meeting:swap': { args: [id: string]; result: SessionResult };
   'meeting:change-source': { args: [id: string, input: ChangeSourceInput]; result: SessionResult };
   'meeting:list-segments': { args: [id: string]; result: LiveSegment[] };
+  /** C08: FR-DSP-008, 009. */
+  'display:get-prefs': { args: []; result: DisplayPrefs };
+  'display:set-prefs': { args: [prefs: DisplayPrefs]; result: DisplayPrefs };
+  /** FR-DSP-010. null = không tìm thấy câu. */
+  'segment:set-important': { args: [id: number, important: boolean]; result: LiveSegment | null };
+  /** FR-SPK-003: đổi người nói của một câu; null = Không xác định. */
+  'segment:set-speaker': { args: [id: number, label: string | null]; result: LiveSegment | null };
+  'speaker:list': { args: [meetingId: string]; result: SpeakerName[] };
+  /** FR-SPK-002: đổi tên cho mọi câu mang nhãn này; chuỗi rỗng = về tên mặc định. */
+  'speaker:rename': { args: [meetingId: string, label: string, name: string]; result: SpeakerName[] };
+  'note:list': { args: [meetingId: string]; result: LiveNote[] };
+  /** FR-DSP-013: mốc thời gian lấy theo đồng hồ họp ở main. */
+  'note:add': { args: [meetingId: string, text: string]; result: LiveNote | null };
 }
 
 export interface IpcSendContract {
@@ -130,6 +151,14 @@ export const IPC_CHANNELS = [
   'meeting:swap',
   'meeting:change-source',
   'meeting:list-segments',
+  'display:get-prefs',
+  'display:set-prefs',
+  'segment:set-important',
+  'segment:set-speaker',
+  'speaker:list',
+  'speaker:rename',
+  'note:list',
+  'note:add',
 ] as const satisfies readonly IpcChannel[];
 export const IPC_SEND_CHANNELS = ['audio:frame', 'audio:renderer-error'] as const satisfies readonly IpcSendChannel[];
 export const IPC_EVENT_CHANNELS = [

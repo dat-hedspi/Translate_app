@@ -18,6 +18,13 @@
   --warn: #f0b357;
   --bad: #f28b7d;
   --info: #7db4f5;
+  /* Màu tuyến của người nói (C08): chỉ dùng cho vạch 14×4px, luôn đi kèm tên. */
+  --spk-0: #e8604c;
+  --spk-1: #5b9cf0;
+  --spk-2: #e3b341;
+  --spk-3: #b884f0;
+  --spk-4: #4cc3c9;
+  --spk-5: #e87fb0;
   --radius: 4px;
   --radius-s: 3px;
 
@@ -840,79 +847,306 @@ select.input {
   color: var(--text-2);
 }
 
-/* ---- Màn họp C07: danh sách câu tạm thời, C08 thay bằng hai khung ---- */
-.meeting-page .panel {
+/* ---- Màn họp: hai khung (C08) ---- */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+/* FR-DSP-008: cỡ chữ câu thường / câu hiện tại. */
+.meeting-page {
+  --fs: 16px;
+  --fs-now: 27px;
+}
+.meeting-page.fs-s {
+  --fs: 14px;
+  --fs-now: 22px;
+}
+.meeting-page.fs-l {
+  --fs: 19px;
+  --fs-now: 31px;
+}
+.meeting-page.fs-xl {
+  --fs: 22px;
+  --fs-now: 36px;
+}
+.meeting-board {
   display: flex;
   flex-direction: column;
   /* Bảng cao bằng phần cửa sổ còn lại dưới thanh trên (64px) và lề trang. */
   height: calc(100vh - 64px - 32px - 48px);
-  min-height: 420px;
+  min-height: 460px;
 }
-.transcript {
+.meeting-clock {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.view-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.tool-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 6px;
+  background: var(--line-strong);
+}
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-s);
+  padding: 5px 7px;
+  cursor: pointer;
+  transition: background-color 120ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.icon-btn:hover:not(:disabled) {
+  background: var(--field);
+  color: var(--text);
+}
+.icon-btn[aria-pressed='true'] {
+  background: var(--field);
+  color: var(--text);
+}
+.icon-btn:disabled {
+  color: var(--text-3);
+  cursor: default;
+}
+.meeting-notices {
+  padding: 12px 20px 0;
+}
+.meeting-notices .notice {
+  margin: 0 0 8px;
+}
+
+.two-pane {
+  position: relative;
   flex: 1;
+  min-height: 0;
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg);
+}
+.two-pane.lr {
+  grid-template-rows: auto minmax(0, 1fr);
+  row-gap: 0;
+}
+.two-pane.tb {
+  grid-template-rows: minmax(0, 1fr) minmax(0, 1fr);
+}
+.pane-heads,
+.pane-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  column-gap: 12px;
+}
+.pane-row.single {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pane {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.pane-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 10px 20px;
+  background: var(--panel-head);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.pane-lang {
+  font-size: 15px;
+  font-weight: 700;
+}
+.pane-role {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.pane-scroll {
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
 }
-.transcript > .notice {
-  margin: 0 0 14px;
+/* Trên-dưới: rãnh thanh cuộn cùng màu bảng để khung liền một khối với đầu khung. */
+.two-pane.tb .pane-scroll {
+  background: var(--panel);
 }
-.lines {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+.pane-scroll:focus-visible {
+  outline: 2px solid var(--rail);
+  outline-offset: -2px;
 }
-.line {
-  display: grid;
-  gap: 4px;
-  padding: 12px 0;
+.vlist {
+  position: relative;
+  width: 100%;
+}
+.vlist-window {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+}
+.cell {
+  background: var(--panel);
+  padding: 12px 20px 14px;
   border-bottom: 1px solid var(--line);
+  min-width: 0;
 }
-.line-meta {
+.cell-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px;
+  gap: 4px 12px;
+  min-height: 24px;
   font-size: 12px;
   color: var(--text-2);
 }
-.line-meta .status {
+.cell-meta .status {
   font-size: 12px;
 }
-.line-time {
+.cell-time {
   font-variant-numeric: tabular-nums;
   color: var(--text-3);
+  font-size: 12px;
 }
-.line-src {
-  margin: 0;
-  font-size: 16px;
-  line-height: 1.55;
-  max-width: 68ch;
+.speaker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--text-2);
+  background: transparent;
+  border: 0;
+  padding: 2px 0;
+  cursor: pointer;
 }
-.line-tr {
-  margin: 0;
-  font-size: 16px;
+.speaker:hover {
+  color: var(--text);
+}
+.spk-bar {
+  width: 14px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--text-3);
+}
+.spk-0 {
+  background: var(--spk-0);
+}
+.spk-1 {
+  background: var(--spk-1);
+}
+.spk-2 {
+  background: var(--spk-2);
+}
+.spk-3 {
+  background: var(--spk-3);
+}
+.spk-4 {
+  background: var(--spk-4);
+}
+.spk-5 {
+  background: var(--spk-5);
+}
+.cell-text {
+  margin: 4px 0 0;
+  font-size: var(--fs);
   line-height: 1.55;
   color: var(--text-2);
-  max-width: 68ch;
+  overflow-wrap: anywhere;
 }
-.line-note {
+.cell-note {
+  margin-top: 6px;
   font-size: 12px;
 }
 /* FR-TRN-002, 006: chữ tạm khác kiểu với câu đã chốt. */
-.line.partial .line-src,
-.line-tr.draft {
+.cell-text.draft {
   color: var(--text-3);
   font-style: italic;
 }
-.line.partial {
-  border-bottom: 0;
+/* Câu hiện tại: nền sáng hơn một bậc, chữ lớn đọc trong một cái liếc. */
+.pane-row.is-now .cell {
+  background: var(--panel-head);
 }
-.listening {
-  margin-top: 14px;
+.pane-row.is-now .cell-text {
+  font-size: var(--fs-now);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text);
+}
+.pane-row.is-now .cell-text.draft {
+  color: var(--text-2);
+}
+/* FR-DSP-010: câu quan trọng. */
+.pane-row.important .cell-text {
+  color: var(--text);
+}
+.icon-btn.mark.on {
+  color: var(--text);
+  background: var(--field);
+}
+.pane-listening {
+  padding: 4px 0;
+}
+.to-latest {
+  position: absolute;
+  right: 28px;
+  bottom: 24px;
+}
+.note-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+.note-bar .input {
+  flex: 1 1 320px;
+  max-width: none;
+}
+.note-icon {
+  color: var(--text-2);
+}
+.note-list {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+.note-list summary {
+  color: var(--text-2);
+  cursor: pointer;
+}
+.note-list ol {
+  list-style: none;
+  margin: 6px 0 0;
+  padding: 0;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.note-list li {
+  padding: 3px 0;
 }
 .board-foot .confirm-end {
   margin: 0;
   flex: 1 1 360px;
 }
 .source-pick {
-  border-bottom: 1px solid var(--line);
+  border-top: 1px solid var(--line);
+}
+.speaker-dialog .field + .field {
+  margin-top: 18px;
 }

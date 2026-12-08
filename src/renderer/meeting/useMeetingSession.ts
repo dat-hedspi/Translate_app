@@ -1,0 +1,172 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AudioSourceKind, CaptureMode } from '@shared/audio/types';
+import type { PermissionIssue, StartCaptureResult } from '@shared/ipc-contract';
+import type { MeetingSummary } from '@shared/meeting';
+import type { LiveSegment, MeetingClock, MeetingLiveEvent, SessionResult } from '@shared/meeting-live';
+import { CaptureError, openMicStream, openSystemStream, pipeStreamToMain, type CaptureHandle } from '../audio/capture';
+
+export type SessionErrorKey =
+  Extract<SessionResult, { ok: false }>['reason'] | Extract<MeetingLiveEvent, { type: 'error' }>['code'];
+
+export interface LivePartial {
+  text: string;
+  translation: string;
+}
+
+/**
+ * C07/C08: trạng thái phiên họp ở renderer.
+ * Renderer tự thu micro / loopback (Windows, macOS) theo yêu cầu của main và gửi khung PCM sang main;
+ * main điều khiển phiên Soniox và đẩy câu / bản dịch / trạng thái qua `meeting:live`.
+ */
+export function useMeetingSession(initial: MeetingSummary) {
+  const id = initial.id;
+  const [meeting, setMeeting] = useState(initial);
+  const [micDeviceId, setMicDeviceId] = useState<string | null>(null);
+  const [segments, setSegments] = useState<LiveSegment[]>([]);
+  const [partials, setPartials] = useState<Partial<Record<AudioSourceKind, LivePartial>>>({});
+  const [drafts, setDrafts] = useState<Record<number, string>>({});
+  const [error, setError] = useState<SessionErrorKey | null>(null);
+  const [issues, setIssues] = useState<PermissionIssue[]>([]);
+  const [clock, setClock] = useState<MeetingClock & { at: number }>({ elapsedMs: 0, running: false, at: 0 });
+  const handles = useRef<CaptureHandle[]>([]);
+
+  const stopCapture = useCallback(async () => {
+    const current = handles.current;
+    handles.current = [];
+    await Promise.all(current.map((h) => h.stop()));
+  }, []);
+
+  /** Mở các nguồn renderer phải tự thu; lỗi quyền / thiết bị thì báo main để chuyển Gián đoạn. */
+  const startCapture = useCallback(
+    async (capture: StartCaptureResult, deviceId: string | null) => {
+      await stopCapture();
+      if (!capture.ok) {
+        setIssues(capture.issues);
+        return;
+      }
+      setIssues([]);
+      for (const kind of capture.rendererCaptures) {
+        try {
+          const stream = kind === 'mic' ? await openMicStream(deviceId) : await openSystemStream();
+          handles.current.push(
+            await pipeStreamToMain(kind, stream, () => window.api.send('audio:renderer-error', kind, 'device-lost')),
+          );
+        } catch (err) {
+          const reason = err instanceof CaptureError ? err.reason : 'capture-failed';
+          setIssues([{ source: kind, reason }]);
+          window.api.send('audio:renderer-error', kind, reason);
+          return;
+        }
+      }
+    },
+    [stopCapture],
+  );
+
+  /** Kết quả của open / resume / đổi nguồn: cập nhật trạng thái và mở lại thu âm nếu main yêu cầu. */
+  const apply = useCallback(
+    async (res: SessionResult) => {
+      if (!res.ok) {
+        setError(res.reason);
+        return;
+      }
+      setMeeting(res.meeting);
+      setMicDeviceId(res.micDeviceId);
+      setClock({ ...res.clock, at: Date.now() });
+      setError(null);
+      if (res.capture) await startCapture(res.capture, res.micDeviceId);
+    },
+    [startCapture],
+  );
+
+  const upsert = useCallback((seg: LiveSegment) => {
+    setSegments((list) => {
+      for (let i = list.length - 1; i >= 0; i--) {
+        if (list[i]?.id === seg.id) {
+          const next = [...list];
+          next[i] = seg;
+          return next;
+        }
+      }
+      return [...list, seg];
+    });
+  }, []);
+
+  useEffect(() => {
+    const off = window.api.on('meeting:live', (e) => {
+      if (e.type === 'state') {
+        if (e.meeting.id !== id) return;
+        setMeeting(e.meeting);
+        setClock({ ...e.clock, at: Date.now() });
+        if (e.meeting.status !== 'active') void stopCapture();
+        return;
+      }
+      if (e.meetingId !== id) return;
+      switch (e.type) {
+        case 'partial':
+          setPartials((p) => ({ ...p, [e.channel]: { text: e.text, translation: e.translation } }));
+          break;
+        case 'segment':
+          upsert(e.segment);
+          if (e.segment.translationState !== 'pending') {
+            setDrafts((d) =>
+              e.segment.id in d ? Object.fromEntries(Object.entries(d).filter(([k]) => Number(k) !== e.segment.id)) : d,
+            );
+          }
+          break;
+        case 'translation-draft':
+          setDrafts((d) => ({ ...d, [e.segmentId]: e.text }));
+          break;
+        case 'error':
+          setError(e.code);
+          break;
+      }
+    });
+    void (async () => {
+      setSegments(await window.api.invoke('meeting:list-segments', id));
+      await apply(await window.api.invoke('meeting:open', id));
+    })();
+    return () => {
+      off();
+      void stopCapture();
+    };
+  }, [id, apply, stopCapture, upsert]);
+
+  const pause = useCallback(async () => {
+    await stopCapture();
+    await apply(await window.api.invoke('meeting:pause', id));
+  }, [apply, id, stopCapture]);
+  const resume = useCallback(async () => apply(await window.api.invoke('meeting:resume', id)), [apply, id]);
+  const swap = useCallback(async () => apply(await window.api.invoke('meeting:swap', id)), [apply, id]);
+  const changeSource = useCallback(
+    async (audioMode: CaptureMode) => {
+      await stopCapture();
+      await apply(
+        await window.api.invoke('meeting:change-source', id, {
+          audioMode,
+          micDeviceId: audioMode === 'system' ? null : micDeviceId,
+        }),
+      );
+    },
+    [apply, id, micDeviceId, stopCapture],
+  );
+  const end = useCallback(async () => {
+    await stopCapture();
+    await window.api.invoke('meeting:end', id);
+  }, [id, stopCapture]);
+
+  return {
+    meeting,
+    segments,
+    partials,
+    drafts,
+    error,
+    issues,
+    clock,
+    upsert,
+    pause,
+    resume,
+    swap,
+    changeSource,
+    end,
+  };
+}

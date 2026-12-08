@@ -219,7 +219,7 @@ Màn hình là biển chỉ dẫn song ngữ ở một ga tàu Nhật về đêm
 
 Nền tối là cam kết của sản phẩm (PRODUCT.md), không có bản nền sáng. Thế giới này kín đáo: không bóng đổ, không gradient, không kính mờ, không thẻ bo tròn kiểu dashboard, không bong bóng chat có avatar. Màu bão hòa chỉ nằm trên thanh trên: vạch ray xanh lá, vạch tab đang mở nối vào ray, và biển trạng thái bên phải. Hành động chính là một biển trắng chữ tối.
 
-Bản build đầu (C05) gồm thanh trên, màn "Trước khi họp" (một bảng giờ tàu liệt kê điều kiện STT / AI / DB, đầu bảng có biển JA / EN / VI) và màn Cài đặt (các bảng xếp dọc). Màn hai khung (C08) dùng lại thế giới này; hướng dẫn cho C08 ở cuối mục Components, đánh dấu **chưa build**.
+Bản build đầu (C05) gồm thanh trên, màn "Trước khi họp" (một bảng giờ tàu liệt kê điều kiện STT / AI / DB, đầu bảng có biển JA / EN / VI) và màn Cài đặt (các bảng xếp dọc). Màn hai khung (C08) dùng lại thế giới này, mô tả ở cuối mục Components.
 
 **Key Characteristics:**
 - Bảng phẳng xếp tầng sắc độ trên nền xanh than, không bóng.
@@ -344,18 +344,19 @@ Icon lucide 16px (nét 2.25) + chữ 13px/600, cùng màu tone (`ok` / `warn` / 
 ### Notice (ô thông báo)
 Ô viền đủ bốn cạnh, bo 3px, nền `bg`, đệm 11px 14px, icon 16px bên trái, tối đa 68ch. Viền pha 40% màu tone (`ok` / `warn` / `bad`), icon mang màu tone; loại `info` giữ viền `line-strong`, icon `info`.
 
-### Màn hai khung (C08): hướng dẫn, CHƯA BUILD
-Rút từ sketch `.impeccable/mocks/decision/r4-station.html`; giá trị cuối cùng chốt khi build C08 và ghi lại bằng lần document sau.
-- **Hai bảng ngôn ngữ:** mỗi khung là một `panel`, đầu bảng có ô mã ngôn ngữ **JA / EN / VI** (cùng kiểu ô mã), tên ngôn ngữ bằng chính chữ của nó (日本語, English, Tiếng Việt) và phụ đề "Lời gốc" / "Bản dịch". Bố cục trái-phải / trên-dưới chưa quyết.
-- **Vạch màu người nói:** vạch ngang ngắn 14×4px bo 2px trước tên người nói (11–12px `text-2`), như màu tuyến. Bảng màu người nói chốt ở C08 (sketch: #E8604C, #5B9CF0, #E3B341) và khai báo thành biến trong `:root`; tên người nói luôn hiện cùng vạch.
-- **Câu hiện tại:** dòng cuối nằm trên nền sáng hơn một bậc (`panel-head`, bo 4px), chữ lớn ~27px/600, line-height 1.4, trắng; các câu trước ~16px/1.55, dịu hơn chữ chính. Giờ 11px tabular ở cột 54px bên trái.
-- **Nhãn trạng thái bản dịch:** luôn icon + chữ theo mẫu Status label, 11–12px dưới câu dịch:
-  - "Dịch máy, chưa kiểm tra" → `text-2`
-  - "Đã kiểm tra" → `ok` (#6FCF9F)
-  - "Đã sửa theo ngữ cảnh" → `info` (#7DB4F5), 600, kèm liên kết "xem bản máy"
-  - "Có thể chưa chính xác" → `warn` (#F0B357)
-- **Câu không dịch** ("Không dịch: câu tiếng Việt"): chữ `text-3`, không dùng màu tối hơn như sketch (#6C7684 chỉ đạt 3.6:1).
-- **Nhãn đang họp:** "ĐANG HỌP" theo kiểu biển trạng thái sẵn sàng (nền `rail`, chữ `on-rail`), cạnh đồng hồ họp tabular.
+### Màn hai khung (C08): đã build
+- **Hai khung:** trên nền `bg` (đệm 12px), mỗi khung có đầu khung `panel-head` (ô mã **JA / EN / VI**, tên ngôn ngữ bằng chính chữ của nó 15px/700: 日本語, English, Tiếng Việt; phụ đề "Lời gốc" / "Bản dịch" 13px `text-2`). Ô câu nền `panel`, đệm 12px 20px 14px, kẻ dưới 1px `line`.
+- **Bố cục:** trái-phải (mặc định) là một vùng cuộn chung, mỗi hàng hai ô cách 12px nên câu gốc và bản dịch luôn ngang hàng; trên-dưới là hai khung chồng nhau, cuộn khung này thì khung kia về cùng câu. Nút chọn bố cục và cỡ chữ là nút icon (`Columns2`, `Rows2`, `AArrowDown`, `AArrowUp`) ở cuối đầu bảng; nút đang chọn nền `field`.
+- **Cỡ chữ** (nhớ cho lần sau): câu thường / câu hiện tại = nhỏ 14/22px, vừa 16/27px, lớn 19/31px, rất lớn 22/36px. Câu thường màu `text-2`, line-height 1.55.
+- **Câu hiện tại:** hàng cuối nền `panel-head`, chữ cỡ "câu hiện tại", 600, line-height 1.4, `text`.
+- **Dòng meta trên mỗi câu** (12px `text-2`): giờ họp tabular `text-3`, vạch màu người nói 14×4px bo 2px + tên (bấm để đổi), nguồn âm (Micro / Online), nhãn "Có thể chưa chính xác" (`warn`), nút cờ đánh dấu ở cuối.
+- **Màu người nói:** `--spk-0..5` = #E8604C, #5B9CF0, #E3B341, #B884F0, #4CC3C9, #E87FB0, theo thứ tự xuất hiện; chỉ dùng cho vạch, tên luôn hiện cùng vạch.
+- **Câu quan trọng:** cờ tô đặc + chữ "Quan trọng" trên nền `field`, lời gốc / bản dịch sáng lên `text`.
+- **Nhãn trạng thái bản dịch** (icon + chữ 12px): "Dịch máy, chưa kiểm tra" `text-2`; "Không dịch" `text-2`; "Chưa dịch" `warn`; đang dịch: icon tải. Các nhãn C19 ("Đã kiểm tra" `ok`, "Đã sửa theo ngữ cảnh" `info`) theo cùng mẫu.
+- **Chữ tạm** (câu đang nói, bản dịch tạm): nghiêng, `text-3`.
+- **"Về câu mới nhất":** nút chính biển trắng nổi ở góc dưới phải vùng câu, chỉ hiện khi người dùng cuộn lên.
+- **Nhãn đang họp:** biển trạng thái ("Đang họp" nền `rail`; "Tạm dừng" viền `warn`; "Gián đoạn" viền `bad`) cạnh đồng hồ họp 15px/700 tabular.
+- **Ghi chú tay:** một hàng dưới hai khung, kẻ trên 1px `line`: icon, ô nhập giãn hết bề ngang, nút "Lưu ghi chú"; danh sách ghi chú gập trong "n ghi chú".
 - **Chữ Nhật:** gắn `lang="ja"` cho câu tiếng Nhật để trình duyệt chọn glyph CJK đúng.
 
 ## Do's and Don'ts

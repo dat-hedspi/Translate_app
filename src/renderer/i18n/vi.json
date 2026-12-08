@@ -168,15 +168,18 @@
   "lang": {
     "ja-JP": {
       "code": "JA",
-      "name": "Tiếng Nhật"
+      "name": "Tiếng Nhật",
+      "native": "日本語"
     },
     "en-US": {
       "code": "EN",
-      "name": "Tiếng Anh"
+      "name": "Tiếng Anh",
+      "native": "English"
     },
     "vi-VN": {
       "code": "VI",
-      "name": "Tiếng Việt"
+      "name": "Tiếng Việt",
+      "native": "Tiếng Việt"
     }
   },
   "newMeeting": {
@@ -267,7 +270,8 @@
     "translation": {
       "pending": "Đang dịch…",
       "failed": "Chưa dịch",
-      "skipped": "Không dịch"
+      "skipped": "Không dịch",
+      "machine": "Dịch máy, chưa kiểm tra"
     },
     "lowConfidence": "Có thể chưa chính xác",
     "pause": "Tạm dừng",
@@ -301,6 +305,48 @@
       "detail": "Chọn Hủy để quay lại cuộc họp.",
       "end": "Kết thúc cuộc họp",
       "cancel": "Hủy"
-    }
+    },
+    "copy": "Sao chép",
+    "panes": {
+      "transcript": "Lời gốc và bản dịch",
+      "source": "Khung lời gốc",
+      "target": "Khung bản dịch",
+      "sourceRole": "Lời gốc",
+      "targetRole": "Bản dịch"
+    },
+    "toLatest": "Về câu mới nhất",
+    "mark": "Đánh dấu quan trọng",
+    "unmark": "Bỏ đánh dấu",
+    "marked": "Quan trọng",
+    "display": {
+      "smaller": "Chữ nhỏ hơn",
+      "larger": "Chữ to hơn",
+      "lr": "Hai khung trái - phải",
+      "tb": "Hai khung trên - dưới",
+      "fontScale": "Cỡ chữ: {size}",
+      "sizes": {
+        "s": "nhỏ",
+        "m": "vừa",
+        "l": "lớn",
+        "xl": "rất lớn"
+      }
+    },
+    "notes": {
+      "label": "Ghi chú",
+      "placeholder": "Ghi nhanh điều cần nhớ, Enter để lưu",
+      "add": "Lưu ghi chú",
+      "count": "{n} ghi chú"
+    },
+    "speakerEdit": {
+      "open": "Đổi người nói",
+      "title": "Người nói của câu lúc {time}",
+      "renameLabel": "Tên cho {speaker} (áp dụng cho mọi câu của người này)",
+      "rename": "Đổi tên",
+      "reassignLabel": "Hoặc chỉ câu này là của",
+      "reassign": "Đổi cho câu này",
+      "unknown": "Không xác định",
+      "close": "Đóng"
+    },
+    "clock": "Thời gian họp {time}"
   }
 }

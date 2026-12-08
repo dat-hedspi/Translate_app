@@ -12,7 +12,13 @@
 import { kindsForMode, type AudioSourceKind } from '@shared/audio/types';
 import type { StartCaptureResult } from '@shared/ipc-contract';
 import { CAPTURE_MODES, type MeetingSummary } from '@shared/meeting';
-import type { ChangeSourceInput, LiveSegment, MeetingLiveEvent, SessionResult } from '@shared/meeting-live';
+import type {
+  ChangeSourceInput,
+  LiveSegment,
+  MeetingClock,
+  MeetingLiveEvent,
+  SessionResult,
+} from '@shared/meeting-live';
 import { nextMeetingState, type MeetingAction } from '@shared/meeting-state';
 import type { Repositories } from '../storage';
 import type { Meeting, Segment } from '../storage/types';
@@ -86,6 +92,7 @@ export function toLiveSegment(s: Segment): LiveSegment {
     lowConfidence: s.lowConfidence,
     translationState: s.translationState,
     translation: s.translationEdited ?? s.translation,
+    important: s.important,
   };
 }
 
@@ -190,7 +197,7 @@ export class MeetingSessionManager {
       const m = repos.meetings.get(id);
       if (!m) return null;
       const ended = m.status === 'ended' ? m : repos.meetings.setStatus(id, 'ended');
-      this.deps.emit({ type: 'state', meeting: toSummary(ended) });
+      this.deps.emit({ type: 'state', meeting: toSummary(ended), clock: { elapsedMs: 0, running: false } });
       return toSummary(ended);
     });
   }
@@ -248,11 +255,20 @@ export class MeetingSessionManager {
   private result(capture: StartCaptureResult | null): SessionResult {
     const m = this.live?.meeting;
     if (!m) return { ok: false, reason: 'not-found' };
-    return { ok: true, meeting: toSummary(m), micDeviceId: m.micDeviceId, capture };
+    return { ok: true, meeting: toSummary(m), micDeviceId: m.micDeviceId, clock: this.clock(), capture };
   }
 
   private emitState(): void {
-    if (this.live) this.deps.emit({ type: 'state', meeting: toSummary(this.live.meeting) });
+    if (this.live) this.deps.emit({ type: 'state', meeting: toSummary(this.live.meeting), clock: this.clock() });
+  }
+
+  private clock(): MeetingClock {
+    return { elapsedMs: Math.round(this.elapsed()), running: this.live?.runningSince != null };
+  }
+
+  /** Mốc thời gian họp hiện tại, cho ghi chú tay (FR-DSP-013). Cuộc họp không mở thì lấy sau câu / sự kiện cuối. */
+  elapsedMs(meetingId: string): number {
+    return this.live?.meeting.id === meetingId ? Math.round(this.elapsed()) : this.recordedMs(meetingId);
   }
 
   private elapsed(): number {

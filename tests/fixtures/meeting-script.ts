@@ -33,22 +33,19 @@ export function meetingSentences(count = 20): ScriptSentence[] {
   });
 }
 
-export function meetingScript(count = 20): { events: Record<string, unknown>[] } {
+/** `step`: giây giữa hai câu; các mốc trong một câu tỉ lệ theo `step` để bản dịch luôn về trước câu kế tiếp. */
+export function meetingScript(count = 20, step = STEP_SECONDS): { events: Record<string, unknown>[] } {
   const events: Record<string, unknown>[] = [];
   for (const s of meetingSentences(count)) {
-    const t = (s.n - 1) * STEP_SECONDS + 0.05;
-    const common = { segmentId: `s${s.n}`, lang: s.lang, speaker: s.speaker, tStart: t, tEnd: t + 0.1 };
+    const t = (s.n - 1) * step + step / 4;
+    const end = t + step / 2;
+    const common = { segmentId: `s${s.n}`, lang: s.lang, speaker: s.speaker, tStart: t, tEnd: end };
     events.push({ ...common, at: t, type: 'partial', text: s.text.slice(0, 2), confidence: null });
-    events.push({ ...common, at: t + 0.1, type: 'final', text: s.text, confidence: s.confidence });
+    events.push({ ...common, at: end, type: 'final', text: s.text, confidence: s.confidence });
     if (s.translation) {
-      events.push({
-        at: t + 0.12,
-        type: 'translation',
-        finalText: '',
-        pendingText: s.translation.slice(0, 3),
-        lang: null,
-      });
-      events.push({ at: t + 0.15, type: 'translation', finalText: s.translation, pendingText: '', lang: null });
+      const draft = { type: 'translation', finalText: '', pendingText: s.translation.slice(0, 3), lang: null };
+      events.push({ ...draft, at: end + step / 10 });
+      events.push({ at: end + step / 4, type: 'translation', finalText: s.translation, pendingText: '', lang: null });
     }
   }
   return { events };

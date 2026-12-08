@@ -24,6 +24,14 @@ export interface LiveSegment {
   /** `skipped` = "Không dịch" (FR-TRN-009). */
   translationState: LiveTranslationState;
   translation: string | null;
+  /** FR-DSP-010. */
+  important: boolean;
+}
+
+/** Thời gian họp (không tính lúc tạm dừng). Renderer tự đếm tiếp khi `running`. */
+export interface MeetingClock {
+  elapsedMs: number;
+  running: boolean;
 }
 
 export type MeetingLiveEvent =
@@ -33,7 +41,7 @@ export type MeetingLiveEvent =
   | { type: 'segment'; meetingId: string; segment: LiveSegment }
   /** FR-TRN-006: bản dịch tạm của một câu đã chốt, chờ bản dịch chốt. */
   | { type: 'translation-draft'; meetingId: string; segmentId: number; text: string }
-  | { type: 'state'; meeting: MeetingSummary }
+  | { type: 'state'; meeting: MeetingSummary; clock: MeetingClock }
   /** Lỗi dịch vụ nhận dạng; cuộc họp chuyển Gián đoạn. Chi tiết xử lý mất mạng ở C09. */
   | { type: 'error'; meetingId: string; code: 'auth' | 'quota' | 'network' | 'device-lost' | 'unknown' };
 
@@ -43,6 +51,7 @@ export type SessionResult =
       ok: true;
       meeting: MeetingSummary;
       micDeviceId: string | null;
+      clock: MeetingClock;
       /** null khi cuộc họp không ở trạng thái Đang họp (không thu âm). */
       capture: StartCaptureResult | null;
     }
@@ -52,3 +61,28 @@ export interface ChangeSourceInput {
   audioMode: CaptureMode;
   micDeviceId: string | null;
 }
+
+/** FR-SPK-002: tên người dùng đặt cho một nhãn; null = "Người nói N". */
+export interface SpeakerName {
+  label: string;
+  displayName: string | null;
+}
+
+export interface LiveNote {
+  id: number;
+  tMs: number;
+  text: string;
+}
+
+/** FR-DSP-008, 009: cỡ chữ và bố cục hai khung, nhớ cho lần sau. */
+export const FONT_SCALES = ['s', 'm', 'l', 'xl'] as const;
+export type FontScale = (typeof FONT_SCALES)[number];
+export const PANE_LAYOUTS = ['lr', 'tb'] as const;
+export type PaneLayout = (typeof PANE_LAYOUTS)[number];
+
+export interface DisplayPrefs {
+  fontScale: FontScale;
+  layout: PaneLayout;
+}
+
+export const DEFAULT_DISPLAY_PREFS: DisplayPrefs = { fontScale: 'm', layout: 'lr' };
