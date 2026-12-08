@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { RendererApi } from '../../src/shared/ipc-contract';
 import { meetingScript } from '../fixtures/meeting-script';
-import { closeApp, removeDir } from './helpers';
+import { closeApp, killTree, removeDir } from './helpers';
 
 type G = { api: RendererApi };
 
@@ -46,8 +46,8 @@ test('AT-C15, FR-MEET-016: giết tiến trình giữa cuộc họp → mở l�
       );
     await expect.poll(count).toBe(8);
 
-    app.process().kill('SIGKILL'); // tắt đột ngột
-    await new Promise((r) => setTimeout(r, 500));
+    killTree(app); // tắt đột ngột
+    await new Promise((r) => setTimeout(r, 1500)); // chờ hệ điều hành nhả file
 
     app = await launch(dir);
     page = await app.firstWindow();
@@ -84,8 +84,8 @@ test('AT-C15, FR-MEET-016: chọn "Kết thúc và lưu" → sang memo; "Để s
       await page.getByRole('button', { name: 'Đã thông báo, bắt đầu' }).click();
       await expect(page.getByTestId('meeting-state')).toHaveText('Đang họp');
     }
-    app.process().kill('SIGKILL');
-    await new Promise((r) => setTimeout(r, 500));
+    killTree(app);
+    await new Promise((r) => setTimeout(r, 1500)); // chờ hệ điều hành nhả file
 
     app = await launch(dir);
     page = await app.firstWindow();
