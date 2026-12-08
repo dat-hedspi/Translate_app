@@ -58,6 +58,17 @@ const handlers: IpcHandlers = {
   'segment:edit-translation': notUsed,
   'segment:retranslate': notUsed,
   'export:docx': notUsed,
+  'glossary:list': notUsed,
+  'glossary:create': notUsed,
+  'glossary:rename': notUsed,
+  'glossary:delete': notUsed,
+  'glossary:list-terms': notUsed,
+  'glossary:add-term': notUsed,
+  'glossary:update-term': notUsed,
+  'glossary:delete-term': notUsed,
+  'glossary:save-template': notUsed,
+  'glossary:export': notUsed,
+  'glossary:import': notUsed,
 };
 
 function fakeIpc() {

@@ -377,6 +377,11 @@ Icon lucide 16px (nét 2.25) + chữ 13px/600, cùng màu tone (`ok` / `warn` / 
 - Nút "Xuất Word" (Secondary, icon `FileDown`) ở đầu bảng màn Chi tiết mở thanh xuất ngay dưới đầu bảng (nền `panel-head`, kẻ dưới): hai ô chọn Memo / Bản ghi, nút chính "Chọn nơi lưu và xuất"; kết quả là nhãn `ok` hoặc thông báo `bad` nằm hàng riêng bên dưới. Chưa có memo thì thông báo có nút "Tạo memo" chuyển sang tab Memo; ghi lỗi thì nút chính đổi thành "Chọn nơi khác".
 - File .docx: tiêu đề (Title), mục "Thông tin cuộc họp", "Memo", "Bản ghi" (Heading 2); bảng 4 cột Giờ / Người nói / Lời gốc / Bản dịch, đầu bảng nền `DCE3EC`, câu quan trọng in đậm nền `FFF4CC`, ghi chú tay là hàng nghiêng nền `EEF2F7`. Font Arial (Latin, tiếng Việt) + Yu Gothic (Đông Á, Word/LibreOffice tự thay bằng font Nhật của máy).
 
+### Từ điển (C10): đã build
+- Tiêu đề trang + đoạn dẫn, nút "Tải file mẫu" bên phải. Hai cột: bảng "Bộ từ điển" (ô tạo bộ, danh sách bộ: tên 15px/600 + số thuật ngữ, bộ đang chọn nền `field`) và bảng thuật ngữ (đầu bảng: tên bộ, Đổi tên, Xóa bộ kiểu Danger; hàng nút: Thêm thuật ngữ là nút chính, Nhập Excel, Xuất Excel; bảng 4 cột với ô mã ngôn ngữ gốc trước thuật ngữ, nút bút chì / thùng rác).
+- Kết quả nhập Excel là thông báo `ok` (đủ) hoặc `warn` (có dòng lỗi, liệt kê "Dòng n: lý do"); sai mẫu là `bad`.
+- Hộp thêm / sửa thuật ngữ 640px, lưới hai cột; ô dịch trùng ngôn ngữ gốc được ẩn. Từ đoạn bôi đen (menu chuột phải "Thêm vào từ điển") hộp có thêm ô chọn bộ, thuật ngữ gốc và ngôn ngữ điền sẵn.
+
 ## Do's and Don'ts
 
 ### Do:

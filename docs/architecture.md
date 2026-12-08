@@ -115,6 +115,8 @@ graph LR
 - **Dịch realtime (FR-TRN-005, 006, 008, 009), sửa v1.3:**
   - Soniox dịch ngay trong luồng nhận dạng: `translation: {type: "two_way", language_a, language_b}` theo cặp ngôn ngữ nguồn – đích của cuộc họp. Ngôn ngữ thứ ba chỉ được ghi lời gốc, không dịch, khớp FR-TRN-009.
   - Từ điển: `context.translation_terms` (`{source, target}`) và `context.terms`, gửi một lần khi bắt đầu phiên.
+  - **Đã làm ở C10:** `terms` = thuật ngữ gốc của các bộ đã chọn; `translation_terms` = thuật ngữ có cách dịch giữa hai ngôn ngữ của cuộc họp, cả hai chiều (vì `two_way`), trùng thì lấy bộ chọn trước; tối đa 500 mục. Sửa từ điển đang dùng → mở lại phiên (FR-GLO-008). Claude Code kiểm tra bản dịch cũng nhận danh sách thuật ngữ (C19).
+  - **File Excel từ điển (C10, `exceljs`):** trang `Tu dien`, tiêu đề cố định `Thuật ngữ gốc | Ngôn ngữ gốc (vi / en / ja) | Tiếng Việt | Tiếng Anh | Tiếng Nhật`; sai tiêu đề = sai mẫu, không nhập dòng nào. Trùng thuật ngữ so khớp không phân biệt hoa thường.
   - Ghép bản dịch vào từng câu: tài liệu Soniox chỉ nói token dịch đến sau lời gốc "chunk by chunk", không gióng 1-1, không có dấu hiệu hết câu. Cách ghép làm ở **C03** dựa trên dữ liệu chạy thật ghi ở C02.
   - **Quy tắc tạm (C07, `src/main/meeting/translation-aligner.ts`), kiểm lại ở C03 bằng dữ liệu thật:**
     1. Câu chốt thuộc ngôn ngữ nguồn hoặc đích vào hàng đợi theo thứ tự chốt; câu ngôn ngữ thứ ba không vào (Soniox không dịch nó).

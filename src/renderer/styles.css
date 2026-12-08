@@ -1550,3 +1550,135 @@ select.input {
 .export-bar .notice .btn {
   margin-left: 8px;
 }
+
+/* ---- C10: từ điển ---- */
+.page-title-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+.glossary-cols {
+  display: grid;
+  grid-template-columns: minmax(240px, 320px) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.glossary-create {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.glossary-create .input {
+  flex: 1;
+  min-width: 140px;
+}
+.glossary-create .status {
+  flex-basis: 100%;
+}
+.glossary-sets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.glossary-sets button {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  font: inherit;
+  text-align: left;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  padding: 12px 20px;
+  cursor: pointer;
+}
+.glossary-sets button:hover {
+  background: var(--panel-head);
+}
+.glossary-sets button[aria-current='true'] {
+  background: var(--field);
+}
+.glossary-sets button:focus-visible {
+  outline: 2px solid var(--rail);
+  outline-offset: -2px;
+}
+.glossary-sets .name {
+  font-size: 15px;
+  font-weight: 600;
+}
+.glossary-sets .desc {
+  font-size: 13px;
+  color: var(--text-2);
+}
+.glossary-empty {
+  padding: 20px;
+  color: var(--text-2);
+  max-width: 68ch;
+}
+.glossary-rename {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+}
+.glossary-rename .input {
+  flex: 1;
+  max-width: 420px;
+}
+.glossary-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 16px 20px;
+}
+.glossary-notice {
+  margin: 0 20px 16px;
+}
+.import-errors {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 13px;
+}
+.term-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.term-table th,
+.term-table td {
+  text-align: left;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  vertical-align: top;
+}
+.term-table th:first-child,
+.term-table td:first-child {
+  padding-left: 20px;
+}
+.term-table thead th {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-3);
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.term-table tbody th {
+  font-weight: 600;
+}
+.term-table tbody th .code {
+  min-width: 30px;
+  margin-right: 10px;
+}
+.term-actions {
+  white-space: nowrap;
+  text-align: right;
+  padding-right: 16px;
+}
+.term-dialog {
+  width: min(640px, calc(100vw - 48px));
+}
+.term-dialog .notice {
+  margin: 8px 0 0;
+}

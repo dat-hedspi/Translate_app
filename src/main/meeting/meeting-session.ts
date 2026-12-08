@@ -32,7 +32,14 @@ import { levelFromInt16 } from '@shared/audio/pcm';
 import { nextMeetingState, type MeetingAction } from '@shared/meeting-state';
 import type { Repositories } from '../storage';
 import type { Meeting, Segment } from '../storage/types';
-import type { SttErrorCode, SttEvent, SttProvider, SttSegmentEvent, SttSession } from '../providers/stt/types';
+import type {
+  SttErrorCode,
+  SttEvent,
+  SttProvider,
+  SttSegmentEvent,
+  SttSession,
+  SttStartOptions,
+} from '../providers/stt/types';
 import { isEcho, ECHO_WINDOW_MS } from './echo-filter';
 import { AudioHoldBuffer, HOLD_LIMIT_MS } from './hold-buffer';
 import { toSummary } from './meeting-setup';
@@ -688,13 +695,42 @@ export class MeetingSessionManager {
     return live ? live.meeting : (this.deps.repos?.meetings.get(meetingId) ?? null);
   }
 
-  private sttOptions(meeting: Meeting) {
+  private sttOptions(meeting: Meeting): SttStartOptions {
     const { sourceLang, targetLang } = meeting;
     return {
       languages: [sourceLang, targetLang],
       phraseList: this.phraseList(meeting.id),
-      translation: { type: 'two_way' as const, languageA: sourceLang, languageB: targetLang },
+      translation: { type: 'two_way', languageA: sourceLang, languageB: targetLang },
+      translationTerms: this.translationTerms(meeting),
     };
+  }
+
+  /**
+   * C10: thuật ngữ có cách dịch giữa hai ngôn ngữ của cuộc họp, cả hai chiều (Soniox dịch two_way).
+   * Trùng thuật ngữ giữa các bộ thì lấy bộ được chọn trước (FR-GLO-007).
+   */
+  private translationTerms(meeting: Meeting): { source: string; target: string }[] {
+    const g = this.deps.repos?.glossaries;
+    if (!g) return [];
+    const col = { 'vi-VN': 'vi', 'en-US': 'en', 'ja-JP': 'ja' } as const;
+    const out: { source: string; target: string }[] = [];
+    const seen = new Set<string>();
+    for (const gid of g.listMeetingGlossaryIds(meeting.id)) {
+      for (const term of g.listTerms(gid)) {
+        const other =
+          term.srcLang === meeting.sourceLang
+            ? meeting.targetLang
+            : term.srcLang === meeting.targetLang
+              ? meeting.sourceLang
+              : null;
+        const target = other ? term[col[other]] : null;
+        const key = `${term.srcLang}\u0000${term.src.toLowerCase()}`;
+        if (!target || seen.has(key)) continue;
+        seen.add(key);
+        out.push({ source: term.src, target });
+      }
+    }
+    return out.slice(0, MAX_PHRASES);
   }
 
   private makeChannel(

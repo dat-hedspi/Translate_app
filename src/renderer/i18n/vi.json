@@ -8,7 +8,8 @@
     "settings": "Cài đặt",
     "audioDebug": "Kiểm tra âm thanh (tạm)",
     "label": "Điều hướng chính",
-    "history": "Lịch sử"
+    "history": "Lịch sử",
+    "glossary": "Từ điển"
   },
   "home": {
     "heading": "Trước khi họp",
@@ -555,5 +556,60 @@
       "saveTitle": "Lưu file Word",
       "filter": "Tài liệu Word"
     }
+  },
+  "glossary": {
+    "addFromSelection": "Thêm vào từ điển",
+    "heading": "Từ điển thuật ngữ",
+    "lead": "Thuật ngữ và cách dịch cố định. Chọn bộ từ điển khi tạo cuộc họp; app ưu tiên nhận dạng các từ này và dịch đúng như đã nhập.",
+    "sets": "Bộ từ điển",
+    "newSet": "Tên bộ mới",
+    "create": "Tạo bộ",
+    "empty": "Chưa có bộ từ điển nào. Tạo bộ đầu tiên, hoặc tải file mẫu để nhập từ Excel.",
+    "termCount": "{n} thuật ngữ",
+    "rename": "Đổi tên",
+    "renameSave": "Lưu tên",
+    "delete": "Xóa bộ",
+    "deleteConfirm": "Xóa bộ \"{name}\" cùng {n} thuật ngữ? Bản ghi các cuộc họp đã có không bị ảnh hưởng.",
+    "deleteYes": "Xóa bộ",
+    "cancel": "Hủy",
+    "nameEmpty": "Nhập tên bộ từ điển.",
+    "nameDuplicate": "Đã có bộ từ điển tên này.",
+    "pick": "Chọn một bộ từ điển bên trái để xem thuật ngữ.",
+    "template": "Tải file mẫu",
+    "import": "Nhập Excel",
+    "export": "Xuất Excel",
+    "saved": "Đã lưu file {name}.",
+    "writeFailed": "Không lưu được file. Chọn nơi khác.",
+    "imported": "Đã nhập {n} thuật ngữ.",
+    "importErrors": "{n} dòng bị bỏ qua:",
+    "badTemplate": "File không đúng mẫu (trang \"Tu dien\", hàng tiêu đề cố định). Không nhập dòng nào. Tải file mẫu để điền lại.",
+    "unreadable": "Không đọc được file Excel này.",
+    "rowError": "Dòng {row}: {reason}",
+    "reasons": {
+      "missing-src": "thiếu thuật ngữ gốc",
+      "bad-lang": "ngôn ngữ gốc phải là vi, en hoặc ja",
+      "missing-translation": "thiếu cách dịch sang ngôn ngữ khác",
+      "duplicate": "trùng thuật ngữ đã có"
+    },
+    "cols": {
+      "src": "Thuật ngữ gốc",
+      "lang": "Ngôn ngữ gốc",
+      "vi": "Tiếng Việt",
+      "en": "Tiếng Anh",
+      "ja": "Tiếng Nhật",
+      "actions": "Thao tác"
+    },
+    "noTerms": "Bộ này chưa có thuật ngữ.",
+    "addTerm": "Thêm thuật ngữ",
+    "editTerm": "Sửa thuật ngữ",
+    "editTermOf": "Sửa {src}",
+    "deleteTermOf": "Xóa {src}",
+    "save": "Lưu",
+    "termInvalid": "Cần thuật ngữ gốc và cách dịch sang ít nhất một ngôn ngữ khác.",
+    "termDuplicate": "Thuật ngữ này đã có trong bộ (cùng ngôn ngữ gốc).",
+    "targetSet": "Thêm vào bộ",
+    "noSetForAdd": "Chưa có bộ từ điển nào. Tạo bộ trong trang Từ điển trước.",
+    "addedTo": "Đã thêm vào bộ {name}.",
+    "dialogTitle": "Thêm vào từ điển"
   }
 }

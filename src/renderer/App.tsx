@@ -6,19 +6,26 @@ import { t } from './i18n';
 import { AudioDebugPage } from './pages/AudioDebugPage';
 import { HomePage } from './pages/HomePage';
 import { MeetingPage } from './pages/MeetingPage';
+import { GlossaryPage } from './pages/GlossaryPage';
 import { HistoryPage } from './pages/HistoryPage';
 import { MeetingDetailPage, type DetailTab } from './pages/MeetingDetailPage';
 import { MemoPage } from './pages/MemoPage';
 import { NewMeetingPage } from './pages/NewMeetingPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ReadinessPlate } from './setup/status-view';
+import { selectionLanguage } from './glossary/selection';
+import { TermDialog } from './glossary/TermDialog';
+import type { GlossaryInfo } from '@shared/glossary';
+import type { MeetingLanguage } from '@shared/meeting';
 
-type Page = 'home' | 'history' | 'settings' | 'audio-debug' | 'new-meeting' | 'meeting' | 'memo' | 'detail';
-type TabPage = 'home' | 'history' | 'settings' | 'audio-debug';
+type Page =
+  'home' | 'history' | 'glossary' | 'settings' | 'audio-debug' | 'new-meeting' | 'meeting' | 'memo' | 'detail';
+type TabPage = 'home' | 'history' | 'glossary' | 'settings' | 'audio-debug';
 
 const TABS: { id: TabPage; label: () => string }[] = [
   { id: 'home', label: () => t('nav.home') },
   { id: 'history', label: () => t('nav.history') },
+  { id: 'glossary', label: () => t('nav.glossary') },
   { id: 'settings', label: () => t('nav.settings') },
   { id: 'audio-debug', label: () => t('nav.audioDebug') },
 ];
@@ -33,6 +40,17 @@ export function App() {
   const [unfinished, setUnfinished] = useState<MeetingSummary | null>(null);
   const [memoMeetingId, setMemoMeetingId] = useState<string | null>(null);
   const [detail, setDetail] = useState<{ id: string; tab: DetailTab } | null>(null);
+  /** FR-GLO-013: đoạn bôi đen cần thêm vào từ điển. */
+  const [addTerm, setAddTerm] = useState<{ src: string; srcLang: MeetingLanguage; sets: GlossaryInfo[] } | null>(null);
+
+  useEffect(
+    () =>
+      window.api.on('glossary:add-selection', ({ text }) => {
+        const srcLang = selectionLanguage(text, window.getSelection()?.anchorNode ?? null);
+        void window.api.invoke('glossary:list').then((sets) => setAddTerm({ src: text, srcLang, sets }));
+      }),
+    [],
+  );
 
   const loadStatus = useCallback(async (refreshClaudeCode: boolean) => {
     if (refreshClaudeCode) setClaudeChecking(true);
@@ -156,6 +174,16 @@ export function App() {
         />
       )}
       {page === 'audio-debug' && info && <AudioDebugPage platform={info.platform} />}
+      {page === 'glossary' && <GlossaryPage />}
+      {addTerm && (
+        <TermDialog
+          title={t('glossary.dialogTitle')}
+          initial={{ src: addTerm.src, srcLang: addTerm.srcLang }}
+          sets={addTerm.sets}
+          onClose={() => setAddTerm(null)}
+          onSaved={() => undefined}
+        />
+      )}
     </>
   );
 }

@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import {
   app,
@@ -33,6 +33,7 @@ import { MeetingSetupService } from './meeting/meeting-setup';
 import { MeetingSessionManager } from './meeting/meeting-session';
 import { MeetingContentService } from './meeting/meeting-content';
 import { ExportService, SAVE_DIALOG_TEXT } from './export/export-service';
+import { GlossaryService } from './glossary/glossary-service';
 import { HistoryService } from './meeting/history';
 import { MemoService } from './meeting/memo-service';
 import { memoContentSchema } from './meeting/memo-format';
@@ -93,8 +94,20 @@ function createMainWindow(): BrowserWindow {
 
   // FR-DSP-014: chọn chữ trong hai khung rồi bấm chuột phải → Sao chép (Ctrl/Cmd+C vẫn dùng được).
   win.webContents.on('context-menu', (_e, params) => {
-    if (!params.selectionText.trim()) return;
-    Menu.buildFromTemplate([{ label: vi.meeting.copy, role: 'copy' }]).popup({ window: win });
+    const text = params.selectionText.trim();
+    if (!text) return;
+    Menu.buildFromTemplate([
+      { label: vi.meeting.copy, role: 'copy' },
+      // FR-GLO-013: mở form thêm thuật ngữ với đoạn đã bôi đen (ngắn, không ghi log).
+      ...(params.isEditable || text.length > 300
+        ? []
+        : [
+            {
+              label: vi.glossary.addFromSelection,
+              click: () => sendEvent(win.webContents, 'glossary:add-selection', { text }),
+            },
+          ]),
+    ]).popup({ window: win });
   });
 
   // Không mở cửa sổ mới trong app; link ngoài mở bằng trình duyệt.
@@ -341,14 +354,15 @@ void app.whenReady().then(async () => {
     durationMs: (id) => sessions.elapsedMs(id),
     forget: (id) => sessions.forget(id),
   });
+  const e2eExportDir = e2e ? process.env['TRANSLATE_APP_EXPORT_DIR'] : undefined;
+  const e2eImportFile = e2e ? process.env['TRANSLATE_APP_IMPORT_FILE'] : undefined;
   const exporter = new ExportService({
     repos: storage?.repos ?? null,
     memo,
     durationMs: (id) => sessions.elapsedMs(id),
     chooseFile: async (defaultName) => {
       // E2E: không mở hộp thoại hệ thống, lưu thẳng vào thư mục chỉ định.
-      const e2eDir = e2e ? process.env['TRANSLATE_APP_EXPORT_DIR'] : undefined;
-      if (e2eDir) return join(e2eDir, defaultName);
+      if (e2eExportDir) return join(e2eExportDir, defaultName);
       const opts = {
         title: SAVE_DIALOG_TEXT.title,
         defaultPath: join(app.getPath('documents'), defaultName),
@@ -358,6 +372,31 @@ void app.whenReady().then(async () => {
       return r.canceled || !r.filePath ? null : r.filePath;
     },
     writeFile: (path, data) => writeFile(path, data),
+  });
+  const glossaries = new GlossaryService({
+    repos: storage?.repos ?? null,
+    onChanged: (gid) => {
+      // FR-GLO-008: bộ đang dùng trong cuộc họp đang mở → câu sau dùng từ điển mới.
+      const mid = sessions.currentMeetingId();
+      if (mid && storage?.repos.glossaries.listMeetingGlossaryIds(mid).includes(gid)) void sessions.refreshGlossary();
+    },
+    chooseSave: async (defaultName) => {
+      if (e2eExportDir) return join(e2eExportDir, defaultName);
+      const opts = {
+        defaultPath: join(app.getPath('documents'), defaultName),
+        filters: [{ name: 'Excel', extensions: ['xlsx'] }],
+      };
+      const r = mainWindow ? await dialog.showSaveDialog(mainWindow, opts) : await dialog.showSaveDialog(opts);
+      return r.canceled || !r.filePath ? null : r.filePath;
+    },
+    chooseOpen: async () => {
+      if (e2eImportFile) return e2eImportFile;
+      const opts = { properties: ['openFile' as const], filters: [{ name: 'Excel', extensions: ['xlsx'] }] };
+      const r = mainWindow ? await dialog.showOpenDialog(mainWindow, opts) : await dialog.showOpenDialog(opts);
+      return r.canceled ? null : (r.filePaths[0] ?? null);
+    },
+    writeFile: (path, data) => writeFile(path, data),
+    readFile: (path) => readFile(path),
   });
   const recordingsDir = join(app.getPath('userData'), 'debug-recordings');
 
@@ -421,6 +460,17 @@ void app.whenReady().then(async () => {
       'segment:edit-text': (id, text) => history.editText(id, text),
       'segment:edit-translation': (id, text) => history.editTranslation(id, text),
       'export:docx': (id, options) => exporter.exportDocx(id, options),
+      'glossary:list': () => glossaries.list(),
+      'glossary:create': (name) => glossaries.create(name),
+      'glossary:rename': (gid, name) => glossaries.rename(gid, name),
+      'glossary:delete': (gid) => glossaries.delete(gid),
+      'glossary:list-terms': (gid) => glossaries.listTerms(gid),
+      'glossary:add-term': (gid, term) => glossaries.addTerm(gid, term),
+      'glossary:update-term': (tid, term) => glossaries.updateTerm(tid, term),
+      'glossary:delete-term': (tid) => glossaries.deleteTerm(tid),
+      'glossary:save-template': () => glossaries.saveTemplate(),
+      'glossary:export': (gid) => glossaries.exportGlossary(gid),
+      'glossary:import': (gid) => glossaries.importInto(gid),
       'segment:retranslate': async (id) =>
         verify && typeof id === 'number' ? verify.retranslate(id) : { ok: false, code: 'not-found' as const },
     },

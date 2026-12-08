@@ -32,6 +32,15 @@ import type {
   UpdateInfoResult,
 } from './history';
 import type { ExportOptions, ExportResult } from './export';
+import type {
+  FileResult,
+  GlossaryInfo,
+  GlossaryResult,
+  ImportResult,
+  TermInputView,
+  TermResult,
+  TermView,
+} from './glossary';
 import type { GenerateMemoResult, MemoView, PasteMemoResult } from './memo';
 import type { ClaudeCodeStatus, SaveSonioxKeyResult, SetupStatus, SonioxKeyStatus } from './setup';
 
@@ -142,6 +151,18 @@ export interface IpcContract {
   'segment:retranslate': { args: [segmentId: number]; result: RetranslateResult };
   /** C14: FR-EXP-001..007; main mở hộp chọn nơi lưu. */
   'export:docx': { args: [meetingId: string, options: ExportOptions]; result: ExportResult };
+  /** C10: FR-GLO-001..005, 009..012. */
+  'glossary:list': { args: []; result: GlossaryInfo[] };
+  'glossary:create': { args: [name: string]; result: GlossaryResult };
+  'glossary:rename': { args: [glossaryId: number, name: string]; result: GlossaryResult };
+  'glossary:delete': { args: [glossaryId: number]; result: boolean };
+  'glossary:list-terms': { args: [glossaryId: number]; result: TermView[] };
+  'glossary:add-term': { args: [glossaryId: number, term: TermInputView]; result: TermResult };
+  'glossary:update-term': { args: [termId: number, term: TermInputView]; result: TermResult };
+  'glossary:delete-term': { args: [termId: number]; result: boolean };
+  'glossary:save-template': { args: []; result: FileResult };
+  'glossary:export': { args: [glossaryId: number]; result: FileResult };
+  'glossary:import': { args: [glossaryId: number]; result: ImportResult };
 }
 
 export interface IpcSendContract {
@@ -158,6 +179,8 @@ export interface IpcEventContract {
   'meeting:live': MeetingLiveEvent;
   /** C12: trạng thái / nội dung memo thay đổi. */
   'memo:update': MemoView;
+  /** C10, FR-GLO-013: người dùng chọn "Thêm vào từ điển" trên đoạn chữ đã bôi đen. */
+  'glossary:add-selection': { text: string };
 }
 
 export type IpcChannel = keyof IpcContract;
@@ -210,6 +233,17 @@ export const IPC_CHANNELS = [
   'segment:edit-translation',
   'segment:retranslate',
   'export:docx',
+  'glossary:list',
+  'glossary:create',
+  'glossary:rename',
+  'glossary:delete',
+  'glossary:list-terms',
+  'glossary:add-term',
+  'glossary:update-term',
+  'glossary:delete-term',
+  'glossary:save-template',
+  'glossary:export',
+  'glossary:import',
 ] as const satisfies readonly IpcChannel[];
 export const IPC_SEND_CHANNELS = ['audio:frame', 'audio:renderer-error'] as const satisfies readonly IpcSendChannel[];
 export const IPC_EVENT_CHANNELS = [
@@ -217,6 +251,7 @@ export const IPC_EVENT_CHANNELS = [
   'audio:device-lost',
   'meeting:live',
   'memo:update',
+  'glossary:add-selection',
 ] as const satisfies readonly IpcEventChannel[];
 
 // Bắt lỗi lúc typecheck nếu thêm kênh vào contract mà quên khai báo trong danh sách.

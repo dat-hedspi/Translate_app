@@ -226,3 +226,17 @@ Cần Claude Code đã cài và đăng nhập. Mỗi lần tạo memo tính vào
 | 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E) | W3, W4 (logic) | Đạt | |
 | | Windows / macOS (Word) | W1, W3 | Chưa test | |
 
+## C10: Từ điển thuật ngữ
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| G1 | Thuật ngữ được dịch đúng (NFR-ACC-005, NT-04) | Tạo bộ có 10–20 thuật ngữ của dự án (vd 見積 → báo giá), chọn bộ khi tạo họp, đọc kịch bản có các từ đó | Bản dịch dùng đúng cách dịch đã nhập (mục tiêu 100%) |
+| G2 | Sửa từ điển trong lúc họp (FR-GLO-008) | Đang họp, thêm thuật ngữ vào bộ đang dùng | Câu nói sau đó dùng thuật ngữ mới (phiên nhận dạng mở lại, mất ~1 giây) |
+| G3 | Nhập / xuất Excel bằng Excel thật | Tải file mẫu, điền bằng Excel / LibreOffice, nhập; xuất rồi mở lại | Nhập đúng; dòng lỗi được liệt kê; file xuất mở được, đúng mẫu |
+| G4 | Thêm từ đoạn bôi đen (FR-GLO-013) | Bôi đen một từ tiếng Nhật trong bản ghi, chuột phải → Thêm vào từ điển | Hộp thêm thuật ngữ có sẵn từ và ngôn ngữ |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E) | G3, G4 (logic) | Đạt | Nhập file 3 dòng lỗi báo đúng 3 dòng; xuất rồi nhập lại cùng dữ liệu |
+| | Họp thật với Soniox | G1, G2 | Chưa test | Cần key Soniox, tính phí |
+

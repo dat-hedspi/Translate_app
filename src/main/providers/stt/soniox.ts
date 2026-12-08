@@ -43,7 +43,10 @@ export function buildSonioxConfig(options: SttStartOptions, endpointDetection: b
     enable_speaker_diarization: true,
     enable_endpoint_detection: endpointDetection,
   };
-  if (options.phraseList.length > 0) config['context'] = { terms: options.phraseList };
+  const context: Record<string, unknown> = {};
+  if (options.phraseList.length > 0) context['terms'] = options.phraseList;
+  if (options.translationTerms?.length) context['translation_terms'] = options.translationTerms;
+  if (Object.keys(context).length > 0) config['context'] = context;
   const tr = options.translation;
   if (tr?.type === 'two_way') {
     config['translation'] = {

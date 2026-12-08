@@ -128,6 +128,16 @@ export class GlossaryRepository {
     return this.requireTerm(id);
   }
 
+  getTerm(id: number): Term | null {
+    const row = this.db.prepare('SELECT * FROM terms WHERE id = ?').get(id) as TermRow | undefined;
+    return row ? toTerm(row) : null;
+  }
+
+  /** Nhập nhiều thuật ngữ trong một giao dịch (nhập Excel, FR-GLO-010). */
+  addTerms(glossaryId: number, inputs: readonly TermInput[]): number {
+    return this.db.transaction(() => inputs.reduce((n, t) => (this.addTerm(glossaryId, t), n + 1), 0))();
+  }
+
   deleteTerm(id: number): void {
     this.db.prepare('DELETE FROM terms WHERE id = ?').run(id);
   }

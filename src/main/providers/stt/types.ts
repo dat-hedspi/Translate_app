@@ -17,6 +17,8 @@ export interface SttStartOptions {
   /** Từ trong từ điển để tăng độ chính xác (FR-TRN-008, dùng ở C10). */
   phraseList: string[];
   translation?: SttTranslationConfig;
+  /** C10 (FR-GLO-003, NFR-ACC-005): cách dịch cố định của thuật ngữ, theo đúng chiều nguồn → đích. */
+  translationTerms?: { source: string; target: string }[];
 }
 
 /** Lời gốc của một câu. */
