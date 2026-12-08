@@ -287,6 +287,7 @@ Hướng dẫn cài từng hệ điều hành: [docs/install/](install/README.md
 |---|---|---|---|---|
 | 2026-12-08 | Ubuntu 22.04 (AI chạy) | B3 (dựng + chạy bản đóng gói) | Đạt | `npm run dist:linux` ra AppImage 150 MB, deb 116 MB; chạy bản `linux-unpacked` bằng Playwright: mở được, CSDL mã hóa tạo ở `~/.config/translate-app`, nhận Claude Code thật. Chưa cài .deb vào hệ thống (cần sudo) |
 | 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, bộ cập nhật giả) | B4, B5 (logic) | Đạt | |
+| 2026-12-08 | Ubuntu 22.04 + Docker `electronuserland/builder:wine` (AI chạy) | Dựng bộ cài Windows | Đạt | `npm run dist:win` ra `translate-app-0.1.0-win-x64.exe` 136 MB (NSIS), module SQLite `win32-x64.node` nằm ngoài asar. Chưa chạy thử trên Windows |
 | | Windows / macOS (bộ cài từ GitHub Actions) | B1, B2, B4, B6 | Chưa test | Cần đẩy repo lên GitHub và tạo tag |
 
 ## C17: Kiểm thử phi chức năng
