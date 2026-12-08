@@ -271,7 +271,12 @@
       "pending": "Đang dịch…",
       "failed": "Chưa dịch",
       "skipped": "Không dịch",
-      "machine": "Dịch máy, chưa kiểm tra"
+      "machine": "Dịch máy, chưa kiểm tra",
+      "checked": "Đã kiểm tra",
+      "fixed": "Đã sửa theo ngữ cảnh",
+      "showMt": "Xem bản máy",
+      "hideMt": "Ẩn bản máy",
+      "mtLabel": "Bản dịch máy ban đầu"
     },
     "lowConfidence": "Có thể chưa chính xác",
     "pause": "Tạm dừng",
@@ -347,6 +352,15 @@
       "unknown": "Không xác định",
       "close": "Đóng"
     },
-    "clock": "Thời gian họp {time}"
+    "clock": "Thời gian họp {time}",
+    "verifyError": "Không kiểm tra được bản dịch bằng Claude Code: {reason} App vẫn dùng bản dịch máy và sẽ thử kiểm tra bù khi kết thúc họp.",
+    "verifyReasons": {
+      "not-installed": "máy chưa cài Claude Code (xem hướng dẫn trong Cài đặt).",
+      "not-logged-in": "Claude Code chưa đăng nhập hoặc phiên đăng nhập đã hết hạn.",
+      "quota": "gói Claude đã hết hạn mức sử dụng.",
+      "timeout": "Claude Code phản hồi quá lâu.",
+      "bad-output": "Claude Code trả kết quả sai định dạng.",
+      "error": "Claude Code gặp lỗi."
+    }
   }
 }

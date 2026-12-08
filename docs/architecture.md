@@ -137,6 +137,12 @@ graph LR
   - Gọi CLI `claude` ở chế độ không tương tác (headless, `-p`), đầu ra JSON.
   - Trong lúc họp giữ **một phiên chạy liên tục** (đầu vào/đầu ra dạng stream JSON) để tránh mất vài giây khởi động mỗi lô. Nếu chế độ này không ổn định thì gọi `-p` từng lô.
   - **Cờ dòng lệnh cụ thể phải lấy từ tài liệu Claude Code hiện hành ở chunk C19**, không viết theo trí nhớ.
+  - **Đã chốt ở C19** (theo `claude --help` bản 2.1.333 và code.claude.com/docs/en/headless, đọc 2026-12-08; file `src/main/claude/claude-code-runner.ts`):
+    - `claude -p --output-format json --json-schema <schema>`; kết quả hợp lệ ở trường `structured_output`, không có trường này thì coi là sai định dạng. Schema sinh từ zod, **bỏ khóa `$schema`** (CLI báo "not a valid JSON Schema" nếu có).
+    - `--tools ""` (tắt mọi công cụ), `--strict-mcp-config`, `--disable-slash-commands`, `--no-session-persistence`, `--setting-sources project` và chạy trong thư mục tạm rỗng (không nạp hook / cài đặt của người dùng), `--system-prompt` là prompt kiểm tra cố định; dữ liệu cuộc họp chỉ đi qua stdin.
+    - **Không dùng `--bare`**: chế độ đó không đọc đăng nhập OAuth của gói Claude.
+    - Gọi `-p` riêng cho từng lô (phương án dự phòng ở trên), chưa dùng phiên chạy liên tục. Chạy thật 2026-12-08: lô 2 câu mất ~4 giây.
+    - Lỗi: mã thoát ≠ 0 hoặc `is_error`; đọc chữ ở `result` để phân loại chưa đăng nhập / hết hạn mức (FR-TRN-021). Bản npm cũ trên Windows (`claude.cmd`) chạy qua shell nên chỉ truyền cờ cố định, chỉ dẫn gộp vào stdin, không có `--json-schema` (vẫn kiểm bằng zod).
   - **An toàn:** chạy trong thư mục tạm rỗng, tắt mọi công cụ (không đọc/ghi file, không chạy lệnh), chỉ trao đổi văn bản qua stdin/stdout, có timeout.
   - Model dùng theo mặc định của Claude Code, có thể đổi trong Cài đặt.
   - Kiểm tra cài đặt / đăng nhập bằng lệnh xem phiên bản và một lời gọi thử ngắn (FR-CFG-007).

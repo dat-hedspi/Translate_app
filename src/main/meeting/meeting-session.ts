@@ -46,6 +46,10 @@ export interface MeetingSessionDeps {
   createProvider(): SttProvider | null;
   emit(e: MeetingLiveEvent): void;
   now(): number;
+  /** C19: một câu vừa có bản dịch máy (để gom lô kiểm tra theo ngữ cảnh). */
+  onTranslated?(meetingId: string): void;
+  /** C19 / C12: cuộc họp vừa kết thúc (kiểm tra bù rồi tạo memo). */
+  onEnded?(meetingId: string): void;
 }
 
 interface Channel {
@@ -93,6 +97,8 @@ export function toLiveSegment(s: Segment): LiveSegment {
     translationState: s.translationState,
     translation: s.translationEdited ?? s.translation,
     important: s.important,
+    verifyStatus: s.verifyStatus,
+    translationMt: s.translationMt,
   };
 }
 
@@ -196,7 +202,9 @@ export class MeetingSessionManager {
       }
       const m = repos.meetings.get(id);
       if (!m) return null;
-      const ended = m.status === 'ended' ? m : repos.meetings.setStatus(id, 'ended');
+      const wasEnded = m.status === 'ended';
+      const ended = wasEnded ? m : repos.meetings.setStatus(id, 'ended');
+      if (!wasEnded) this.deps.onEnded?.(id);
       this.deps.emit({ type: 'state', meeting: toSummary(ended), clock: { elapsedMs: 0, running: false } });
       return toSummary(ended);
     });
@@ -482,6 +490,7 @@ export class MeetingSessionManager {
         ? repos.segments.setMachineTranslation(key, 'failed')
         : repos.segments.setMachineTranslation(key, 'done', text);
     this.deps.emit({ type: 'segment', meetingId, segment: toLiveSegment(seg) });
+    if (text !== null) this.deps.onTranslated?.(meetingId);
   }
 
   private emitPartial(ch: Channel, text: string, translation: string): void {

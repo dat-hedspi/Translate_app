@@ -70,6 +70,21 @@ test.describe.serial('AT-C07: pipeline họp realtime', () => {
     await expect(rows.filter({ hasText: 'Câu nói 19.' })).toContainText('Không dịch');
   });
 
+  test('AT-C19, FR-TRN-018, 019: Claude Code (giả) kiểm tra theo lô trong lúc họp, câu bị sửa thay ngay trong ô dịch', async () => {
+    const list = () =>
+      page.evaluate((id) => (globalThis as unknown as G).api.invoke('meeting:list-segments', id), meetingId);
+    // 14 câu tiếng Nhật đã dịch ≥ 8 → gửi ngay một lô.
+    await expect
+      .poll(async () => (await list()).filter((s) => s.verifyStatus !== 'unchecked').length)
+      .toBeGreaterThanOrEqual(8);
+    const fixed = (await list()).filter((s) => s.verifyStatus === 'fixed');
+    for (const s of fixed) {
+      expect(s.translation).toMatch(/\(đã sửa\)$/);
+      expect(s.translationMt).toBe(s.translation?.replace(' (đã sửa)', ''));
+    }
+    await expect(page.getByTestId('verify-status').first()).toBeVisible();
+  });
+
   test('FR-MEET-009..011: tạm dừng rồi tiếp tục', async () => {
     await page.getByRole('button', { name: 'Tạm dừng' }).click();
     await expect(page.getByTestId('meeting-state')).toHaveText('Tạm dừng');
@@ -106,6 +121,15 @@ test.describe.serial('AT-C07: pipeline họp realtime', () => {
     await page.getByRole('button', { name: 'Kết thúc', exact: true }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trước khi họp');
     expect(await page.evaluate(() => (globalThis as unknown as G).api.invoke('meeting:get-unfinished'))).toBeNull();
+    // FR-TRN-022: sau khi kết thúc, mọi câu đã dịch được kiểm tra bù.
+    await expect
+      .poll(
+        async () =>
+          (
+            await page.evaluate((id) => (globalThis as unknown as G).api.invoke('meeting:list-segments', id), meetingId)
+          ).filter((s) => s.translationState === 'done' && s.verifyStatus === 'unchecked').length,
+      )
+      .toBe(0);
     meetingId = '';
   });
 });

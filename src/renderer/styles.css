@@ -1150,3 +1150,33 @@ select.input {
 .speaker-dialog .field + .field {
   margin-top: 18px;
 }
+
+/* ---- Kiểm tra theo ngữ cảnh (C19) ---- */
+.status.info {
+  color: var(--info);
+}
+.link-btn {
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--info);
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin-left: 6px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.cell-mt {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-3);
+  text-decoration: line-through;
+  text-decoration-color: var(--line-strong);
+}
+/* FR-TRN-020: câu vừa được Claude sửa nổi bật 5 giây bằng viền xanh thông tin. */
+.pane-row.flash .cell {
+  outline: 1px solid var(--info);
+  outline-offset: -1px;
+}

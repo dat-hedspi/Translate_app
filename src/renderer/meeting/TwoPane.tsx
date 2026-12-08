@@ -1,6 +1,16 @@
 import { useCallback, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useVirtualizer, type Virtualizer } from '@tanstack/react-virtual';
-import { ArrowDown, CircleAlert, CircleSlash, Clock, Flag, LoaderCircle, TriangleAlert } from 'lucide-react';
+import {
+  ArrowDown,
+  CircleAlert,
+  CircleCheck,
+  CircleSlash,
+  Clock,
+  Flag,
+  LoaderCircle,
+  PencilLine,
+  TriangleAlert,
+} from 'lucide-react';
 import type { AudioSourceKind } from '@shared/audio/types';
 import type { MeetingLanguage } from '@shared/meeting';
 import type { LiveSegment, PaneLayout } from '@shared/meeting-live';
@@ -15,7 +25,7 @@ import { t, type MessageKey } from '../i18n';
  */
 
 export type Row =
-  | { kind: 'seg'; seg: LiveSegment; draft: string | undefined }
+  | { kind: 'seg'; seg: LiveSegment; draft: string | undefined; flash: boolean }
   | { kind: 'partial'; channel: AudioSourceKind; text: string; translation: string };
 
 export interface TwoPaneProps {
@@ -262,9 +272,10 @@ type CellProps = TwoPaneProps & { row: Row | undefined; last: boolean };
 function LrRow(p: CellProps) {
   if (!p.row) return null;
   const important = p.row.kind === 'seg' && p.row.seg.important;
+  const flash = p.row.kind === 'seg' && p.row.flash;
   return (
     <div
-      className={`pane-row${p.last ? ' is-now' : ''}${important ? ' important' : ''}`}
+      className={`pane-row${p.last ? ' is-now' : ''}${important ? ' important' : ''}${flash ? ' flash' : ''}`}
       data-testid={p.row.kind === 'seg' ? 'segment' : `partial-${p.row.channel}`}
     >
       <SourceBody {...p} row={p.row} />
@@ -289,8 +300,11 @@ function SourceCell(p: CellProps) {
 function TargetCell(p: CellProps) {
   if (!p.row) return null;
   const important = p.row.kind === 'seg' && p.row.seg.important;
+  const flash = p.row.kind === 'seg' && p.row.flash;
   return (
-    <div className={`pane-row single${p.last ? ' is-now' : ''}${important ? ' important' : ''}`}>
+    <div
+      className={`pane-row single${p.last ? ' is-now' : ''}${important ? ' important' : ''}${flash ? ' flash' : ''}`}
+    >
       <TargetBody row={p.row} />
     </div>
   );
@@ -368,15 +382,35 @@ function TargetBody({ row }: { row: Row }) {
   );
 }
 
+const VERIFY_LABEL = {
+  unchecked: { key: 'meeting.translation.machine', tone: 'muted', Icon: Clock },
+  checked: { key: 'meeting.translation.checked', tone: 'ok', Icon: CircleCheck },
+  fixed: { key: 'meeting.translation.fixed', tone: 'info', Icon: PencilLine },
+} as const;
+
+/** FR-TRN-018, 020: bản dịch hiện tại + trạng thái kiểm tra; câu đã sửa xem được bản máy ban đầu. */
 function TranslationBody({ s, draft }: { s: LiveSegment; draft: string | undefined }) {
+  const [showMt, setShowMt] = useState(false);
   if (s.translationState === 'done' && s.translation) {
+    const v = VERIFY_LABEL[s.verifyStatus];
     return (
       <>
         <p className="cell-text">{s.translation}</p>
-        <p className="status muted cell-note">
-          <Clock size={13} aria-hidden="true" />
-          {t('meeting.translation.machine')}
+        <p className={`status ${v.tone} cell-note`} data-testid="verify-status">
+          <v.Icon size={13} aria-hidden="true" />
+          {t(v.key)}
+          {s.verifyStatus === 'fixed' && s.translationMt && (
+            <button type="button" className="link-btn" aria-expanded={showMt} onClick={() => setShowMt((x) => !x)}>
+              {t(showMt ? 'meeting.translation.hideMt' : 'meeting.translation.showMt')}
+            </button>
+          )}
         </p>
+        {showMt && s.translationMt && (
+          <p className="cell-mt">
+            <span className="sr-only">{t('meeting.translation.mtLabel')}: </span>
+            {s.translationMt}
+          </p>
+        )}
       </>
     );
   }

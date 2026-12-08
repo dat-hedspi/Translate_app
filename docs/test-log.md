@@ -140,3 +140,22 @@ Cần key Soniox thật và nói thật. Màn họp C07 là danh sách câu đơ
 | 2026-12-08 | Ubuntu, AI chạy tự động (E2E, FakeStt 200 câu) | D2–D5 (trừ sao chép bằng chuột phải) | Đạt | Danh sách ảo hóa: 200 câu chỉ vẽ dưới 60 hàng |
 | | Windows / macOS / Linux thật | D1–D6 | Chưa test | |
 
+## C19: Claude Code kiểm tra bản dịch theo ngữ cảnh
+
+Cần Claude Code đã cài và đăng nhập. Mỗi lô kiểm tra tính vào hạn mức gói Claude của bạn.
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| V1 | Chạy thử runner | `npx tsx scripts/smoke-claude-runner.ts` | In `ok: true`, câu 2 được sửa "ước tính" → "báo giá" |
+| V2 | Kiểm tra trong lúc họp (FR-TRN-019, NFR-PERF-005) | Họp thật Nhật → Việt 10 phút | Câu chuyển "Đã kiểm tra" / "Đã sửa theo ngữ cảnh" trong khoảng 30 giây sau khi chốt |
+| V3 | Câu bị sửa (FR-TRN-020) | Khi có câu "Đã sửa theo ngữ cảnh" | Ô dịch đổi chữ ngay, viền xanh 5 giây; bấm "Xem bản máy" thấy bản cũ |
+| V4 | Chưa đăng nhập / hết hạn mức (FR-TRN-021) | `claude /logout` rồi họp | Báo một lần, cuộc họp vẫn chạy, câu giữ "Dịch máy, chưa kiểm tra" |
+| V5 | Kiểm tra bù (FR-TRN-022) | Kết thúc họp khi còn câu chưa kiểm tra | Sau vài giây, mọi câu đã dịch đều được kiểm tra |
+| V6 | Đo chất lượng (NT-01, NT-11) | Kịch bản 50 câu Nhật → Việt | Ghi độ trễ kiểm tra và tỷ lệ đúng ý so với bản dịch máy |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu, Claude Code 2.1.333 (AI chạy) | V1 | Đạt | 3,9 giây cho lô 2 câu; lần đầu lỗi vì khóa `$schema`, đã sửa |
+| 2026-12-08 | Ubuntu, AI chạy tự động (E2E, Claude giả) | V2, V3, V4, V5 (logic) | Đạt | |
+| | Windows / macOS / Linux thật | V2–V6 | Chưa test | |
+

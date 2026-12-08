@@ -26,7 +26,14 @@ export interface LiveSegment {
   translation: string | null;
   /** FR-DSP-010. */
   important: boolean;
+  /** FR-TRN-018: chưa kiểm tra / Đã kiểm tra / Đã sửa theo ngữ cảnh. */
+  verifyStatus: 'unchecked' | 'checked' | 'fixed';
+  /** FR-TRN-020: bản dịch máy ban đầu, để xem lại khi Claude đã sửa. */
+  translationMt: string | null;
 }
+
+/** Lý do không kiểm tra được bằng Claude Code (FR-TRN-021). */
+export type VerifyErrorCode = 'not-installed' | 'not-logged-in' | 'quota' | 'timeout' | 'bad-output' | 'error';
 
 /** Thời gian họp (không tính lúc tạm dừng). Renderer tự đếm tiếp khi `running`. */
 export interface MeetingClock {
@@ -38,10 +45,12 @@ export type MeetingLiveEvent =
   /** FR-TRN-002: câu đang nói. `text` rỗng = xóa dòng tạm của kênh đó. */
   | { type: 'partial'; meetingId: string; channel: AudioSourceKind; text: string; translation: string }
   /** Câu mới chốt, hoặc câu cũ vừa có bản dịch. */
-  | { type: 'segment'; meetingId: string; segment: LiveSegment }
+  | { type: 'segment'; meetingId: string; segment: LiveSegment; fixedNow?: boolean }
   /** FR-TRN-006: bản dịch tạm của một câu đã chốt, chờ bản dịch chốt. */
   | { type: 'translation-draft'; meetingId: string; segmentId: number; text: string }
   | { type: 'state'; meeting: MeetingSummary; clock: MeetingClock }
+  /** FR-TRN-021: báo một lần mỗi cuộc họp; cuộc họp vẫn chạy với bản dịch máy. */
+  | { type: 'verify-error'; meetingId: string; code: VerifyErrorCode }
   /** Lỗi dịch vụ nhận dạng; cuộc họp chuyển Gián đoạn. Chi tiết xử lý mất mạng ở C09. */
   | { type: 'error'; meetingId: string; code: 'auth' | 'quota' | 'network' | 'device-lost' | 'unknown' };
 

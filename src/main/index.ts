@@ -31,6 +31,8 @@ import { SetupService } from './setup/setup-service';
 import { MeetingSetupService } from './meeting/meeting-setup';
 import { MeetingSessionManager } from './meeting/meeting-session';
 import { MeetingContentService } from './meeting/meeting-content';
+import { VerifyQueue, verifyResultSchema } from './meeting/verify-queue';
+import { createCliRunner, FakeClaudeCodeRunner, type ClaudeCodeRunner } from './claude/claude-code-runner';
 import { FakeSttProvider, parseSttScript } from './providers/stt/fake';
 import { SonioxSttProvider } from './providers/stt/soniox';
 import type { SttProvider } from './providers/stt/types';
@@ -208,6 +210,29 @@ function createSttFactory(setup: SetupService): () => SttProvider | null {
   };
 }
 
+/**
+ * C19. E2E dùng Claude Code giả: `TRANSLATE_APP_FAKE_CLAUDE=missing|logged-out` thì lỗi tương ứng,
+ * `TRANSLATE_APP_FAKE_VERIFY=quota` thì hết hạn mức; còn lại trả "ok", riêng câu có id chia hết cho 4 là "fixed".
+ */
+function createClaudeRunner(): ClaudeCodeRunner {
+  if (!e2e) return createCliRunner();
+  const mode = process.env['TRANSLATE_APP_FAKE_CLAUDE'];
+  const verifyMode = process.env['TRANSLATE_APP_FAKE_VERIFY'];
+  return new FakeClaudeCodeRunner((prompt) => {
+    if (mode === 'missing') return 'not-installed';
+    if (mode === 'logged-out') return 'not-logged-in';
+    if (verifyMode === 'quota') return 'quota';
+    const items = (JSON.parse(prompt) as { items: { id: number; translation: string }[] }).items;
+    return verifyResultSchema.parse({
+      results: items.map((i) =>
+        i.id % 4 === 0
+          ? { id: i.id, status: 'fixed', translation: `${i.translation} (đã sửa)` }
+          : { id: i.id, status: 'ok', translation: i.translation },
+      ),
+    });
+  }, 50);
+}
+
 /** FR-MEET-018: đóng cửa sổ khi đang họp / tạm dừng thì hỏi Kết thúc cuộc họp hay Hủy. */
 function guardWindowClose(win: BrowserWindow, sessions: MeetingSessionManager): void {
   let allowClose = false;
@@ -245,12 +270,25 @@ void app.whenReady().then(async () => {
     repos: storage?.repos ?? null,
     canStartMeeting: () => canStartMeeting(setup.sonioxStatus(), storageState),
   });
+  const emitLive = (e: Parameters<typeof sendEvent<'meeting:live'>>[2]) =>
+    sendEvent(mainWindow?.webContents, 'meeting:live', e);
+  const verify = storage
+    ? new VerifyQueue({
+        repos: storage.repos,
+        runner: createClaudeRunner(),
+        emit: emitLive,
+        setTimer: (fn, ms) => setTimeout(fn, ms),
+        clearTimer: (h) => clearTimeout(h as ReturnType<typeof setTimeout>),
+      })
+    : null;
   const sessions = new MeetingSessionManager({
     repos: storage?.repos ?? null,
     audio,
     createProvider: createSttFactory(setup),
-    emit: (e) => sendEvent(mainWindow?.webContents, 'meeting:live', e),
+    emit: emitLive,
     now: () => Date.now(),
+    onTranslated: (id) => verify?.notify(id),
+    onEnded: (id) => void verify?.finish(id),
   });
   const content = new MeetingContentService({
     repos: storage?.repos ?? null,

@@ -94,12 +94,17 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
   );
 
   const rows = useMemo<Row[]>(() => {
-    const out: Row[] = segments.map((seg) => ({ kind: 'seg', seg, draft: drafts[seg.id] }));
+    const out: Row[] = segments.map((seg) => ({
+      kind: 'seg',
+      seg,
+      draft: drafts[seg.id],
+      flash: session.flash.has(seg.id),
+    }));
     for (const [channel, p] of Object.entries(partials) as [AudioSourceKind, LivePartial][]) {
       if (p.text) out.push({ kind: 'partial', channel, text: p.text, translation: p.translation });
     }
     return out;
-  }, [segments, drafts, partials]);
+  }, [segments, drafts, partials, session.flash]);
 
   async function run(action: () => Promise<void>) {
     setBusy(true);
@@ -197,7 +202,7 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
           </div>
         </div>
 
-        {(status !== 'active' || error || issues.length > 0) && (
+        {(status !== 'active' || error || issues.length > 0 || session.verifyError) && (
           <div className="meeting-notices">
             {status !== 'active' && (
               <div className={`notice ${status === 'paused' ? 'warn' : 'bad'}`} role="status">
@@ -213,6 +218,12 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
               <div className="notice bad" role="alert" data-testid="meeting-error">
                 <CircleAlert size={16} aria-hidden="true" />
                 <p>{t(`meeting.errors.${error}`)}</p>
+              </div>
+            )}
+            {session.verifyError && (
+              <div className="notice warn" role="status" data-testid="verify-error">
+                <TriangleAlert size={16} aria-hidden="true" />
+                <p>{t('meeting.verifyError', { reason: t(`meeting.verifyReasons.${session.verifyError}`) })}</p>
               </div>
             )}
             {issues.map((i) => (

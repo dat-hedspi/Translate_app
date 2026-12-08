@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AudioSourceKind, CaptureMode } from '@shared/audio/types';
 import type { PermissionIssue, StartCaptureResult } from '@shared/ipc-contract';
 import type { MeetingSummary } from '@shared/meeting';
-import type { LiveSegment, MeetingClock, MeetingLiveEvent, SessionResult } from '@shared/meeting-live';
+import type { LiveSegment, MeetingClock, MeetingLiveEvent, SessionResult, VerifyErrorCode } from '@shared/meeting-live';
 import { CaptureError, openMicStream, openSystemStream, pipeStreamToMain, type CaptureHandle } from '../audio/capture';
 
 export type SessionErrorKey =
   Extract<SessionResult, { ok: false }>['reason'] | Extract<MeetingLiveEvent, { type: 'error' }>['code'];
+
+/** FR-TRN-020: thời gian làm nổi bật câu vừa được sửa (tham số). */
+export const FLASH_MS = 5000;
 
 export interface LivePartial {
   text: string;
@@ -28,6 +31,9 @@ export function useMeetingSession(initial: MeetingSummary) {
   const [error, setError] = useState<SessionErrorKey | null>(null);
   const [issues, setIssues] = useState<PermissionIssue[]>([]);
   const [clock, setClock] = useState<MeetingClock & { at: number }>({ elapsedMs: 0, running: false, at: 0 });
+  const [verifyError, setVerifyError] = useState<VerifyErrorCode | null>(null);
+  /** FR-TRN-020: câu vừa được Claude sửa, làm nổi bật 5 giây. */
+  const [flash, setFlash] = useState<ReadonlySet<number>>(new Set());
   const handles = useRef<CaptureHandle[]>([]);
 
   const stopCapture = useCallback(async () => {
@@ -107,6 +113,17 @@ export function useMeetingSession(initial: MeetingSummary) {
           break;
         case 'segment':
           upsert(e.segment);
+          if (e.fixedNow) {
+            const segId = e.segment.id;
+            setFlash((f) => new Set(f).add(segId));
+            setTimeout(() => {
+              setFlash((f) => {
+                const next = new Set(f);
+                next.delete(segId);
+                return next;
+              });
+            }, FLASH_MS);
+          }
           if (e.segment.translationState !== 'pending') {
             setDrafts((d) =>
               e.segment.id in d ? Object.fromEntries(Object.entries(d).filter(([k]) => Number(k) !== e.segment.id)) : d,
@@ -118,6 +135,9 @@ export function useMeetingSession(initial: MeetingSummary) {
           break;
         case 'error':
           setError(e.code);
+          break;
+        case 'verify-error':
+          setVerifyError(e.code);
           break;
       }
     });
@@ -162,6 +182,8 @@ export function useMeetingSession(initial: MeetingSummary) {
     error,
     issues,
     clock,
+    verifyError,
+    flash,
     upsert,
     pause,
     resume,
