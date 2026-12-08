@@ -40,7 +40,10 @@ jobs:
       - run: npm ci
       - run: npm run build
       - name: Dựng bộ cài và đăng lên Release
-        run: npx electron-builder --publish always -c.publish.provider=github -c.publish.releaseType=release
+        # Cấu hình phát hành nằm trong electron-builder.yml. Không truyền "-c.x.y" trên dòng lệnh: PowerShell
+        # (mặc định trên Windows) tách tham số tại dấu chấm làm electron-builder lỗi. Dùng bash cho cả 3 hệ điều hành.
+        shell: bash
+        run: npx electron-builder --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           # Không tìm chứng chỉ ký trên máy CI (dùng ký ad-hoc cho macOS theo electron-builder.yml).

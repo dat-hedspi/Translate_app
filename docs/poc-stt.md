@@ -1,35 +1,35 @@
-# PoC nhận dạng giọng nói (C02)
+# Speech recognition PoC (C02)
 
-> Ngày: 2026-12-07 · Liên quan: ADR-003, ADR-004 ([architecture.md](architecture.md)), USER-P4-7 ([srs.md](srs.md) v1.3), NT-02
-> Trạng thái: **đã chọn nhà cung cấp (Soniox); `--probe` đạt (2026-12-07); chưa có số đo độ chính xác.** Số đo cần bộ mẫu thật (mục 4).
+> Date: 2026-12-07 · Related: ADR-003, ADR-004 ([architecture.md](architecture.md)), USER-P4-7 ([srs.md](srs.md) v1.3), NT-02
+> Status: **provider chosen (Soniox); `--probe` passed (2026-12-07); no accuracy measurements yet.** Measurements need a real sample set (section 4).
 
-## 1. Kết luận
+## 1. Conclusion
 
-- **Chọn Soniox** (`stt-rt-v6`, WebSocket realtime) cho cả nhận dạng giọng nói và dịch trong cùng một luồng. Người dùng chốt ngày 2026-12-07 (USER-P4-7).
-- **Loại Azure AI Speech.** Gói miễn phí F0 không đáp ứng hai yêu cầu Must:
-  - chế độ "Cả hai" (FR-AUD-003) cần 2 phiên cùng lúc, F0 chỉ cho 1;
-  - phân biệt người nói realtime (FR-SPK-001): F0 ghi "Not applicable".
+- **Choose Soniox** (`stt-rt-v6`, real-time WebSocket) for both speech recognition and translation in the same stream. Confirmed by the user on 2026-12-07 (USER-P4-7).
+- **Reject Azure AI Speech.** The free F0 tier does not meet two Must requirements:
+  - the "Cả hai" (Both) mode (FR-AUD-003) needs 2 concurrent sessions, F0 allows only 1;
+  - real-time speaker diarization (FR-SPK-001): F0 says "Not applicable".
   
-  Lên gói S0 thì phân biệt người nói tính phí riêng theo giờ, và vẫn phải gọi thêm một dịch vụ dịch.
-- Kết luận trên **dựa trên tài liệu chính thức, chưa có số đo độ chính xác.** NT-02 chốt sau khi chạy `eval-stt` trên bộ mẫu (mục 4). Nếu Soniox không đạt ngưỡng thì ghi số đo vào đây và quyết định lại. Adapter `SttProvider` cho phép đổi nhà cung cấp.
+  Upgrading to S0 charges speaker diarization separately by the hour, and a separate translation service would still be needed.
+- The conclusion above is **based on official documentation, with no accuracy measurements yet.** NT-02 is closed after running `eval-stt` on the sample set (section 4). If Soniox does not meet the thresholds, record the measurements here and decide again. The `SttProvider` adapter allows switching providers.
 
-## 2. So sánh (tài liệu chính thức, đọc ngày 2026-12-07)
+## 2. Comparison (official documentation, read on 2026-12-07)
 
-| Tiêu chí (ADR-003) | Azure AI Speech | Soniox |
+| Criterion (ADR-003) | Azure AI Speech | Soniox |
 |---|---|---|
-| Tiếng Việt, Nhật, Anh; streaming; câu tạm | Có | Có (transcription "available in every supported language") |
-| Nhận diện ngôn ngữ liên tục (FR-TRN-009) | Có, tối đa 10 ngôn ngữ, chế độ `Continuous` | Có, theo từng token; nhãn realtime có thể được sửa lại |
-| Phân biệt người nói realtime (FR-SPK-001) | Qua `ConversationTranscriber`. Bảng giới hạn: F0 "Not applicable", S0 240 phút/phiên | Có, tối đa 15 người/phiên. Tài liệu ghi realtime kém chính xác hơn batch, và bật endpoint detection làm giảm độ chính xác |
-| Số phiên realtime đồng thời | F0: **1, không nâng được**; S0: 100 | 10 (xin nâng trong Console) |
-| Custom vocabulary (FR-TRN-008) | Phrase list | `context.terms`, `context.translation_terms` (tối đa 8.000 token) |
-| Dịch trong cùng luồng | Có `TranslationRecognizer` nhưng không kèm nhãn người nói (theo trả lời trên Microsoft Q&A, chưa thấy tài liệu chính thức) | Có: `one_way` / `two_way` theo một cặp ngôn ngữ; ngôn ngữ thứ ba chỉ được ghi lời gốc |
-| Độ tin cậy (FR-TRN-013) | `NBest[0].Confidence` (định dạng Detailed) | `confidence` 0..1 trên từng token |
-| Không huấn luyện bằng dữ liệu khách (CON-03) | "Microsoft does not use customer data to improve its Speech models" | "your audio and transcripts are never used to improve Soniox models or services" |
-| Lưu dữ liệu | Realtime: "no data is stored at rest"; ghi log âm thanh tắt sẵn | Realtime: không lưu; "Logs never contain raw audio or transcript content" |
-| Giá | F0: 5 giờ âm thanh/tháng miễn phí. Giá S0 và phí phân biệt người nói: trang giá không hiện số khi tra | $0,12/giờ (đã gồm người nói, ngôn ngữ). Dịch tính theo token chữ đầu ra, BA ước tính ~$0,06/giờ (trang giá tự mâu thuẫn). Nạp tiền trước, không phí tháng |
-| Giới hạn khác | — | Tối đa 300 phút âm thanh mỗi luồng; tối đa ~2 MB mỗi tin |
+| Vietnamese, Japanese, English; streaming; provisional text | Yes | Yes (transcription "available in every supported language") |
+| Continuous language identification (FR-TRN-009) | Yes, up to 10 languages, `Continuous` mode | Yes, per token; real-time labels may be revised |
+| Real-time speaker diarization (FR-SPK-001) | Via `ConversationTranscriber`. Limits table: F0 "Not applicable", S0 240 minutes/session | Yes, up to 15 speakers/session. Documentation says real-time is less accurate than batch, and enabling endpoint detection lowers accuracy |
+| Concurrent real-time sessions | F0: **1, cannot be raised**; S0: 100 | 10 (request an increase in the Console) |
+| Custom vocabulary (FR-TRN-008) | Phrase list | `context.terms`, `context.translation_terms` (up to 8,000 tokens) |
+| Translation in the same stream | `TranslationRecognizer` exists but without speaker labels (per an answer on Microsoft Q&A; no official documentation found) | Yes: `one_way` / `two_way` for one language pair; a third language is only transcribed as source text |
+| Confidence (FR-TRN-013) | `NBest[0].Confidence` (Detailed format) | `confidence` 0..1 on each token |
+| No training on customer data (CON-03) | "Microsoft does not use customer data to improve its Speech models" | "your audio and transcripts are never used to improve Soniox models or services" |
+| Data retention | Real-time: "no data is stored at rest"; audio logging off by default | Real-time: not stored; "Logs never contain raw audio or transcript content" |
+| Price | F0: 5 hours of audio/month free. S0 price and diarization fee: the pricing page showed no figures when checked | $0.12/hour (includes speakers, language). Translation is charged per output text token, BA estimate ~$0.06/hour (the pricing page contradicts itself). Prepaid credit, no monthly fee |
+| Other limits | — | Up to 300 minutes of audio per stream; up to ~2 MB per message |
 
-**Nguồn:**
+**Sources:**
 - Azure:
   - [Data and privacy for Speech to text](https://learn.microsoft.com/en-us/legal/cognitive-services/speech-service/speech-to-text/data-privacy-security)
   - [Speech encryption of data at rest](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/speech-encryption-of-data-at-rest)
@@ -38,7 +38,7 @@
   - [Language identification](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/language-identification)
   - [Configure LID and diarization](https://learn.microsoft.com/en-us/azure/ai-services/speech-service/configure-language-identification-diarization)
   - [Speech pricing](https://azure.microsoft.com/en-us/pricing/details/cognitive-services/speech-services/)
-  - [Microsoft Q&A về speaker ID trong speech translation](https://learn.microsoft.com/en-us/answers/questions/1654426/how-to-get-speaker-identification-in-speech-transl)
+  - [Microsoft Q&A on speaker ID in speech translation](https://learn.microsoft.com/en-us/answers/questions/1654426/how-to-get-speaker-identification-in-speech-transl)
 - Soniox:
   - [Pricing](https://soniox.com/pricing)
   - [WebSocket API](https://docs.soniox.com/stt/api-reference/websocket-api)
@@ -50,46 +50,46 @@
   - [Security and privacy](https://docs.soniox.com/security-and-privacy)
   - [Models](https://docs.soniox.com/stt/models)
 
-## 3. Những gì đã làm ở C02
+## 3. What was done in C02
 
-- `SttProvider` (interface), `FakeSttProvider` (kịch bản JSON), `SonioxSttProvider` + `SonioxSegmenter` trong `src/main/providers/stt/`. Có unit test với socket giả, không gọi mạng.
-- `scripts/eval-stt.ts`: CER (tiếng Nhật) / WER (tiếng Việt, Anh), độ chính xác người nói (ghép nhãn tốt nhất), nhận đúng ngôn ngữ, độ trễ chữ đầu tiên (p50 / p90 / tỉ lệ ≤ 1,5 giây), độ tin cậy trung bình.
-- `scripts/make-stt-sample.ts`: ghép các đoạn ghi âm ngắn (mỗi đoạn một người nói) thành một hội thoại mẫu kèm thời gian chuẩn.
-- Đã tự kiểm tra script bằng provider giả: các chỉ số khớp kết quả tính tay.
-- Adapter Azure viết thử theo typings SDK 1.53 rồi bỏ, vì người dùng đã chọn Soniox và adapter này chưa từng chạy với key thật.
+- `SttProvider` (interface), `FakeSttProvider` (JSON scripts), `SonioxSttProvider` + `SonioxSegmenter` in `src/main/providers/stt/`. Unit tests with a fake socket, no network calls.
+- `scripts/eval-stt.ts`: CER (Japanese) / WER (Vietnamese, English), speaker accuracy (best label matching), correct language detection, first-text latency (p50 / p90 / share ≤ 1.5 seconds), average confidence.
+- `scripts/make-stt-sample.ts`: joins short recordings (one speaker per clip) into a sample conversation with reference timings.
+- The scripts were self-checked with the fake provider: the metrics match hand-calculated results.
+- An Azure adapter was drafted against the SDK 1.53 typings and then dropped, because the user chose Soniox and the adapter had never run with a real key.
 
-## 4. Cách chạy đo (cần người dùng)
+## 4. How to run the measurements (needs the user)
 
-1. Tạo tài khoản tại console.soniox.com, nạp một ít tiền ($5 là thừa cho PoC: 1 giờ âm thanh ~$0,18), tạo API key.
-2. Thử key và chế độ "Cả hai" (tốn ~6 giây âm thanh):
+1. Create an account at console.soniox.com, top up a small amount ($5 is more than enough for the PoC: 1 hour of audio ~$0.18), create an API key.
+2. Test the key and the "Cả hai" (Both) mode (uses ~6 seconds of audio):
    ```
    SONIOX_API_KEY=... npm run eval:stt -- --probe
    ```
-3. Chuẩn bị bộ mẫu trong `tests/fixtures/stt/` (thư mục này đã gitignore, không lên git):
-   - Cách nhanh: thu từng câu ngắn bằng màn hình "Kiểm tra âm thanh (tạm)" của app (nút Ghi thử 10 giây), hoặc bằng điện thoại. Mỗi đoạn một người nói, ghi lại đúng câu đã nói. Sau đó viết `manifest.json` rồi ghép:
+3. Prepare the sample set in `tests/fixtures/stt/` (this folder is gitignored, never goes to git):
+   - Quick way: record short sentences one by one with the app's "Kiểm tra âm thanh (tạm)" (Audio check (temporary)) screen (the "Ghi thử 10 giây" (10-second test recording) button), or with a phone. One speaker per clip; write down exactly what was said. Then write `manifest.json` and join them:
      ```
      npm run make:stt-sample -- tests/fixtures/stt/clips/manifest.json tests/fixtures/stt/hoithoai1
      ```
-   - Theo TBD-02: Nhật ↔ Việt và Anh ↔ Việt, mỗi chiều ≥ 200 câu cho chỉ tiêu chính thức. Cho PoC, khoảng 20–30 câu mỗi chiều, 2–3 người nói là đủ để thấy xu hướng.
-4. Đo:
+   - Per TBD-02: Japanese ↔ Vietnamese and English ↔ Vietnamese, ≥ 200 sentences per direction for the official target. For the PoC, about 20–30 sentences per direction with 2–3 speakers is enough to see the trend.
+4. Measure:
    ```
    SONIOX_API_KEY=... npm run eval:stt -- --dir tests/fixtures/stt
-   SONIOX_API_KEY=... npm run eval:stt -- --dir tests/fixtures/stt --translate      # ghi lại token dịch cho C03
-   SONIOX_API_KEY=... npm run eval:stt -- --dir tests/fixtures/stt --no-endpoint    # so độ chính xác người nói
+   SONIOX_API_KEY=... npm run eval:stt -- --dir tests/fixtures/stt --translate      # record translation tokens for C03
+   SONIOX_API_KEY=... npm run eval:stt -- --dir tests/fixtures/stt --no-endpoint    # compare speaker accuracy
    ```
-5. Chép bảng tổng hợp vào mục 5.
+5. Copy the summary table into section 5.
 
-## 5. Số đo (NT-02)
+## 5. Measurements (NT-02)
 
-Ngưỡng (TBD-04, NFR-ACC-003, NFR-ACC-004, NFR-PERF-001):
-- tiếng Nhật: CER ≤ 10%;
-- tiếng Anh: WER ≤ 10%;
-- tiếng Việt: WER ≤ 15%;
-- người nói đúng ≥ 85% câu;
-- chữ tạm đầu tiên ≤ 1,5 giây.
+Thresholds (TBD-04, NFR-ACC-003, NFR-ACC-004, NFR-PERF-001):
+- Japanese: CER ≤ 10%;
+- English: WER ≤ 10%;
+- Vietnamese: WER ≤ 15%;
+- correct speaker ≥ 85% of sentences;
+- first provisional text ≤ 1.5 seconds.
 
-| Ngày | Cấu hình | ja CER | en WER | vi WER | Người nói đúng | Ngôn ngữ đúng | Trễ p50 / p90 | Kết luận |
+| Date | Configuration | ja CER | en WER | vi WER | Correct speaker | Correct language | Latency p50 / p90 | Conclusion |
 |---|---|---|---|---|---|---|---|---|
-| | Soniox, endpoint bật | chưa có | chưa có | chưa có | chưa có | chưa có | chưa có | |
-| | Soniox, endpoint tắt | chưa có | chưa có | chưa có | chưa có | chưa có | chưa có | |
-| 2026-12-07 | `--probe`: key + 1 phiên vi-VN/ja-JP + 2 phiên đồng thời | — | — | — | — | — | — | **Đạt**: key hợp lệ, 2 phiên đồng thời không bị từ chối (chế độ "Cả hai" khả thi). Probe chỉ gửi im lặng nên không đo độ chính xác |
+| | Soniox, endpoint on | not yet | not yet | not yet | not yet | not yet | not yet | |
+| | Soniox, endpoint off | not yet | not yet | not yet | not yet | not yet | not yet | |
+| 2026-12-07 | `--probe`: key + 1 vi-VN/ja-JP session + 2 concurrent sessions | — | — | — | — | — | — | **Pass**: key valid, 2 concurrent sessions not rejected ("Cả hai" (Both) mode is feasible). The probe only sends silence, so it does not measure accuracy |

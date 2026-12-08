@@ -1,389 +1,389 @@
-# Kế hoạch triển khai theo chunk (cho AI vibe code)
+# Chunk-based implementation plan (for AI vibe coding)
 
-> Phiên bản: 1.2 · Ngày: 2026-12-07 · Đầu vào: [srs.md](srs.md) v1.3, [architecture.md](architecture.md), [use-cases.md](use-cases.md)
-> Người làm: một người + AI (Claude Code). Mục tiêu: có bản dùng được trong họp thật sớm nhất, rồi mới đủ tính năng.
-> Mỗi chunk là một lần giao việc cho AI. Kết thúc chunk phải có test xanh và một commit. Mã `AT-Cxx` là bộ kiểm thử nghiệm thu của chunk; `NT-xx` là kiểm thử phi chức năng (mục 5). RTM cột Plan ref / Test ref trỏ tới các mã này.
+> Version: 1.2 · Date: 2026-12-07 · Input: [srs.md](srs.md) v1.3, [architecture.md](architecture.md), [use-cases.md](use-cases.md)
+> Team: one person + AI (Claude Code). Goal: get a build usable in real meetings as early as possible, then complete the features.
+> Each chunk is one assignment handed to the AI. A chunk ends with green tests and one commit. `AT-Cxx` codes are the chunk's acceptance test suite; `NT-xx` are non-functional tests (section 5). The RTM's Plan ref / Test ref columns point to these codes.
 
-## 1. Lộ trình và mốc
+## 1. Roadmap and milestones
 
-| Mốc | Chunk | Kết quả | Điều kiện qua mốc |
+| Milestone | Chunks | Outcome | Milestone exit criteria |
 |---|---|---|---|
-| **M0: Gỡ rủi ro kỹ thuật** | C00 → C01 → C02 → C03 | Biết chắc thu được âm thanh hệ thống, STT và dịch máy đủ dùng | NT-02, NT-03 đạt trên Linux; có tỷ lệ đúng ý của bản dịch máy (NT-01 chốt ở C19); C01 chạy được trên Windows và macOS. Không đạt → xem mục 4 |
-| **M1: Dùng được trong họp thật** | C04 → C05 → C06 → C07 → C08 → C19 → C12 | Tạo họp, xem 2 khung realtime, Claude kiểm tra bản dịch theo ngữ cảnh, lưu, memo tự tạo | Dùng thử 1 cuộc họp thật trên máy của bạn |
-| **M2: Đủ tính năng** | C09 → C13 → C14 → C10 → C11 → C15 | Chống lỗi mất mạng, lịch sử, xuất Word, từ điển, cửa sổ nhỏ, kiểm tra thiết bị | Toàn bộ AT-C04..C15 xanh |
-| **M3: Phát hành 3 OS** | C16 → C17 → C18 | Bộ cài 3 OS, tự cập nhật, NFR đạt, dùng thật ổn định | NT-01..NT-11 đạt; 3–5 cuộc họp thật không lỗi chặn |
+| **M0: Technical de-risking** | C00 → C01 → C02 → C03 | Confirmed that system audio can be captured and that STT and machine translation are good enough | NT-02, NT-03 pass on Linux; machine translation meaning-accuracy rate available (NT-01 finalised in C19); C01 works on Windows and macOS. If not met → see section 4 |
+| **M1: Usable in real meetings** | C04 → C05 → C06 → C07 → C08 → C19 → C12 | Create a meeting, view both panes in realtime, Claude performs a context check of translations, storage, automatic memo | Trial run in 1 real meeting on your machine |
+| **M2: Feature complete** | C09 → C13 → C14 → C10 → C11 → C15 | Resilience to network loss, history, Word export, glossary, mini window, device check | All of AT-C04..C15 green |
+| **M3: Release on 3 OSes** | C16 → C17 → C18 | Installers for 3 OSes, auto-update, NFRs met, stable in real use | NT-01..NT-11 pass; 3–5 real meetings with no blocking bugs |
 
-Thứ tự ưu tiên giá trị trước: kiểm tra theo ngữ cảnh (C19) và memo (C12) được kéo lên M1 vì đó là phần làm nên độ chính xác (B6) và lý do dùng app sau họp. C19 dựng bộ chạy Claude Code nền mà C12 dùng lại.
+Value-first ordering: the context check (C19) and memo (C12) are pulled into M1 because they are what delivers accuracy (B6) and the reason to use the app after a meeting. C19 builds the background Claude Code runner that C12 reuses.
 
 ```mermaid
 gantt
     dateFormat  X
     axisFormat  %d
-    title Khối lượng ước tính (ngày công của bạn, ±30%)
-    section M0 Rủi ro
-    C00 Khởi tạo           :c00, 0, 1
-    C01 Thu âm 3 OS        :c01, after c00, 3
-    C02 PoC STT            :c02, after c01, 2
-    C03 Dịch realtime      :c03, after c02, 2
-    section M1 Dùng được
-    C04 Lưu trữ            :c04, after c03, 1
-    C05 Cài đặt/key        :c05, after c04, 1
-    C06 Tạo họp            :c06, after c05, 1
-    C07 Pipeline realtime  :c07, after c06, 2
-    C08 Giao diện 2 khung  :c08, after c07, 2
-    C19 Kiểm tra ngữ cảnh  :c19, after c08, 2
+    title Estimated effort (your person-days, ±30%)
+    section M0 Risk
+    C00 Project setup      :c00, 0, 1
+    C01 Audio on 3 OSes    :c01, after c00, 3
+    C02 STT PoC            :c02, after c01, 2
+    C03 Realtime translation :c03, after c02, 2
+    section M1 Usable
+    C04 Storage            :c04, after c03, 1
+    C05 Settings/key       :c05, after c04, 1
+    C06 Create meeting     :c06, after c05, 1
+    C07 Realtime pipeline  :c07, after c06, 2
+    C08 Two-pane UI        :c08, after c07, 2
+    C19 Context check      :c19, after c08, 2
     C12 Memo               :c12, after c19, 1
-    section M2 Đủ tính năng
-    C09 Chống lỗi          :c09, after c12, 2
-    C13 Lịch sử, sửa       :c13, after c09, 2
-    C14 Xuất Word          :c14, after c13, 1
-    C10 Từ điển            :c10, after c14, 2
-    C11 Cửa sổ nhỏ         :c11, after c10, 1
-    C15 Kiểm tra thiết bị  :c15, after c11, 1
-    section M3 Phát hành
-    C16 Đóng gói, cập nhật :c16, after c15, 2
-    C17 Kiểm thử NFR       :c17, after c16, 2
-    C18 Dùng thật          :c18, after c17, 3
+    section M2 Feature complete
+    C09 Resilience         :c09, after c12, 2
+    C13 History, editing   :c13, after c09, 2
+    C14 Word export        :c14, after c13, 1
+    C10 Glossary           :c10, after c14, 2
+    C11 Mini window        :c11, after c10, 1
+    C15 Device check       :c15, after c11, 1
+    section M3 Release
+    C16 Packaging, updates :c16, after c15, 2
+    C17 NFR testing        :c17, after c16, 2
+    C18 Real use           :c18, after c17, 3
 ```
 
-**Tổng ước tính: khoảng 34 ngày công (±30%)** của bạn, gồm cả review và test tay. Làm toàn thời gian khoảng 7 tuần, buổi tối/cuối tuần khoảng 3–4 tháng. Đây là ước lượng sơ bộ (ROM), chưa qua `myself-pm-estimate`.
+**Total estimate: about 34 person-days (±30%)** of your time, including review and manual testing. Full-time that is about 7 weeks; evenings/weekends about 3–4 months. This is a rough order-of-magnitude (ROM) estimate, not yet run through `myself-pm-estimate`.
 
-## 2. Cách giao một chunk cho AI
+## 2. How to hand a chunk to the AI
 
-Prompt mẫu, dùng cho mọi chunk (thay `Cxx`):
+Template prompt, used for every chunk (replace `Cxx`):
 
 ```
-Đọc CLAUDE.md, docs/architecture.md và chunk Cxx trong docs/implementation-plan.md.
-Chỉ làm phạm vi của Cxx. Đọc các FR/NFR được liệt kê trong docs/srs.md trước khi code.
-Viết test trước cho từng tiêu chí AT-Cxx, rồi code cho tới khi
-`npm run typecheck && npm run lint && npm test` sạch.
-Cuối cùng: tóm tắt đã làm gì, FR nào đã đáp ứng, cái gì cần tôi test tay, và commit.
+Read CLAUDE.md, docs/architecture.md and chunk Cxx in docs/implementation-plan.md.
+Work only within the scope of Cxx. Read the FRs/NFRs listed in docs/srs.md before coding.
+Write tests first for each AT-Cxx criterion, then code until
+`npm run typecheck && npm run lint && npm test` is clean.
+Finally: summarise what was done, which FRs are satisfied, what I need to test manually, and commit.
 ```
 
-Có thể dùng pipeline `myself-dev-all` (phân tích → thiết kế → code → review) cho các chunk lớn (C07, C09, C12). Chunk nhỏ thì giao thẳng bằng prompt trên.
+The `myself-dev-all` pipeline (analyse → design → code → review) can be used for large chunks (C07, C09, C12). Small chunks are handed over directly with the prompt above.
 
-**Giao diện: dùng impeccable** (người dùng yêu cầu ngày 2026-12-07). Skill `impeccable` đã cài trong dự án tại `.github/skills/impeccable/SKILL.md`. Claude Code đọc file này trực tiếp và làm theo.
-- **Chunk có giao diện:** C05 (Cài đặt), C06 (tạo cuộc họp), C08 (hai khung), C19 (hiển thị câu đã sửa), C12 (xem memo), C13 (lịch sử), C10 (từ điển), C11 (cửa sổ nhỏ), C15 (kiểm tra thiết bị, khôi phục). Màn debug âm thanh của C01 là màn tạm, không cần thiết kế.
-- **Lần đầu, ở C05, trước khi code giao diện:**
-  - chạy `impeccable init` để tạo `PRODUCT.md` (sản phẩm, người dùng, bối cảnh họp);
-  - chốt hướng thiết kế cho cả app (`new-work`, phần visual world) và ghi vào `DESIGN.md`: màu, chữ, khoảng cách, token.
-  - Hai file này dùng chung cho mọi chunk giao diện sau.
-- **Mỗi chunk có giao diện:**
-  - thiết kế màn hình theo impeccable, chế độ **Operate** (app làm việc, ưu tiên dễ đọc khi đang họp);
-  - đọc `reference/craft-floor.md` trước khi sửa giao diện;
-  - xem ảnh chụp màn hình thật (Playwright chụp cửa sổ Electron) trước khi kết thúc;
-  - cuối chunk chạy `audit` và `polish`.
-- **Quy tắc của dự án vẫn giữ:** chữ 100% tiếng Việt trong `vi.json`, renderer không gọi mạng. Font và tài nguyên đóng gói kèm app, không tải từ CDN.
+**UI: use impeccable** (requested by the user on 2026-12-07). The `impeccable` skill is installed in the project at `.github/skills/impeccable/SKILL.md`. Claude Code reads this file directly and follows it.
+- **Chunks with UI:** C05 (Settings), C06 (create meeting), C08 (two panes), C19 (display of corrected sentences), C12 (memo view), C13 (history), C10 (glossary), C11 (mini window), C15 (device check, recovery). The C01 audio debug screen is temporary and needs no design.
+- **The first time, in C05, before coding the UI:**
+  - run `impeccable init` to create `PRODUCT.md` (product, users, meeting context);
+  - settle the design direction for the whole app (`new-work`, the visual world part) and record it in `DESIGN.md`: colours, type, spacing, tokens.
+  - These two files are shared by every later UI chunk.
+- **Every chunk with UI:**
+  - design screens with impeccable, in **Operate** mode (a working app, prioritising readability during a meeting);
+  - read `reference/craft-floor.md` before changing the UI;
+  - look at real screenshots (Playwright captures the Electron window) before finishing;
+  - run `audit` and `polish` at the end of the chunk.
+- **Project rules still apply:** 100% Vietnamese text in `vi.json`, the renderer makes no network calls. Fonts and assets are bundled with the app, not loaded from a CDN.
 
-**Chi phí khi phát triển và khi dùng:**
-- Code bằng Claude Code với gói Claude của bạn (đăng nhập hoặc `claude setup-token`).
-- App không dùng Claude API. Kiểm tra theo ngữ cảnh và memo gọi Claude Code đã đăng nhập trên máy, tính vào hạn mức gói.
-- Mọi test dùng `FakeSttProvider` / `FakeTranslator` / `FakeClaudeCodeRunner`, không gọi dịch vụ thật.
-- Soniox nhận dạng + dịch trả theo mức dùng (~$0,12–0,18/giờ âm thanh, xem architecture §5). Chỉ C02, C03, C17, C18 và lúc dùng thật mới tốn tiền.
+**Costs during development and use:**
+- Coding with Claude Code on your Claude plan (login or `claude setup-token`).
+- The app does not use the Claude API. The context check and memo call the Claude Code CLI logged in on the machine, counted against the plan quota.
+- All tests use `FakeSttProvider` / `FakeTranslator` / `FakeClaudeCodeRunner`, no real services are called.
+- Soniox recognition + translation is pay-as-you-go (~$0.12–0.18/audio hour, see architecture §5). Only C02, C03, C17, C18 and real use cost money.
 
-## 3. Danh sách chunk
+## 3. Chunk list
 
-### C00: Khởi tạo dự án
-- **Mục tiêu:** khung Electron + Vite + React + TypeScript chạy được, có CI.
-- **Yêu cầu:** FR-SYS-008 (khung i18n tiếng Việt); nền cho mọi FR.
-- **Việc cần làm:**
-  - Tạo cấu trúc thư mục theo architecture §3.
-  - Bật TS strict; ESLint + Prettier; Vitest; Playwright-Electron.
-  - Tạo `ipc-contract.ts` với một kênh mẫu; preload dùng contextBridge.
-  - Cấu hình electron-builder (chưa ký số).
-  - GitHub Actions: typecheck, lint, test, build trên ubuntu/windows/macos.
-  - Viết CLAUDE.md của dự án nếu chưa có (đã có sẵn ở thư mục gốc).
-- **AT-C00:** `npm run dev` mở cửa sổ có tiêu đề tiếng Việt; 1 test unit + 1 test E2E mẫu xanh; CI xanh trên 3 OS.
-- **Ước tính:** 1 ngày.
+### C00: Project setup
+- **Goal:** a working Electron + Vite + React + TypeScript skeleton, with CI.
+- **Requirements:** FR-SYS-008 (Vietnamese i18n framework); foundation for all FRs.
+- **Tasks:**
+  - Create the directory structure per architecture §3.
+  - Enable TS strict; ESLint + Prettier; Vitest; Playwright-Electron.
+  - Create `ipc-contract.ts` with one sample channel; preload uses contextBridge.
+  - Configure electron-builder (no code signing yet).
+  - GitHub Actions: typecheck, lint, test, build on ubuntu/windows/macos.
+  - Write the project CLAUDE.md if missing (already present in the root directory).
+- **AT-C00:** `npm run dev` opens a window with a Vietnamese title; 1 sample unit test + 1 sample E2E test green; CI green on 3 OSes.
+- **Estimate:** 1 day.
 
-### C01: Thu âm đa nền tảng (spike rủi ro cao nhất)
-- **Mục tiêu:** lấy được PCM 16 kHz mono từ micro, âm thanh hệ thống, và cả hai, trên 3 OS.
-- **Yêu cầu:** FR-AUD-001, 002, 003, 004, 007; NFR-COMP-001, NFR-COMP-002 (phần thu âm).
-- **Việc cần làm:**
-  - Interface `AudioSource` (start/stop/onFrame/onLevel/onDeviceLost).
-  - Micro qua getUserMedia + AudioWorklet.
-  - Âm thanh hệ thống theo bảng ADR-002: làm Linux trước (máy dev), rồi Windows, rồi macOS. Nếu Electron không thu được trên macOS thì viết helper Swift ScreenCaptureKit.
-  - Màn hình debug tạm: chọn thiết bị, thanh mức âm, nút ghi 10 giây ra file WAV để nghe lại.
-  - Phát hiện thiếu quyền micro / Screen Recording và hiện hướng dẫn (FR-AUD-007).
+### C01: Cross-platform audio capture (highest-risk spike)
+- **Goal:** obtain PCM 16 kHz mono from the microphone, system audio, and both, on 3 OSes.
+- **Requirements:** FR-AUD-001, 002, 003, 004, 007; NFR-COMP-001, NFR-COMP-002 (audio capture part).
+- **Tasks:**
+  - `AudioSource` interface (start/stop/onFrame/onLevel/onDeviceLost).
+  - Microphone via getUserMedia + AudioWorklet.
+  - System audio per the ADR-002 table: Linux first (dev machine), then Windows, then macOS. If Electron cannot capture on macOS, write a Swift ScreenCaptureKit helper.
+  - Temporary debug screen: device selection, level meter, a button that records 10 seconds to a WAV file for playback.
+  - Detect missing microphone / Screen Recording permission and show instructions (FR-AUD-007).
 - **AT-C01:**
-  - Unit: resample 48k → 16k đúng độ dài.
-  - Test tay trên mỗi OS: ghi được tiếng micro; ghi được tiếng YouTube/Zoom đang phát; chế độ "cả hai" ra 2 luồng riêng; từ chối quyền thì hiện hướng dẫn.
-  - Ghi kết quả vào `docs/test-log.md`.
-- **Lưu ý cho AI:**
-  - Không có máy Windows/macOS thật thì không test được âm thanh. Bạn cần mượn máy hoặc dùng máy thật; máy ảo thường không có âm thanh hệ thống.
-  - Chunk này cho phép AI thử nhiều cách; quyết định cuối ghi vào ADR-002.
-- **Ước tính:** 3 ngày (có thể kéo dài nếu macOS khó).
+  - Unit: resampling 48k → 16k yields the correct length.
+  - Manual test on each OS: microphone audio is recorded; YouTube/Zoom playback is recorded; "cả hai" (both) mode produces 2 separate streams; denying permission shows instructions.
+  - Record the results in `docs/test-log.md`.
+- **Notes for the AI:**
+  - Audio cannot be tested without real Windows/macOS machines. You need to borrow or use real machines; virtual machines usually have no system audio.
+  - This chunk lets the AI try several approaches; the final decision is recorded in ADR-002.
+- **Estimate:** 3 days (may run longer if macOS is difficult).
 
-### C02: PoC nhận dạng giọng nói + bộ đo
-- **Mục tiêu:** chọn nhà cung cấp STT bằng số liệu.
-- **Yêu cầu:** FR-TRN-001..004, FR-SPK-001, 005, FR-TRN-013 (độ tin cậy), FR-TRN-009 (nhận diện ngôn ngữ); NFR-ACC-003, NFR-ACC-004, NFR-PERF-001, NFR-SEC-004.
-- **Việc cần làm** (sửa v1.2: tra cứu cho thấy Azure F0 không đáp ứng, người dùng chọn Soniox, USER-P4-7):
-  - Interface `SttProvider` (ADR-003); `FakeSttProvider` đọc kịch bản JSON.
-  - `SonioxSttProvider` (WebSocket, `stt-rt-v6`, nhận diện ngôn ngữ, phân biệt người nói, `context.terms`, dịch bật/tắt được) + `SonioxSegmenter` ghép token thành câu.
-  - `scripts/eval-stt.ts`: chạy file WAV mẫu + transcript chuẩn → CER/WER, độ chính xác người nói, nhận diện ngôn ngữ, độ trễ chữ đầu tiên; `--probe` thử key và 2 phiên đồng thời. `scripts/make-stt-sample.ts` ghép đoạn ghi âm ngắn thành hội thoại mẫu có thời gian chuẩn.
-  - Chuẩn bị bộ mẫu theo TBD-02 đề xuất. Âm thanh mẫu không commit lên git (`tests/fixtures/stt/` đã gitignore).
-  - Đọc điều khoản dữ liệu của nhà cung cấp, ghi kết luận vào ADR-003 (CON-03).
-  - Ghi chi phí vào architecture §5.
+### C02: Speech recognition PoC + measurement suite
+- **Goal:** choose the STT provider based on data.
+- **Requirements:** FR-TRN-001..004, FR-SPK-001, 005, FR-TRN-013 (confidence), FR-TRN-009 (language identification); NFR-ACC-003, NFR-ACC-004, NFR-PERF-001, NFR-SEC-004.
+- **Tasks** (revised v1.2: research showed Azure F0 does not meet the requirements, the user chose Soniox, USER-P4-7):
+  - `SttProvider` interface (ADR-003); `FakeSttProvider` reads a JSON script.
+  - `SonioxSttProvider` (WebSocket, `stt-rt-v6`, language identification, speaker diarization, `context.terms`, translation can be toggled) + `SonioxSegmenter` assembling tokens into sentences.
+  - `scripts/eval-stt.ts`: runs sample WAV files + reference transcripts → CER/WER, speaker accuracy, language identification, first-word latency; `--probe` tests the key and 2 concurrent sessions. `scripts/make-stt-sample.ts` stitches short recordings into a sample conversation with reference timings.
+  - Prepare the sample set per the proposed TBD-02. Sample audio is not committed to git (`tests/fixtures/stt/` is gitignored).
+  - Read the provider's data terms and record the conclusion in ADR-003 (CON-03).
+  - Record costs in architecture §5.
 - **AT-C02:**
-  - Unit: FakeStt phát đúng chuỗi partial → final; SonioxSegmenter, SonioxSttProvider (socket giả), bộ đo CER/WER / người nói.
-  - Báo cáo `docs/poc-stt.md` có bảng số liệu và kết luận chọn nhà cung cấp.
-- **NT-02:** đạt ngưỡng TBD-04 đề xuất; nếu không đạt thì ghi số đo được và quyết định.
-- **Ước tính:** 2 ngày.
+  - Unit: FakeStt emits the correct partial → final sequence; SonioxSegmenter, SonioxSttProvider (fake socket), CER/WER / speaker measurement.
+  - Report `docs/poc-stt.md` with a data table and the provider selection conclusion.
+- **NT-02:** meets the proposed TBD-04 thresholds; if not, record the measured figures and decide.
+- **Estimate:** 2 days.
 
-### C03: Ghép bản dịch Soniox theo câu + bộ đo dịch
-- **Mục tiêu:** mỗi câu chốt có bản dịch trong ≤ 3 giây, áp đúng từ điển.
-- **Yêu cầu:** FR-TRN-005, 006, 008, 009; NFR-PERF-002, NFR-SEC-004.
-- **Việc cần làm** (sửa v1.2):
-  - Đọc kết quả chạy thật của C02 với `--translate` (`tests/fixtures/stt/out/*.result.json`) để biết thứ tự token dịch so với lời gốc; chọn quy tắc ghép bản dịch vào từng câu, ghi vào ADR-004.
-  - Module M-MT: nhận `SttEvent` (câu + bản dịch), phát `{segmentId, translation, final}`; câu khác cặp ngôn ngữ thì "Không dịch (khác ngôn ngữ nguồn)" (FR-TRN-009).
-  - Từ điển qua `context.translation_terms` (FR-TRN-008).
-  - Interface `Translator` + `FakeTranslator` (cho test và cho phương án dự phòng Azure Translator; chưa viết bản Azure trừ khi cần).
-  - `scripts/eval-mt.ts`: xuất CSV chấm điểm (nguồn, bản dịch, cột "đúng ý / sai nhẹ / sai ý") để người chấm điền. Đây là tỷ lệ **bản dịch máy**, chỉ báo cáo.
-  - Đo từ lúc dứt câu tới lúc có bản dịch (mở rộng `eval-stt`).
+### C03: Aligning Soniox translations by sentence + translation measurement suite
+- **Goal:** every final sentence has a translation within ≤ 3 seconds, with the glossary applied correctly.
+- **Requirements:** FR-TRN-005, 006, 008, 009; NFR-PERF-002, NFR-SEC-004.
+- **Tasks** (revised v1.2):
+  - Read the real-run results of C02 with `--translate` (`tests/fixtures/stt/out/*.result.json`) to learn the order of translation tokens relative to the source text; choose the rule for aligning translations to each sentence and record it in ADR-004.
+  - Module M-MT: receives `SttEvent` (sentence + translation), emits `{segmentId, translation, final}`; sentences outside the language pair get "Không dịch (khác ngôn ngữ nguồn)" (Not translated (different source language)) (FR-TRN-009).
+  - Glossary via `context.translation_terms` (FR-TRN-008).
+  - `Translator` interface + `FakeTranslator` (for tests and for the Azure Translator fallback; the Azure implementation is not written unless needed).
+  - `scripts/eval-mt.ts`: exports a scoring CSV (source, translation, a "đúng ý / sai nhẹ / sai ý" (correct meaning / minor error / wrong meaning) column) for a rater to fill in. This is the **machine translation** rate, report only.
+  - Measure the time from end of sentence to translation available (extending `eval-stt`).
 - **AT-C03:**
-  - Unit: ghép bản dịch đúng câu theo các kịch bản token ghi từ dữ liệu thật; câu khác cặp ngôn ngữ không có bản dịch (FR-TRN-009).
-  - Thuật ngữ trong từ điển nằm đúng trong `translation_terms` của cấu hình gửi Soniox.
-- **NT-03:** ≥ 90% câu ≤ 3 giây. Ghi `docs/poc-mt.md` kèm tỷ lệ đúng ý của bản dịch máy và chi phí/giờ thực đo.
-- **Ước tính:** 1,5 ngày.
+  - Unit: translations are aligned to the correct sentence for token scenarios recorded from real data; sentences outside the language pair have no translation (FR-TRN-009).
+  - Glossary terms appear correctly in `translation_terms` of the configuration sent to Soniox.
+- **NT-03:** ≥ 90% of sentences ≤ 3 seconds. Write `docs/poc-mt.md` with the machine translation meaning-accuracy rate and the measured cost/hour.
+- **Estimate:** 1.5 days.
 
-### C04: Lưu trữ mã hóa
-- **Mục tiêu:** CSDL SQLite mã hóa, repository, ghi từng câu ngay.
-- **Yêu cầu:** FR-MEET-015, FR-TRN-010; NFR-SEC-001, NFR-REL-001.
-- **Việc cần làm:**
-  - `better-sqlite3-multiple-ciphers`, WAL; khóa bọc bằng `safeStorage`.
-  - Migration v1 theo schema ADR-005; FTS5 cho segments/notes/memos.
-  - Repository có kiểu cho mọi bảng.
+### C04: Encrypted storage
+- **Goal:** encrypted SQLite database, repositories, each sentence written immediately.
+- **Requirements:** FR-MEET-015, FR-TRN-010; NFR-SEC-001, NFR-REL-001.
+- **Tasks:**
+  - `better-sqlite3-multiple-ciphers`, WAL; key wrapped with `safeStorage`.
+  - Migration v1 per the ADR-005 schema; FTS5 for segments/notes/memos.
+  - Typed repositories for every table.
 - **AT-C04:**
-  - Unit: CRUD từng repository.
-  - Chép file DB sang thư mục khác và mở bằng khóa khác → không đọc được.
-  - Kill tiến trình giữa lúc ghi → mở lại, mất ≤ 1 câu.
-- **Ước tính:** 1 ngày.
+  - Unit: CRUD for each repository.
+  - Copy the DB file to another directory and open it with a different key → cannot be read.
+  - Kill the process mid-write → reopen, ≤ 1 sentence lost.
+- **Estimate:** 1 day.
 
-### C05: Cài đặt, key Soniox, trạng thái Claude Code
-- **Mục tiêu:** nhập và kiểm tra key Soniox; biết Claude Code có sẵn sàng không.
-- **Yêu cầu:** FR-CFG-001..005, FR-CFG-007; NFR-SEC-002, NFR-SEC-004.
-- **Việc cần làm:**
-  - Màn Cài đặt: key Soniox, kiểm tra bằng một phiên ngắn, hiển thị che 4 ký tự cuối.
-  - Mục "Claude Code": trạng thái đã cài / đã đăng nhập (dùng bộ kiểm tra của M-CCRUNNER; nếu C19 chưa làm thì tạm kiểm tra bằng lệnh xem phiên bản); nhắc tắt cài đặt dùng dữ liệu để cải thiện mô hình.
-  - Hiển thị số giờ âm thanh đã dùng trong tháng và chi phí ước tính (đề xuất, chưa có trong SRS; bỏ được nếu muốn nhanh).
-  - Chặn bắt đầu họp khi thiếu key Soniox; thiếu Claude Code thì chỉ cảnh báo.
+### C05: Settings, Soniox key, Claude Code status
+- **Goal:** enter and verify the Soniox key; know whether Claude Code is ready.
+- **Requirements:** FR-CFG-001..005, FR-CFG-007; NFR-SEC-002, NFR-SEC-004.
+- **Tasks:**
+  - Settings screen: Soniox key, verified with a short session, displayed masked except the last 4 characters.
+  - "Claude Code" section: installed / logged-in status (uses the M-CCRUNNER checker; if C19 is not done yet, temporarily check with the version command); reminder to turn off the setting that allows data to be used to improve models.
+  - Show audio hours used in the month and estimated cost (proposal, not yet in the SRS; can be dropped for speed).
+  - Block starting a meeting when the Soniox key is missing; if Claude Code is missing, only warn.
 - **AT-C05:**
-  - Unit: key không hợp lệ không được lưu; key lưu đã mã hóa; không xuất hiện trong log.
-  - E2E: chưa có key Soniox → nút Bắt đầu bị chặn kèm hướng dẫn; không có Claude Code → vẫn bắt đầu được, có cảnh báo.
-- **Ước tính:** 1 ngày.
+  - Unit: an invalid key is not saved; the saved key is encrypted; it does not appear in logs.
+  - E2E: no Soniox key → the Bắt đầu (Start) button is blocked with instructions; no Claude Code → can still start, with a warning.
+- **Estimate:** 1 day.
 
-### C06: Màn hình tạo cuộc họp
-- **Yêu cầu:** FR-MEET-001..007, FR-MEET-017, FR-GLO-006, FR-GLO-007 (chọn bộ từ điển; quản lý bộ ở C10), FR-AUD-001 (UI chọn thiết bị).
-- **Việc cần làm:**
-  - Form: tên mặc định ngày giờ; khách, người tham gia, chủ đề; nguồn/đích; nguồn âm; thiết bị; bộ từ điển.
-  - Nhớ lần trước; lần đầu mặc định Nhật → Việt.
-  - Hộp nhắc thông báo ghi lại.
+### C06: Create meeting screen
+- **Requirements:** FR-MEET-001..007, FR-MEET-017, FR-GLO-006, FR-GLO-007 (glossary selection; glossary management in C10), FR-AUD-001 (device selection UI).
+- **Tasks:**
+  - Form: default name is the date and time; customer, participants, topic; source/target; audio source; device; glossaries.
+  - Remember the previous values; the first time, default to Japanese → Vietnamese.
+  - Recording notice reminder dialog.
 - **AT-C06:**
-  - Unit/E2E: nguồn = đích bị chặn; điền sẵn lần trước; hủy ở hộp nhắc không bắt đầu; đang có cuộc họp chưa kết thúc thì không tạo được.
-- **Ước tính:** 1 ngày.
+  - Unit/E2E: source = target is blocked; previous values prefilled; cancelling in the reminder dialog does not start; cannot create a meeting while one has not ended.
+- **Estimate:** 1 day.
 
-### C07: Pipeline họp realtime và máy trạng thái
-- **Mục tiêu:** nối audio → STT → dịch → lưu → phát sự kiện UI; quản lý trạng thái cuộc họp.
-- **Yêu cầu:** FR-MEET-008..014, FR-MEET-018, FR-TRN-001..006, FR-TRN-008..010 (tích hợp), FR-TRN-013, FR-SPK-001, 004, 005, FR-GLO-008; NFR-PERF-002.
-- **Việc cần làm:**
-  - `MeetingSession`: máy trạng thái Đang họp ⇄ Tạm dừng → Đã kết thúc, có Gián đoạn.
-  - Tạm dừng thì dừng gửi âm thanh.
-  - Đảo chiều dịch: ghi sự kiện; câu sau dùng chiều mới.
-  - Đổi nguồn âm không ngắt cuộc họp.
-  - Kết thúc cần xác nhận; đóng cửa sổ khi đang họp thì hỏi lại.
-  - Sửa từ điển khi họp → áp dụng cho câu sau.
+### C07: Realtime meeting pipeline and state machine
+- **Goal:** wire audio → STT → translation → storage → UI events; manage meeting state.
+- **Requirements:** FR-MEET-008..014, FR-MEET-018, FR-TRN-001..006, FR-TRN-008..010 (integration), FR-TRN-013, FR-SPK-001, 004, 005, FR-GLO-008; NFR-PERF-002.
+- **Tasks:**
+  - `MeetingSession`: state machine In progress ⇄ Paused → Ended, plus Interrupted.
+  - Pausing stops sending audio.
+  - Reversing the translation direction: record an event; subsequent sentences use the new direction.
+  - Changing the audio source does not interrupt the meeting.
+  - Ending requires confirmation; closing the window during a meeting asks again.
+  - Editing the glossary during a meeting → applies to subsequent sentences.
 - **AT-C07:**
-  - Unit máy trạng thái: mọi chuyển trạng thái hợp lệ/không hợp lệ.
-  - E2E với FakeStt + FakeTranslator: kịch bản 20 câu → đủ 20 segment trong DB, đúng người nói, đúng nguồn âm, câu khác ngôn ngữ được đánh "Không dịch".
-- **Ước tính:** 2 ngày.
+  - Unit state machine: every valid/invalid state transition.
+  - E2E with FakeStt + FakeTranslator: a 20-sentence script → all 20 segments in the DB, correct speaker, correct audio source, sentences in another language marked "Không dịch" (Not translated).
+- **Estimate:** 2 days.
 
-### C08: Giao diện hai khung
-- **Yêu cầu:** FR-DSP-001..010, FR-DSP-013, 014, 015, FR-SPK-002, 003, FR-MEET-010.
-- **Việc cần làm:**
-  - Hai khung đồng bộ theo hàng câu; chữ tạm khác kiểu; giờ + người nói.
-  - Tự cuộn, nút "Về câu mới nhất".
-  - Cỡ chữ, bố cục trái-phải / trên-dưới, nhớ lại lần sau.
-  - Đánh dấu quan trọng; ghi chú tay; sao chép.
-  - Đổi tên người nói (toàn bộ / một câu).
-  - Trạng thái "Đang nghe…", "Tạm dừng".
-  - Dùng virtualized list để họp 4 giờ (~2.000 câu) vẫn mượt.
+### C08: Two-pane UI
+- **Requirements:** FR-DSP-001..010, FR-DSP-013, 014, 015, FR-SPK-002, 003, FR-MEET-010.
+- **Tasks:**
+  - Two panes synchronised by sentence row; draft text styled differently; time + speaker.
+  - Auto-scroll, a "Về câu mới nhất" (Jump to latest sentence) button.
+  - Font size, left-right / top-bottom layout, remembered for next time.
+  - Mark as important; manual notes; copy.
+  - Rename speaker (everywhere / one sentence).
+  - Status "Đang nghe…" (Listening…), "Tạm dừng" (Paused).
+  - Use a virtualized list so a 4-hour meeting (~2,000 sentences) stays smooth.
 - **AT-C08:**
-  - E2E: kịch bản giả 200 câu cuộn mượt; cuộn lên thì dừng tự cuộn; đổi tên người nói áp dụng toàn bộ; đánh dấu và ghi chú lưu vào DB.
-- **Ước tính:** 2 ngày.
+  - E2E: a 200-sentence fake script scrolls smoothly; scrolling up stops auto-scroll; renaming a speaker applies everywhere; marks and notes are saved to the DB.
+- **Estimate:** 2 days.
 
-### C19: Claude Code chạy nền: kiểm tra bản dịch theo ngữ cảnh
-- **Mục tiêu:** trong lúc họp, Claude kiểm tra bản dịch theo lô và sửa trực tiếp trong ô dịch.
-- **Yêu cầu:** FR-TRN-007, FR-TRN-018..022, FR-CFG-007; NFR-PERF-005, NFR-ACC-001 (bản sau kiểm tra), NFR-SEC-004.
-- **Việc cần làm:**
-  - Đọc tài liệu Claude Code hiện hành về chế độ không tương tác (headless): cờ đầu vào/ra JSON, phiên chạy liên tục, tắt công cụ, chọn model. **Không viết cờ theo trí nhớ.**
+### C19: Background Claude Code: context check of translations
+- **Goal:** during the meeting, Claude checks translations in batches and fixes them directly in the translation cell.
+- **Requirements:** FR-TRN-007, FR-TRN-018..022, FR-CFG-007; NFR-PERF-005, NFR-ACC-001 (post-check version), NFR-SEC-004.
+- **Tasks:**
+  - Read the current Claude Code documentation on non-interactive (headless) mode: JSON input/output flags, continuously running session, disabling tools, model selection. **Do not write flags from memory.**
   - `ClaudeCodeRunner` (M-CCRUNNER):
-    - kiểm tra cài đặt và đăng nhập;
-    - gửi prompt và nhận JSON, có timeout và kiểm tra schema bằng zod;
-    - chạy trong thư mục tạm rỗng, không cho dùng công cụ;
-    - phát hiện hết hạn mức / chưa đăng nhập.
-  - `FakeClaudeCodeRunner`: trả JSON định sẵn, giả lập chậm, hết hạn mức, sai định dạng.
+    - check installation and login;
+    - send a prompt and receive JSON, with a timeout and schema validation via zod;
+    - run in an empty temporary directory, with tools disallowed;
+    - detect quota exhausted / not logged in.
+  - `FakeClaudeCodeRunner`: returns predefined JSON, simulates slowness, quota exhaustion, malformed output.
   - `VerifyQueue` (M-VERIFY):
-    - gom câu chưa kiểm tra mỗi 20 giây / 8 câu;
-    - ghép ngữ cảnh (chủ đề, từ điển, 10–20 câu trước);
-    - áp kết quả: "ok" thì đánh dấu "Đã kiểm tra"; "fixed" thì thay bản dịch trong DB và đẩy sự kiện cập nhật UI.
+    - batch unchecked sentences every 20 seconds / 8 sentences;
+    - assemble context (topic, glossary, previous 10–20 sentences);
+    - apply results: "ok" marks the sentence "Đã kiểm tra" (Checked); "fixed" replaces the translation in the DB and pushes a UI update event.
   - UI:
-    - nhãn trạng thái từng câu;
-    - câu bị sửa được thay text ngay trong ô dịch, làm nổi bật 5 giây;
-    - xem được bản dịch máy ban đầu;
-    - cửa sổ nhỏ cũng cập nhật.
-  - Không ghi đè bản dịch đã sửa tay.
-  - Lỗi thì giữ "chưa kiểm tra" và báo một lần. Khi kết thúc họp, kiểm tra bù toàn bộ câu chưa kiểm tra trước khi tạo memo.
-  - Thêm prompt kiểm tra vào `src/main/prompts/verify.md`. Prompt phải yêu cầu:
-    - giữ nguyên câu đúng;
-    - chỉ sửa khi sai ý, sai thuật ngữ, sai kính ngữ / xưng hô;
-    - tuân thủ từ điển;
-    - trả đúng JSON.
+    - per-sentence status label;
+    - corrected sentences have their text replaced directly in the translation cell, highlighted for 5 seconds;
+    - the original machine translation can be viewed;
+    - the mini window updates too.
+  - Never overwrite a manually edited translation.
+  - On error keep "chưa kiểm tra" (not checked) and report once. When the meeting ends, run a catch-up check on all unchecked sentences before generating the memo.
+  - Add the check prompt to `src/main/prompts/verify.md`. The prompt must require:
+    - leave correct sentences unchanged;
+    - fix only when the meaning, a term, or honorifics / forms of address are wrong;
+    - follow the glossary;
+    - return exactly the JSON.
 - **AT-C19:**
-  - Unit với Fake: lô 8 câu → đúng 8 kết quả; câu "fixed" đổi text trong DB và phát sự kiện UI.
-  - Câu đã sửa tay không bị đổi.
-  - Hết hạn mức → mọi câu sau giữ "chưa kiểm tra", cuộc họp vẫn chạy.
-  - Kết thúc họp → kiểm tra bù xong mới gọi memo.
-  - Test thật 1 lần: kịch bản 50 câu Nhật→Việt, đo độ trễ kiểm tra (NT-11) và số lượt dùng.
-- **NT-01:** chấm tỷ lệ đúng ý của bản sau kiểm tra trên bộ mẫu, so với bản dịch máy (C03).
-- **Ước tính:** 2 ngày.
+  - Unit with Fake: a batch of 8 sentences → exactly 8 results; a "fixed" sentence changes its text in the DB and emits a UI event.
+  - Manually edited sentences are not changed.
+  - Quota exhausted → all subsequent sentences stay "chưa kiểm tra" (not checked), the meeting keeps running.
+  - Meeting ends → the catch-up check finishes before the memo is called.
+  - One real test: a 50-sentence Japanese→Vietnamese script, measure check latency (NT-11) and usage count.
+- **NT-01:** score the meaning-accuracy rate of the post-check version on the sample set, compared with the machine translation (C03).
+- **Estimate:** 2 days.
 
-### C12: Memo tự động
-- **Yêu cầu:** FR-MEMO-001..013, FR-TRN-016 (chờ dịch bù xong mới tạo memo); NFR-PERF-003.
-- **Phụ thuộc:** C19 (dùng lại `ClaudeCodeRunner`).
-- **Việc cần làm:**
-  - `ClaudeCodeMemoGenerator` qua `ClaudeCodeRunner`. Prompt trong `src/main/prompts/memo.md`, yêu cầu trả JSON theo schema (header, summary[], decisions[], action_items[{owner, task, due}], open_issues[]; mỗi ý có `source_times[]`), kiểm tra bằng zod.
-  - Dự phòng FR-MEMO-013: nút "Sao chép prompt + bản ghi", ô dán kết quả (nhận JSON hoặc markdown).
-  - Tiếng Việt; phần trống thì "Không có"; ưu tiên câu đánh dấu và ghi chú; dùng nội dung đã sửa tay.
-  - Tự tạo khi kết thúc; nút tạo lại có cảnh báo; sửa memo; lỗi thì thử lại.
-  - Bấm mốc thời gian → nhảy tới câu.
+### C12: Automatic memo
+- **Requirements:** FR-MEMO-001..013, FR-TRN-016 (wait for catch-up translation to finish before generating the memo); NFR-PERF-003.
+- **Depends on:** C19 (reuses `ClaudeCodeRunner`).
+- **Tasks:**
+  - `ClaudeCodeMemoGenerator` via `ClaudeCodeRunner`. Prompt in `src/main/prompts/memo.md`, requiring JSON per the schema (header, summary[], decisions[], action_items[{owner, task, due}], open_issues[]; every item with `source_times[]`), validated with zod.
+  - FR-MEMO-013 fallback: a "Sao chép prompt + bản ghi" (Copy prompt + transcript) button, a field to paste the result (accepts JSON or markdown).
+  - Vietnamese; empty sections show "Không có" (None); prioritise marked sentences and notes; use manually edited content.
+  - Generated automatically at the end; the regenerate button shows a warning; memo editing; retry on error.
+  - Clicking a timestamp → jumps to the sentence.
 - **AT-C12:**
-  - Unit với FakeMemo: schema hợp lệ; tạo lại cần xác nhận; lỗi giữ memo cũ.
-  - Không có Claude Code → hiện nút sao chép prompt; dán kết quả → thành memo.
-  - Test thật 1 lần với bản ghi mẫu 1 giờ, đo thời gian.
-- **Ước tính:** 1 ngày.
-- **→ Qua mốc M1:** dùng thử trong 1 cuộc họp thật.
+  - Unit with FakeMemo: valid schema; regeneration requires confirmation; on error the old memo is kept.
+  - No Claude Code → the copy prompt button is shown; pasting the result → becomes the memo.
+  - One real test with a 1-hour sample transcript, measure the time.
+- **Estimate:** 1 day.
+- **→ M1 milestone exit:** trial run in 1 real meeting.
 
-### C09: Chống lỗi: mất mạng, thiết bị, dịch thất bại
-- **Yêu cầu:** FR-TRN-011, 012, 014..017, FR-AUD-005, 006, FR-CFG-006; NFR-REL-002, NFR-SEC-005.
-- **Việc cần làm:**
-  - `AudioBuffer` giữ tạm tối đa 10 phút (file tạm mã hóa); dịch bù và chèn đúng thời gian; xóa file tạm.
-  - Quá 10 phút thì ghi khoảng trống.
-  - Câu "Chưa dịch" tự dịch lại; cảnh báo im lặng 30 giây; micro bị rút.
-  - Key bị từ chối / hết hạn mức.
-  - Lọc câu trùng giữa micro và âm thanh hệ thống (ADR-002).
+### C09: Resilience: network loss, devices, failed translation
+- **Requirements:** FR-TRN-011, 012, 014..017, FR-AUD-005, 006, FR-CFG-006; NFR-REL-002, NFR-SEC-005.
+- **Tasks:**
+  - `AudioBuffer` buffers temporarily up to 10 minutes (encrypted temporary file); catch-up translation inserted at the correct time; delete the temporary file.
+  - Beyond 10 minutes, record a gap.
+  - "Chưa dịch" (Not translated yet) sentences are re-translated automatically; warning after 30 seconds of silence; microphone unplugged.
+  - Key rejected / quota exhausted.
+  - Duplicate sentence filtering between the microphone and system audio (ADR-002).
 - **AT-C09:**
-  - Unit/E2E với Fake có chế độ "mất mạng": mất 2 phút → đủ câu sau khi có mạng; mất 12 phút → có khoảng trống đúng thời lượng; file tạm bị xóa.
-  - Lỗi 401 từ provider → thông báo đúng.
-- **Ước tính:** 2 ngày.
+  - Unit/E2E with a Fake that has a "mất mạng" (network loss) mode: 2-minute loss → all sentences present once the network is back; 12-minute loss → a gap of the correct duration; the temporary file is deleted.
+  - 401 error from the provider → correct notification.
+- **Estimate:** 2 days.
 
-### C13: Lịch sử và sửa bản ghi
-- **Yêu cầu:** FR-HIS-001..012, FR-SPK-002, 003 (sau họp), FR-DSP-010 (sau họp).
-- **Việc cần làm:**
-  - Danh sách + tìm kiếm FTS5 (tên, khách, khoảng ngày, từ khóa).
-  - Chi tiết cuộc họp; sửa lời gốc (hỏi dịch lại), sửa bản dịch, đánh dấu "đã sửa".
-  - Sửa thông tin cuộc họp; xóa nhiều có xác nhận; trạng thái Gián đoạn.
+### C13: History and transcript editing
+- **Requirements:** FR-HIS-001..012, FR-SPK-002, 003 (after the meeting), FR-DSP-010 (after the meeting).
+- **Tasks:**
+  - List + FTS5 search (name, customer, date range, keyword).
+  - Meeting details; edit source text (asks whether to re-translate), edit translation, "đã sửa" (edited) marker.
+  - Edit meeting information; bulk delete with confirmation; Interrupted status.
 - **AT-C13:**
-  - E2E: tìm từ khóa ra đúng cuộc họp; sửa câu → đánh dấu "đã sửa" và memo tạo lại dùng nội dung mới; không xóa được cuộc họp đang họp.
-- **Ước tính:** 2 ngày.
+  - E2E: keyword search finds the right meeting; editing a sentence → marked "đã sửa" (edited) and a regenerated memo uses the new content; a meeting in progress cannot be deleted.
+- **Estimate:** 2 days.
 
-### C14: Xuất Word
-- **Yêu cầu:** FR-EXP-001..007; NFR-L10N-001.
-- **Việc cần làm:**
-  - Thư viện `docx`: thông tin cuộc họp, memo, bản ghi dạng bảng (giờ, người nói, gốc, dịch); câu quan trọng in đậm/tô màu; ghi chú.
-  - Font hỗ trợ tiếng Việt và tiếng Nhật.
-  - Lỗi lưu file thì chọn lại.
+### C14: Word export
+- **Requirements:** FR-EXP-001..007; NFR-L10N-001.
+- **Tasks:**
+  - `docx` library: meeting information, memo, transcript as a table (time, speaker, source, translation); important sentences in bold/highlighted; notes.
+  - Font supporting Vietnamese and Japanese.
+  - On file save error, choose again.
 - **AT-C14:**
-  - Unit: file sinh ra mở được, đọc lại bằng thư viện có đủ số câu.
-  - Test tay: mở bằng Word/LibreOffice, chữ Nhật và tiếng Việt hiển thị đúng.
-- **Ước tính:** 1 ngày.
+  - Unit: the generated file opens, and reading it back with the library yields the full sentence count.
+  - Manual test: open in Word/LibreOffice, Japanese and Vietnamese text display correctly.
+- **Estimate:** 1 day.
 
-### C10: Từ điển thuật ngữ
-- **Yêu cầu:** FR-GLO-001..005, FR-GLO-008..013; NFR-ACC-005.
-- **Việc cần làm:**
-  - Quản lý bộ và thuật ngữ; báo trùng.
-  - File Excel mẫu (`exceljs`); nhập có báo dòng lỗi, sai mẫu thì không nhập dòng nào; xuất đúng mẫu.
-  - Bôi đen trong bản ghi → thêm vào từ điển.
-  - Đưa từ điển vào phrase list của STT và prompt dịch.
+### C10: Term glossary
+- **Requirements:** FR-GLO-001..005, FR-GLO-008..013; NFR-ACC-005.
+- **Tasks:**
+  - Manage glossaries and terms; report duplicates.
+  - Excel template file (`exceljs`); import reports error rows, a wrong template imports no rows; export matches the template.
+  - Select text in the transcript → add to the glossary.
+  - Feed the glossary into the STT phrase list and the translation prompt.
 - **AT-C10:**
-  - Unit: nhập file có 3 dòng lỗi → báo đúng 3 dòng; xuất rồi nhập lại ra cùng dữ liệu.
-  - Eval: thuật ngữ được dịch đúng 100% trên bộ mẫu (NT-04).
-- **Ước tính:** 2 ngày.
+  - Unit: importing a file with 3 error rows → exactly those 3 rows reported; export then re-import yields the same data.
+  - Eval: terms translated 100% correctly on the sample set (NT-04).
+- **Estimate:** 2 days.
 
-### C11: Cửa sổ nhỏ luôn nổi
-- **Yêu cầu:** FR-DSP-011, 012.
-- **Việc cần làm:** BrowserWindow `alwaysOnTop`, kéo thả, hiện bản dịch 3 câu gần nhất; bật/tắt không gián đoạn cuộc họp.
-- **AT-C11:** test tay khi Zoom/Teams toàn màn hình trên cả 3 OS (macOS cần mức `screen-saver` / `floating`).
-- **Ước tính:** 1 ngày.
+### C11: Always-on-top mini window
+- **Requirements:** FR-DSP-011, 012.
+- **Tasks:** BrowserWindow `alwaysOnTop`, drag and drop, shows the translations of the 3 most recent sentences; toggling it does not interrupt the meeting.
+- **AT-C11:** manual test with Zoom/Teams in full screen on all 3 OSes (macOS needs the `screen-saver` / `floating` level).
+- **Estimate:** 1 day.
 
-### C15: Kiểm tra thiết bị và khôi phục cuộc họp gián đoạn
-- **Yêu cầu:** FR-SYS-006, 007, FR-MEET-016, FR-HIS-011 (luồng mở app).
-- **Việc cần làm:**
-  - Màn Kiểm tra thiết bị (thu thử, mức âm, nhận dạng thử, kiểm tra mạng + key).
-  - Khi mở app có cuộc họp Gián đoạn → hỏi Tiếp tục / Kết thúc.
-- **AT-C15:** E2E: giết tiến trình giữa cuộc họp → mở lại có hộp hỏi; chọn Tiếp tục thì ghi tiếp cùng cuộc họp.
-- **Ước tính:** 1 ngày.
+### C15: Device check and recovery of interrupted meetings
+- **Requirements:** FR-SYS-006, 007, FR-MEET-016, FR-HIS-011 (app launch flow).
+- **Tasks:**
+  - Device Check screen (test recording, level meter, test recognition, network + key check).
+  - When the app opens with an Interrupted meeting → ask Tiếp tục / Kết thúc (Continue / End).
+- **AT-C15:** E2E: kill the process mid-meeting → reopening shows the prompt dialog; choosing Tiếp tục (Continue) keeps recording into the same meeting.
+- **Estimate:** 1 day.
 
-### C16: Đóng gói, cập nhật, gỡ cài đặt
-- **Yêu cầu:** FR-SYS-001..005, FR-SYS-009; NFR-SEC-003, NFR-COMP-001.
-- **Việc cần làm:**
+### C16: Packaging, updates, uninstall
+- **Requirements:** FR-SYS-001..005, FR-SYS-009; NFR-SEC-003, NFR-COMP-001.
+- **Tasks:**
   - electron-builder: NSIS, DMG (x64 + arm64), AppImage + deb.
-  - `electron-updater` qua GitHub Releases; không cài cập nhật khi đang họp; cập nhật lỗi thì giữ bản cũ.
-  - Hỏi xóa dữ liệu khi gỡ cài (NSIS custom script; macOS/Linux: nút "Xóa toàn bộ dữ liệu" trong Cài đặt vì DMG/AppImage không có trình gỡ).
-  - Workflow phát hành khi tạo tag.
-- **AT-C16:** cài mới trên 3 OS; phát hành v0.1.1 → app v0.1.0 báo có bản mới và cập nhật, dữ liệu còn nguyên.
-- **Lưu ý:**
-  - Trên macOS không ký số thì auto-update có thể không chạy. Chấp nhận báo bản mới + tải tay, hoặc mua Apple Developer ID.
-  - FR-SYS-009 trên macOS/Linux được hiện thực bằng nút trong Cài đặt: cần bạn chấp nhận lệch này (TBD-13).
-- **Ước tính:** 2 ngày.
+  - `electron-updater` via GitHub Releases; no update installation during a meeting; on update failure keep the old version.
+  - Ask about deleting data on uninstall (NSIS custom script; macOS/Linux: a "Xóa toàn bộ dữ liệu" (Delete all data) button in Settings, because DMG/AppImage have no uninstaller).
+  - Release workflow on tag creation.
+- **AT-C16:** fresh install on 3 OSes; release v0.1.1 → app v0.1.0 reports the new version and updates, data intact.
+- **Notes:**
+  - On macOS without code signing, auto-update may not work. Accept new-version notification + manual download, or buy an Apple Developer ID.
+  - FR-SYS-009 on macOS/Linux is implemented as a button in Settings: you need to accept this deviation (TBD-13).
+- **Estimate:** 2 days.
 
-### C17: Kiểm thử phi chức năng và hoàn thiện
-- **Yêu cầu:** NFR-CAP-001, NFR-PERF-004, NFR-PERF-005, NFR-COMP-001, 002, NFR-OBS-001, NFR-USE-001, NFR-ACC-001, 002 (chạy lại trên bản hoàn chỉnh).
-- **Việc cần làm:**
-  - `scripts/soak.ts`: phát lại âm thanh 4 giờ, đo CPU/RAM/độ trễ theo thời gian, độ trễ kiểm tra theo ngữ cảnh và mức tiêu hao hạn mức gói Claude (có chạm giới hạn không).
-  - Ma trận tương thích 3 OS × Zoom/Teams/Meet.
-  - Kiểm tra log không chứa nội dung họp/key.
-  - Rà lại chữ tiếng Việt trên giao diện.
-- **NT:** NT-05..NT-11 (mục 5).
-- **Ước tính:** 2 ngày.
+### C17: Non-functional testing and polish
+- **Requirements:** NFR-CAP-001, NFR-PERF-004, NFR-PERF-005, NFR-COMP-001, 002, NFR-OBS-001, NFR-USE-001, NFR-ACC-001, 002 (rerun on the complete build).
+- **Tasks:**
+  - `scripts/soak.ts`: replay 4 hours of audio, measure CPU/RAM/latency over time, context check latency and Claude plan quota consumption (whether the limit is hit).
+  - Compatibility matrix 3 OSes × Zoom/Teams/Meet.
+  - Verify logs contain no meeting content/keys.
+  - Review the Vietnamese text in the UI.
+- **NT:** NT-05..NT-11 (section 5).
+- **Estimate:** 2 days.
 
-### C18: Dùng thật (UAT cá nhân)
-- **Việc cần làm:**
-  - Dùng trong 3–5 cuộc họp thật (có thông báo cho người tham gia).
-  - Ghi lỗi vào `docs/test-log.md`; sửa lỗi chặn; điều chỉnh prompt dịch/memo theo lỗi thực tế.
-- **Điều kiện xong:** không còn lỗi chặn; memo dùng được với sửa ít.
-- **Ước tính:** 3 ngày (rải theo lịch họp).
+### C18: Real use (personal UAT)
+- **Tasks:**
+  - Use in 3–5 real meetings (with participants notified).
+  - Log bugs in `docs/test-log.md`; fix blocking bugs; tune the translation/memo prompts based on real errors.
+- **Done when:** no blocking bugs remain; the memo is usable with few edits.
+- **Estimate:** 3 days (spread across the meeting schedule).
 
-## 4. Rủi ro và phương án
+## 4. Risks and mitigations
 
-| ID | Rủi ro | Khả năng / ảnh hưởng | Phương án |
+| ID | Risk | Likelihood / impact | Mitigation |
 |---|---|---|---|
-| R-01 | Không thu được âm thanh hệ thống trên macOS/Linux | Trung bình / Cao | Helper Swift ScreenCaptureKit; Linux dùng `parec`. Cùng lắm: macOS bản đầu chỉ hỗ trợ micro (cần bạn đồng ý đổi phạm vi) |
-| R-02 | STT tiếng Việt / phân biệt người nói chưa đủ tốt | Trung bình / Cao | Đo Soniox bằng `eval-stt` ở C02; thử tắt endpoint detection (`--no-endpoint`) nếu người nói kém; `context.terms` từ từ điển; khuyến nghị micro tốt; adapter cho phép đổi nhà cung cấp |
-| R-03 | Bản dịch máy (Soniox) sai nhiều (kính ngữ Nhật, đại từ), người dùng đọc nhầm trước khi Claude sửa | Trung bình / Trung bình | Nhãn "chưa kiểm tra" rõ ràng; kiểm tra theo lô nhỏ; câu bị sửa được làm nổi bật |
-| R-04 | Hết hạn mức gói Claude giữa cuộc họp dài | Trung bình / Trung bình | Giữ bản dịch máy, kiểm tra bù sau họp (FR-TRN-021, 022); đo mức tiêu hao ở C17; tăng kích thước lô nếu cần |
-| R-05 | CON-03 "không lưu" không đạt với tài khoản cá nhân | Cao / Trung bình | TBD-12: nới CON-03 hoặc tránh dùng với cuộc họp mật |
-| R-06 | Không có máy Windows/macOS để test âm thanh | Trung bình / Cao | Mượn máy thật cho C01, C11, C16, C17; CI chỉ build và test unit |
-| R-07 | Micro thu lại tiếng loa → câu trùng | Cao / Thấp | Tai nghe; echoCancellation; lọc trùng ở C09 |
-| R-08 | Code AI viết thiếu kiểm soát, lỗi tích tụ | Trung bình / Trung bình | Test bắt buộc mỗi chunk, Fake provider, CI, review cuối mỗi mốc |
-| R-09 | Pháp lý khi ghi họp với khách (TBD-06) | Trung bình / Cao | Luôn thông báo; hỏi trước với khách có NDA; không dùng nếu khách từ chối |
-| R-10 | Không ký số → cảnh báo bảo mật, auto-update macOS không chạy | Cao / Thấp | Chấp nhận cho dùng cá nhân; mua chứng chỉ khi cần |
-| R-11 | Chi phí Soniox cao hơn ước tính (giá dịch chưa rõ, chế độ "cả hai" gấp đôi) | Trung bình / Thấp (~$0,18/giờ/nguồn) | Hiển thị giờ đã dùng (C05); tắt chế độ "cả hai" khi không cần; đối chiếu hóa đơn tháng đầu; dự phòng Azure Translator cho phần dịch |
-| R-14 | Soniox đổi giao thức / model (vd `stt-rt-v5` tự chuyển sang v6 từ 2026-12-15; trường `api_key` bị từ chối từ 2027-01-15) | Trung bình / Trung bình | Bọc trong `SonioxSttProvider`; ghi phiên bản đã kiểm chứng; test socket giả bám tài liệu |
-| R-12 | Claude Code đổi cờ dòng lệnh hoặc hành vi sau khi cập nhật | Trung bình / Trung bình | Bọc trong `ClaudeCodeRunner`; test kiểm tra trên phiên bản đang cài; ghi phiên bản đã kiểm chứng |
-| R-13 | Dùng gói Claude cho việc gọi tự động bị giới hạn chặt hơn hoặc điều khoản thay đổi | Thấp–Trung bình / Trung bình | Chỉ dùng cá nhân; interface `Translator` / `MemoGenerator` cho phép chuyển sang Claude API khi cần |
+| R-01 | System audio cannot be captured on macOS/Linux | Medium / High | Swift ScreenCaptureKit helper; Linux uses `parec`. Worst case: the first macOS release supports the microphone only (requires your agreement to the scope change) |
+| R-02 | Vietnamese STT / speaker diarization not good enough | Medium / High | Measure Soniox with `eval-stt` in C02; try disabling endpoint detection (`--no-endpoint`) if speaker accuracy is poor; `context.terms` from the glossary; recommend a good microphone; the adapter allows switching providers |
+| R-03 | Machine translation (Soniox) has many errors (Japanese honorifics, pronouns), the user misreads before Claude fixes it | Medium / Medium | Clear "chưa kiểm tra" (not checked) label; check in small batches; corrected sentences are highlighted |
+| R-04 | Claude plan quota exhausted mid-way through a long meeting | Medium / Medium | Keep the machine translation, catch-up check after the meeting (FR-TRN-021, 022); measure consumption in C17; increase batch size if needed |
+| R-05 | CON-03 "no retention" cannot be met with a personal account | High / Medium | TBD-12: relax CON-03 or avoid use in confidential meetings |
+| R-06 | No Windows/macOS machine to test audio | Medium / High | Borrow real machines for C01, C11, C16, C17; CI only builds and runs unit tests |
+| R-07 | Microphone picks up speaker output → duplicate sentences | High / Low | Headphones; echoCancellation; duplicate filtering in C09 |
+| R-08 | AI-written code lacks control, bugs accumulate | Medium / Medium | Mandatory tests per chunk, Fake providers, CI, review at the end of each milestone |
+| R-09 | Legal issues with recording meetings with customers (TBD-06) | Medium / High | Always notify; ask in advance with customers under NDA; do not use if the customer refuses |
+| R-10 | No code signing → security warnings, macOS auto-update does not work | High / Low | Accept for personal use; buy a certificate when needed |
+| R-11 | Soniox cost higher than estimated (translation price unclear, "cả hai" (both) mode doubles it) | Medium / Low (~$0.18/hour/source) | Show hours used (C05); turn off "cả hai" mode when not needed; reconcile the first month's invoice; Azure Translator fallback for translation |
+| R-14 | Soniox changes its protocol / model (e.g. `stt-rt-v5` automatically switches to v6 from 2026-12-15; the `api_key` field rejected from 2027-01-15) | Medium / Medium | Wrapped in `SonioxSttProvider`; record the verified version; fake socket tests follow the documentation |
+| R-12 | Claude Code changes CLI flags or behaviour after an update | Medium / Medium | Wrapped in `ClaudeCodeRunner`; tests check against the installed version; record the verified version |
+| R-13 | Using the Claude plan for automated calls gets more tightly limited or the terms change | Low–Medium / Medium | Personal use only; the `Translator` / `MemoGenerator` interfaces allow switching to the Claude API when needed |
 
-## 5. Kiểm thử phi chức năng (NT)
+## 5. Non-functional tests (NT)
 
-| NT | NFR | Cách đo | Ngưỡng (tạm, theo SRS v1.1) | Chunk |
+| NT | NFR | Measurement method | Threshold (provisional, per SRS v1.1) | Chunk |
 |---|---|---|---|---|
-| NT-01 | NFR-ACC-001, 002 | Chấm CSV trên bộ mẫu TBD-02: bản dịch máy (C03) và bản sau kiểm tra (C19) | Bản sau kiểm tra ≥ 90% câu đúng ý (âm thanh rõ); bản dịch máy và phòng ồn chỉ báo cáo | C03, C19, C17 |
-| NT-02 | NFR-ACC-003, 004 | `eval-stt` | JA CER ≤ 10%, EN WER ≤ 10%, VI WER ≤ 15%; người nói đúng ≥ 85% câu | C02 |
-| NT-03 | NFR-PERF-001, 002 | `eval-latency` | Chữ tạm đầu ≤ 1,5 giây; ≥ 90% câu dịch ≤ 3 giây, ≥ 99% ≤ 5 giây | C02, C03, C17 |
-| NT-04 | NFR-ACC-005 | `eval-mt` với từ điển | 100% thuật ngữ nhận dạng đúng thì dịch đúng | C10 |
-| NT-05 | NFR-CAP-001, NFR-PERF-004 | `soak` 4 giờ | Không treo/thoát; NT-03 vẫn đạt; CPU TB ≤ 15%, RAM ≤ 600 MB | C17 |
-| NT-06 | NFR-REL-001, 002 | Giết tiến trình; giả lập mất mạng | Mất ≤ 10 giây; dịch bù đủ trong 10 phút | C04, C09 |
-| NT-07 | NFR-SEC-001, 002, 003, 005, NFR-OBS-001 | Chép DB sang máy khác; grep log; kiểm tra file tạm; kiểm tra kết nối HTTPS | Không đọc được; log sạch; file tạm bị xóa; mọi kết nối mã hóa | C04, C05, C09, C16, C17 |
-| NT-08 | NFR-COMP-001, 002 | Ma trận 3 OS × Zoom/Teams/Meet | Thu được âm thanh ở mọi ô | C01, C17 |
-| NT-09 | NFR-L10N-001 | Xem giao diện và file Word | Không lỗi font Việt/Nhật | C14, C17 |
-| NT-11 | NFR-PERF-005 | Đo thời gian từ lúc câu chốt tới lúc có trạng thái kiểm tra | ≥ 90% câu ≤ 30 giây khi Claude Code khả dụng | C19, C17 |
-| NT-10 | NFR-SEC-004, NFR-PERF-003, NFR-USE-001 | Rà điều khoản; đo thời gian memo; rà giao diện | Ghi kết luận; memo 1 giờ ≤ 60 giây, 4 giờ ≤ 3 phút; giao diện 100% tiếng Việt | C02, C03, C12, C17 |
+| NT-01 | NFR-ACC-001, 002 | Score CSV on the TBD-02 sample set: machine translation (C03) and post-check version (C19) | Post-check version ≥ 90% of sentences with correct meaning (clear audio); machine translation and noisy room are report only | C03, C19, C17 |
+| NT-02 | NFR-ACC-003, 004 | `eval-stt` | JA CER ≤ 10%, EN WER ≤ 10%, VI WER ≤ 15%; speaker correct for ≥ 85% of sentences | C02 |
+| NT-03 | NFR-PERF-001, 002 | `eval-latency` | First draft text ≤ 1.5 seconds; ≥ 90% of sentences translated ≤ 3 seconds, ≥ 99% ≤ 5 seconds | C02, C03, C17 |
+| NT-04 | NFR-ACC-005 | `eval-mt` with glossary | 100% of correctly recognised terms are translated correctly | C10 |
+| NT-05 | NFR-CAP-001, NFR-PERF-004 | 4-hour `soak` | No hang/crash; NT-03 still passes; average CPU ≤ 15%, RAM ≤ 600 MB | C17 |
+| NT-06 | NFR-REL-001, 002 | Kill the process; simulate network loss | ≤ 10 seconds lost; catch-up translation complete within 10 minutes | C04, C09 |
+| NT-07 | NFR-SEC-001, 002, 003, 005, NFR-OBS-001 | Copy the DB to another machine; grep logs; check temporary files; check HTTPS connections | Unreadable; logs clean; temporary files deleted; all connections encrypted | C04, C05, C09, C16, C17 |
+| NT-08 | NFR-COMP-001, 002 | Matrix 3 OSes × Zoom/Teams/Meet | Audio captured in every cell | C01, C17 |
+| NT-09 | NFR-L10N-001 | Inspect the UI and the Word file | No Vietnamese/Japanese font issues | C14, C17 |
+| NT-11 | NFR-PERF-005 | Measure the time from sentence finalisation to check status available | ≥ 90% of sentences ≤ 30 seconds when Claude Code is available | C19, C17 |
+| NT-10 | NFR-SEC-004, NFR-PERF-003, NFR-USE-001 | Review terms; measure memo time; review the UI | Conclusion recorded; 1-hour memo ≤ 60 seconds, 4-hour ≤ 3 minutes; UI 100% Vietnamese | C02, C03, C12, C17 |

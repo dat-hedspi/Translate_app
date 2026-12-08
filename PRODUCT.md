@@ -6,64 +6,64 @@
 
 web
 
-(Ứng dụng desktop Electron cho Windows, macOS, Linux; giao diện là React chạy trong Chromium. Không có bản web hay mobile.)
+(Electron desktop app for Windows, macOS, Linux; the UI is React running in Chromium. There is no web or mobile version.)
 
 ## Users
 
-- **Người dùng chính:** chủ dự án, dùng trong các cuộc họp công việc của chính mình với khách nói tiếng Nhật hoặc tiếng Anh. Có thể không hiểu tiếng của khách. Vừa nghe, vừa nói, vừa liếc màn hình để hiểu khách vừa nói gì.
-- **Phiên dịch viên** (khi có): dùng cùng chức năng để đối chiếu bản dịch của mình.
-- **Khách hàng:** chỉ là người nói, không thao tác và không xem app.
+- **Primary user:** the project owner, using it in their own business meetings with clients who speak Japanese or English. May not understand the client's language. Listens, speaks and glances at the screen at the same time to understand what the client just said.
+- **Interpreter** (when present): uses the same features to cross-check their own translation.
+- **Client:** only a speaker; does not operate or look at the app.
 
 ## Product Purpose
 
-Nghe cuộc họp (trực tiếp qua micro, hoặc online qua âm thanh của máy), hiển thị realtime lời gốc và bản dịch thành hai khung song song, lưu toàn bộ cuộc họp trên máy và tạo memo tiếng Việt sau họp.
+Listen to a meeting (in person through the microphone, or online through the computer's audio), show the source text and the translation in real time in two side-by-side panels, save the whole meeting on the machine and create a Vietnamese memo after the meeting.
 
-Thành công là khi người dùng hiểu khách nói gì gần như ngay lập tức, tin được bản dịch đủ để đối chiếu với phiên dịch viên, không mất thông tin nào sau họp, và không phải tự viết biên bản.
+Success is when the user understands what the client said almost immediately, trusts the translation enough to cross-check it with an interpreter, loses no information after the meeting, and does not have to write the minutes themselves.
 
 ## Positioning
 
-Bản dịch máy realtime (Soniox) được Claude Code chạy nền kiểm tra lại theo ngữ cảnh cuộc họp: câu nào dịch chưa hợp lý được thay ngay trong ô dịch, và người dùng thấy rõ câu nào đã được kiểm tra hay đã được sửa. Mọi dữ liệu nằm trên máy người dùng, mã hóa, không có máy chủ trung tâm.
+Real-time machine translation (Soniox) is re-checked in the background by Claude Code against the meeting context: any sentence translated poorly is replaced immediately in the translation cell, and the user can clearly see which sentences have been checked or corrected. All data stays on the user's machine, encrypted, with no central server.
 
 ## Operating Context
 
-- **Họp trực tiếp:** laptop đặt trên bàn trước mặt người dùng, đọc ở khoảng 50–70 cm. Khách ngồi đối diện hoặc bên cạnh và **có thể liếc thấy màn hình**.
-- **Họp online:** Zoom / Teams / Meet chạy trên cùng máy. Người dùng **thỉnh thoảng chia sẻ màn hình**, nên cửa sổ app phải dễ phân biệt, không dễ bị chia sẻ nhầm. Có cửa sổ nhỏ luôn nổi để vẫn theo dõi được bản dịch.
-- Người dùng đọc lướt trong lúc đang trò chuyện: mỗi lần nhìn chỉ vài giây, rồi quay lại nhìn khách.
-- Phòng họp có tiếng ồn, nhiều người nói. Cần Internet.
-- Sau họp: xem lại lịch sử, sửa bản ghi, sửa memo, xuất Word để chia sẻ.
+- **In-person meeting:** the laptop sits on the table in front of the user, read at about 50–70 cm. The client sits opposite or beside them and **may glance at the screen**.
+- **Online meeting:** Zoom / Teams / Meet runs on the same machine. The user **occasionally shares their screen**, so the app window must be easy to tell apart and hard to share by mistake. There is an always-on-top mini window so the translation can still be followed.
+- The user skims while talking: each look lasts only a few seconds, then they look back at the client.
+- Meeting rooms are noisy, with several speakers. Internet is required.
+- After the meeting: review history, edit the transcript, edit the memo, export to Word to share.
 
 ## Capabilities and Constraints
 
-- Ngôn ngữ: Việt, Anh, Nhật. Mỗi cuộc họp chọn một ngôn ngữ nguồn và một ngôn ngữ đích, đảo chiều được trong lúc họp.
-- Nguồn âm: micro, âm thanh hệ thống, hoặc cả hai.
-- Trạng thái câu: chữ tạm khi đang nói, câu chốt; bản dịch "Dịch máy (chưa kiểm tra)", "Đã kiểm tra", "Đã sửa theo ngữ cảnh"; câu "có thể chưa chính xác"; câu khác ngôn ngữ nguồn thì không dịch.
-- Người nói tự gắn nhãn "Người nói N", đổi tên được.
-- Trong lúc họp: tạm dừng / tiếp tục, đảo chiều, đổi nguồn âm, đánh dấu câu quan trọng, ghi chú tay, cửa sổ nhỏ luôn nổi, chỉnh cỡ chữ và bố cục trái-phải / trên-dưới.
-- Giao diện **100% tiếng Việt**. Nội dung hiển thị gồm cả chữ Nhật (kanji, kana) và chữ Việt có dấu.
-- Dữ liệu trên máy, mã hóa. Cần key Soniox; Claude Code (gói của người dùng) là tùy chọn: thiếu thì app vẫn họp được, chỉ không kiểm tra bản dịch.
-- Không có tài khoản, không đăng nhập, không phân quyền, không tính phí.
-- Yêu cầu chi tiết có ID: `docs/srs.md`; luồng: `docs/use-cases.md`.
+- Languages: Vietnamese, English, Japanese. Each meeting picks one source language and one target language, and the direction can be swapped during the meeting.
+- Audio source: microphone, system audio, or both.
+- Sentence states: provisional text while speaking, finalised sentence; translation "Dịch máy (chưa kiểm tra)" (Machine translation (not checked)), "Đã kiểm tra" (Checked), "Đã sửa theo ngữ cảnh" (Corrected by context); sentence "có thể chưa chính xác" (may be inaccurate); sentences in a language other than the source language are not translated.
+- Speakers are labelled automatically "Người nói N" (Speaker N) and can be renamed.
+- During the meeting: pause / resume, swap direction, change audio source, mark important sentences, handwritten notes, always-on-top mini window, adjust font size and left-right / top-bottom layout.
+- The UI is **100% Vietnamese**. Displayed content includes Japanese script (kanji, kana) and Vietnamese with diacritics.
+- Data on the machine, encrypted. A Soniox key is required; Claude Code (the user's plan) is optional: without it the app can still run meetings, it just does not check translations.
+- No accounts, no login, no permissions, no billing.
+- Detailed requirements with IDs: `docs/srs.md`; flows: `docs/use-cases.md`.
 
 ## Brand Commitments
 
-- Tên app: **Dịch họp**. Không có logo hay màu bắt buộc.
-- **Nền tối** cho toàn bộ app (người dùng chọn ngày 2026-12-07 để đỡ mỏi mắt khi nhìn lâu trong họp). Không có bản nền sáng.
+- App name: **Dịch họp** (Meeting Translator). No mandatory logo or colour.
+- **Dark background** for the whole app (chosen by the user on 2026-12-07 to reduce eye strain during long viewing in meetings). There is no light version.
 
 ## Evidence on Hand
 
-- Chưa có ảnh chụp, người dùng thật, số liệu độ chính xác hay lời nhận xét nào. Không được bịa số liệu hay lời khen.
-- Số đo độ chính xác sẽ có trong `docs/poc-stt.md` sau khi chạy bộ đo.
+- No screenshots, real users, accuracy figures or testimonials yet. Do not fabricate figures or praise.
+- Accuracy measurements will be in `docs/poc-stt.md` after the measurement suite is run.
 
 ## Product Principles
 
-1. **Đọc được trong một cái liếc.** Bản dịch mới nhất luôn dễ tìm và dễ đọc nhất trên màn hình; mọi thứ khác lùi lại phía sau.
-2. **Kín đáo trước mặt khách.** Khách có thể nhìn thấy màn hình, nên giao diện không phô trương, không gây chú ý, không hiện cảnh báo ồn ào khi không cần.
-3. **Nói thật về độ tin cậy.** Luôn cho thấy câu nào là dịch máy, câu nào đã kiểm tra, câu nào có thể sai. Không làm bản dịch trông chắc chắn hơn thực tế.
-4. **Không làm mất gì.** Mọi thứ tự lưu; lỗi mạng hay dịch vụ được báo rõ cách xử lý nhưng không chặn cuộc họp khi không cần.
-5. **Ít thao tác trong lúc họp.** Những việc làm trong lúc họp phải bấm được nhanh, không cần đọc kỹ.
+1. **Readable at a glance.** The latest translation is always the easiest thing to find and read on screen; everything else steps back.
+2. **Discreet in front of the client.** The client may see the screen, so the UI is not showy, does not draw attention, and does not show noisy warnings when not needed.
+3. **Honest about reliability.** Always show which sentences are machine-translated, which have been checked, and which may be wrong. Never make a translation look more certain than it is.
+4. **Lose nothing.** Everything saves automatically; network or service errors clearly say how to handle them but do not block the meeting unless necessary.
+5. **Few actions during the meeting.** Things done during a meeting must be quick to click, without careful reading.
 
 ## Accessibility & Inclusion
 
-- Cỡ chữ hai khung chỉnh được và được nhớ cho lần sau (FR-DSP-008).
-- Chữ Nhật và chữ Việt có dấu phải hiển thị rõ ở cỡ nhỏ nhất cho phép.
-- Không dùng chỉ màu sắc để báo trạng thái câu; luôn có chữ hoặc biểu tượng đi kèm.
+- The font size of the two panels is adjustable and remembered for next time (FR-DSP-008).
+- Japanese text and Vietnamese with diacritics must display clearly at the smallest allowed size.
+- Never use colour alone to signal sentence state; always pair it with text or an icon.

@@ -4,6 +4,11 @@
   "private": true,
   "description": "Ứng dụng dịch realtime cho cuộc họp (Việt, Anh, Nhật)",
   "author": "translate-app",
+  "homepage": "https://github.com/dat-hedspi/Translate_app",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dat-hedspi/Translate_app.git"
+  },
   "main": "out/main/index.js",
   "engines": {
     "node": ">=24"
@@ -23,9 +28,9 @@
     "dist:dir": "npm run build && electron-builder --dir",
     "eval:stt": "tsx --tsconfig tsconfig.node.json scripts/eval-stt.ts",
     "make:stt-sample": "tsx --tsconfig tsconfig.node.json scripts/make-stt-sample.ts",
-    "dist:linux": "npm run build && electron-builder --linux --publish never -c.extraMetadata.homepage=https://github.com/translate-app-local",
+    "dist:linux": "npm run build && electron-builder --linux --publish never",
     "soak": "npm run build && playwright test -c playwright.soak.config.ts",
-    "dist:win": "npm run build && docker run --rm --user \"$(id -u):$(id -g)\" -e HOME=/tmp/home -e ELECTRON_CACHE=/cache/electron -e ELECTRON_BUILDER_CACHE=/cache/electron-builder -v \"$PWD\":/project -v \"$HOME/.cache/electron\":/cache/electron -v \"$HOME/.cache/electron-builder\":/cache/electron-builder -w /project electronuserland/builder:wine bash -c 'mkdir -p /tmp/home && npx electron-builder --win --publish never -c.npmRebuild=false -c.extraMetadata.homepage=https://github.com/translate-app-local'"
+    "dist:win": "npm run build && docker run --rm --user \"$(id -u):$(id -g)\" -e HOME=/tmp/home -e ELECTRON_CACHE=/cache/electron -e ELECTRON_BUILDER_CACHE=/cache/electron-builder -v \"$PWD\":/project -v \"$HOME/.cache/electron\":/cache/electron -v \"$HOME/.cache/electron-builder\":/cache/electron-builder -w /project electronuserland/builder:wine bash -c 'mkdir -p /tmp/home && npx electron-builder --win --publish never -c.npmRebuild=false'"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

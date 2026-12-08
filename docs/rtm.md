@@ -1,165 +1,165 @@
-# Ma trận truy vết yêu cầu (RTM)
+# Requirements Traceability Matrix (RTM)
 
-> Nguồn: docs/srs.md v1.3, docs/use-cases.md, docs/architecture.md, docs/implementation-plan.md · Cập nhật: 2026-12-07
-> **Design ref**: ADR và module trong architecture.md. **Plan ref**: chunk trong implementation-plan.md. **Test ref**: `AT-Cxx` = kiểm thử nghiệm thu của chunk, `NT-xx` = kiểm thử phi chức năng (implementation-plan.md §5). Ghi kết quả test thật thì ghi thêm vào cột Test ref, không ghi đè.
-> Nguồn yêu cầu: `B<n>` = brief gốc; `USER-P<phase>-<n>` = quyết định của người dùng (SRS §1.2, §3.1, §3.3); `CON-xx` = ràng buộc SRS §2.5.
+> Sources: docs/srs.md v1.3, docs/use-cases.md, docs/architecture.md, docs/implementation-plan.md · Updated: 2026-12-07
+> **Design ref**: ADRs and modules in architecture.md. **Plan ref**: chunk in implementation-plan.md. **Test ref**: `AT-Cxx` = acceptance test of the chunk, `NT-xx` = non-functional test (implementation-plan.md §5). When recording actual test results, append them to the Test ref column; do not overwrite.
+> Requirement sources: `B<n>` = original brief; `USER-P<phase>-<n>` = user decision (SRS §1.2, §3.1, §3.3); `CON-xx` = constraint in SRS §2.5.
 
-| Req ID | Yêu cầu (tóm tắt) | Ưu tiên | Trạng thái | Nguồn | Use case | Design ref | Plan ref | Test ref |
+| Req ID | Requirement (summary) | Priority | Status | Source | Use case | Design ref | Plan ref | Test ref |
 | :----- | :---------------- | :------ | :--------- | :---- | :------- | :--------- | :------- | :------- |
-| FR-MEET-001 | Khi người dùng tạo cuộc họp mới → cho nhập tên cuộc họp, giá trị mặc định là ngày giờ tạo | Must | Active | B7, USER-P2-4 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
-| FR-MEET-002 | Khi người dùng tạo cuộc họp mới → cho nhập các thông tin không bắt buộc: khách hàng/công ty, người t… | Must | Active | USER-P2-4 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
-| FR-MEET-003 | Khi người dùng tạo cuộc họp mới → yêu cầu chọn một ngôn ngữ nguồn và một ngôn ngữ đích trong {Tiếng … | Must | Active | B2, B3, USER-P2-2 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
-| FR-MEET-004 | Nếu ngôn ngữ nguồn trùng ngôn ngữ đích → không cho bắt đầu cuộc họp và báo người dùng chọn lại | Must | Active | B3 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
-| FR-MEET-005 | Khi người dùng tạo cuộc họp mới → yêu cầu chọn nguồn âm: micro, âm thanh hệ thống, hoặc cả hai | Must | Active | USER-P1-2, USER-P2-5 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
-| FR-MEET-006 | Khi người dùng mở màn hình tạo cuộc họp → điền sẵn ngôn ngữ nguồn, ngôn ngữ đích, nguồn âm và thiết … | Should | Active | USER-P2-4 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
-| FR-MEET-007 | Khi người dùng bấm Bắt đầu → hiển thị lời nhắc thông báo cho người tham gia rằng cuộc họp sẽ được gh… | Must | Active | USER-P2-4, USER-P1-6 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
-| FR-MEET-008 | Khi người dùng xác nhận lời nhắc → bắt đầu thu âm, nhận dạng và dịch, và chuyển cuộc họp sang trạng … | Must | Active | B1 | UC-02 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
-| FR-MEET-009 | Khi người dùng bấm Tạm dừng → ngừng thu âm, ngừng gửi âm thanh tới dịch vụ bên thứ 3 và chuyển cuộc … | Must | Active | USER-P2-4 | UC-04 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
-| FR-MEET-010 | Trong khi cuộc họp ở trạng thái Tạm dừng → hiển thị rõ trạng thái tạm dừng trên màn hình họp | Must | Active | USER-P2-4 | UC-04 | ADR-007; M-SESSION, UI | C07, C08 | AT-C07, AT-C08 |
-| FR-MEET-011 | Khi người dùng bấm Tiếp tục → tiếp tục thu âm, ghi tiếp vào cùng cuộc họp và chuyển về trạng thái Đa… | Must | Active | USER-P2-4 | UC-04 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
-| FR-MEET-012 | Khi người dùng bấm Đảo chiều dịch → hoán đổi ngôn ngữ nguồn và đích cho các câu nói tiếp theo, giữ n… | Must | Active | USER-P2-2, USER-P2-4 | UC-04 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
-| FR-MEET-013 | Khi người dùng đổi nguồn âm hoặc thiết bị micro trong lúc họp → tiếp tục ghi vào cùng cuộc họp bằng … | Should | Active | USER-P2-4 | UC-04 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
-| FR-MEET-014 | Khi người dùng bấm Kết thúc → yêu cầu xác nhận, sau đó ngừng thu âm, lưu cuộc họp vào lịch sử và chu… | Must | Active | B7 | UC-07 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
-| FR-MEET-015 | Trong khi cuộc họp ở trạng thái Đang họp hoặc Tạm dừng → tự lưu liên tục lời gốc và bản dịch đã có x… | Must | Active | USER-P2-4 | UC-03, UC-08 | ADR-007; M-SESSION, UI | C04 | AT-C04 |
-| FR-MEET-016 | Nếu app bị đóng đột ngột khi cuộc họp chưa kết thúc thì, ở lần mở app kế tiếp → báo có cuộc họp bị g… | Must | Active | USER-P2-4 | UC-08 | ADR-007; M-SESSION, UI | C15 | AT-C15 |
-| FR-MEET-017 | Trong khi đang có một cuộc họp chưa kết thúc → không cho bắt đầu cuộc họp khác | Must | Active | USER-P2-18 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
-| FR-MEET-018 | Khi người dùng đóng cửa sổ app trong khi cuộc họp đang ở trạng thái Đang họp hoặc Tạm dừng → hỏi ngư… | Must | Active | USER-P2-18 | UC-07 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
-| FR-AUD-001 | Khi người dùng chọn nguồn âm có micro → liệt kê các thiết bị micro đang kết nối với máy để người dùn… | Must | Active | USER-P2-5 | UC-01, UC-02 | ADR-002; M-AUDIO | C01, C06 | AT-C01, AT-C06 |
-| FR-AUD-002 | Với nguồn âm "âm thanh hệ thống" được chọn → thu âm thanh đang phát ra trên máy, bao gồm âm thanh củ… | Must | Active | USER-P1-2 | UC-02 | ADR-002; M-AUDIO | C01 | AT-C01 |
-| FR-AUD-003 | Với nguồn âm "cả hai" được chọn → thu đồng thời micro và âm thanh hệ thống trong cùng một cuộc họp | Must | Active | USER-P2-5 | UC-02 | ADR-002; M-AUDIO | C01 | AT-C01 |
-| FR-AUD-004 | Trong khi cuộc họp ở trạng thái Đang họp → hiển thị mức âm lượng đầu vào của từng nguồn âm đang thu | Should | Active | USER-P2-5 | UC-03 | ADR-002; M-AUDIO | C01 | AT-C01 |
-| FR-AUD-005 | Nếu không có âm thanh đầu vào trong 30 giây liên tục (tham số) khi cuộc họp ở trạng thái Đang họp → … | Should | Active | USER-P2-5 | UC-03 | ADR-002; M-AUDIO | C09 | AT-C09 |
-| FR-AUD-006 | Nếu thiết bị micro đang dùng bị ngắt kết nối → cảnh báo ngay, cho chọn thiết bị khác và giữ nguyên p… | Must | Active | USER-P2-5 | UC-04 | ADR-002; M-AUDIO | C09 | AT-C09 |
-| FR-AUD-007 | Nếu hệ điều hành chưa cấp quyền dùng micro hoặc thu âm thanh hệ thống → không bắt đầu cuộc họp, báo … | Must | Active | B4 | UC-01, UC-02 | ADR-002; M-AUDIO | C01 | AT-C01 |
-| FR-TRN-001 | Trong khi cuộc họp ở trạng thái Đang họp → chuyển lời nói thu được thành văn bản lời gốc theo thời g… | Must | Active | B1 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
-| FR-TRN-002 | Trong khi người nói chưa nói hết câu → hiển thị văn bản tạm của câu đó và cập nhật khi nhận thêm lời… | Must | Active | USER-P2-7 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
-| FR-TRN-003 | Khi một câu được nhận dạng xong → chốt nội dung câu và thay thế văn bản tạm bằng nội dung đã chốt | Must | Active | USER-P2-7 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
-| FR-TRN-004 | Khi chốt câu → tách lời nói thành câu và thêm dấu câu phù hợp với ngôn ngữ của câu | Must | Active | USER-P2-7 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
-| FR-TRN-005 | Khi một câu thuộc ngôn ngữ nguồn được chốt → dịch câu đó sang ngôn ngữ đích và hiển thị bản dịch | Must | Active | B1, B3 | UC-03 | ADR-004; M-MT | C03, C07 | AT-C03, AT-C07 |
-| FR-TRN-006 | Trong khi câu thuộc ngôn ngữ nguồn còn ở trạng thái Tạm → hiển thị bản dịch tạm và thay bằng bản dịc… | Should | Active | USER-P2-18 | UC-03 | ADR-004; M-MT | C03, C07 | AT-C03, AT-C07 |
-| FR-TRN-007 | Khi có câu đã dịch chưa được kiểm tra → kiểm tra lại bản dịch của các câu đó theo ngữ cảnh (các câu … | Must | Active | B6, USER-P2-7, USER-P4-6 | UC-03 | ADR-004; M-VERIFY, M-CCRUNNER | C19 | AT-C19 |
-| FR-TRN-008 | Khi nhận dạng và dịch → áp dụng các mục trong từ điển thuật ngữ đang được chọn cho cuộc họp | Must | Active | B6, USER-P2-1 | UC-03 | ADR-004; M-MT | C03, C07 | AT-C03, AT-C07 |
-| FR-TRN-009 | Nếu câu đã chốt không thuộc ngôn ngữ nguồn → hiển thị lời gốc, không dịch, và ghi "Không dịch (khác … | Must | Active | USER-P2-6 | UC-03 | ADR-004; M-MT | C02, C03, C07 | AT-C02, AT-C03, AT-C07 |
-| FR-TRN-010 | Khi một câu được chốt → lưu vào bản ghi cuộc họp: lời gốc, ngôn ngữ, bản dịch, mốc thời gian, nhãn n… | Must | Active | B7 | UC-03 | ADR-005; M-STORE | C04, C07 | AT-C04, AT-C07 |
-| FR-TRN-011 | Nếu dịch một câu thất bại → giữ lời gốc, đánh dấu câu "Chưa dịch" và tự dịch lại khi dịch vụ hoạt độ… | Must | Active | USER-P2-18 | UC-06 | ADR-005, ADR-007; M-SESSION, M-BUFFER | C09 | AT-C09 |
-| FR-TRN-012 | Nếu mất kết nối Internet hoặc dịch vụ bên thứ 3 không phản hồi trong lúc họp → hiển thị cảnh báo mất… | Must | Active | USER-P2-18 | UC-06 | ADR-005, ADR-007; M-SESSION, M-BUFFER | C09 | AT-C09 |
-| FR-TRN-013 | Nếu độ tin cậy nhận dạng của một câu thấp hơn ngưỡng (tham số) → đánh dấu câu đó là "có thể chưa chí… | Should | Active | B6, USER-P2-18 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
-| FR-TRN-014 | Trong khi mất kết nối với dịch vụ bên thứ 3 lúc cuộc họp ở trạng thái Đang họp → tiếp tục thu âm và … | Must | Active | USER-P2-19 | UC-06 | ADR-005, ADR-007; M-SESSION, M-BUFFER | C09 | AT-C09 |
-| FR-TRN-015 | Khi kết nối được khôi phục → nhận dạng và dịch bù phần âm thanh đã giữ tạm, chèn các câu vào đúng vị… | Must | Active | USER-P2-19 | UC-06 | ADR-005, ADR-007; M-SESSION, M-BUFFER | C09 | AT-C09 |
-| FR-TRN-016 | Nếu cuộc họp kết thúc khi vẫn còn âm thanh tạm chưa xử lý → xử lý bù ngay khi có kết nối, rồi mới tạ… | Must | Active | USER-P2-19 | UC-06 | ADR-005, ADR-007; M-SESSION, M-BUFFER | C09, C12 | AT-C09, AT-C12 |
-| FR-TRN-017 | Nếu mất kết nối kéo dài quá 10 phút (tham số) → cảnh báo người dùng, ngừng giữ thêm âm thanh và ghi … | Must | Active | USER-P3-4 | UC-06 | ADR-005, ADR-007; M-SESSION, M-BUFFER | C09 | AT-C09 |
-| FR-TRN-018 | Khi hiển thị một bản dịch → hiển thị trạng thái kiểm tra của câu: "Dịch máy (chưa kiểm tra)", "Đã ki… | Must | Active | USER-P4-6 | UC-03 | ADR-004; M-VERIFY, M-CCRUNNER | C19 | AT-C19 |
-| FR-TRN-019 | Trong khi cuộc họp ở trạng thái Đang họp → gửi các câu chưa kiểm tra đi kiểm tra theo lô, mỗi 20 giâ… | Must | Active | USER-P4-6 | UC-03 | ADR-004; M-VERIFY, M-CCRUNNER | C19 | AT-C19 |
-| FR-TRN-020 | Khi bản dịch của một câu được thay sau kiểm tra → làm nổi bật câu đó trong 5 giây (tham số) và cho n… | Should | Active | USER-P4-6 | UC-03 | ADR-004; M-VERIFY, M-CCRUNNER | C19 | AT-C19 |
-| FR-TRN-021 | Nếu không kiểm tra được (chưa cài/chưa đăng nhập Claude Code, hết hạn mức gói, lỗi) → giữ bản dịch m… | Must | Active | USER-P4-6 | UC-03 | ADR-004; M-VERIFY, M-CCRUNNER | C19 | AT-C19 |
-| FR-TRN-022 | Khi cuộc họp kết thúc → kiểm tra bù mọi câu còn "chưa kiểm tra" trước khi tạo memo; bản dịch người d… | Must | Active | USER-P4-5, USER-P4-6 | UC-07 | ADR-004; M-VERIFY, M-CCRUNNER | C19 | AT-C19 |
-| FR-SPK-001 | Khi chốt một câu → gắn nhãn người nói tự động dạng "Người nói N", cùng một giọng trong một cuộc họp … | Must | Active | USER-P2-1, USER-P2-8 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
-| FR-SPK-002 | Khi người dùng đổi tên một nhãn người nói → áp dụng tên mới cho mọi câu mang nhãn đó trong cuộc họp,… | Must | Active | USER-P2-8 | UC-05, UC-10 | ADR-001; UI, M-STORE | C08, C13 | AT-C08, AT-C13 |
-| FR-SPK-003 | Khi người dùng đổi nhãn người nói của một câu cụ thể → chỉ đổi nhãn của câu đó | Should | Active | USER-P2-18 | UC-05, UC-10 | ADR-001; UI, M-STORE | C08, C13 | AT-C08, AT-C13 |
-| FR-SPK-004 | Với nguồn âm "cả hai" được chọn → ghi nguồn âm (Micro hoặc Online) cho từng câu | Should | Active | USER-P2-5 | UC-03 | ADR-003; M-STT | C07 | AT-C07 |
-| FR-SPK-005 | Nếu không xác định được người nói của một câu → gắn nhãn "Không xác định" | Should | Active | USER-P2-18 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
-| FR-DSP-001 | Trong khi cuộc họp ở trạng thái Đang họp hoặc Tạm dừng → hiển thị hai khung: khung lời gốc và khung … | Must | Active | B5 | UC-03 | ADR-001; UI | C08 | AT-C08 |
-| FR-DSP-002 | Khi hiển thị một câu → đặt bản dịch ngang hàng với câu gốc tương ứng | Must | Active | USER-P2-9 | UC-03 | ADR-001; UI | C08 | AT-C08 |
-| FR-DSP-003 | Khi hiển thị một câu → hiển thị kèm mốc thời gian và nhãn người nói | Must | Active | USER-P2-9 | UC-03 | ADR-001; UI | C08 | AT-C08 |
-| FR-DSP-004 | Khi có câu mới → tự cuộn cả hai khung tới câu mới nhất | Must | Active | USER-P2-9 | UC-03 | ADR-001; UI | C08 | AT-C08 |
-| FR-DSP-005 | Khi người dùng cuộn lên xem câu cũ → ngừng tự cuộn và hiển thị nút "Về câu mới nhất" | Must | Active | USER-P2-9 | UC-03 | ADR-001; UI | C08 | AT-C08 |
-| FR-DSP-006 | Khi người dùng bấm "Về câu mới nhất" → cuộn tới câu mới nhất và bật lại tự cuộn | Must | Active | USER-P2-9 | UC-03 | ADR-001; UI | C08 | AT-C08 |
-| FR-DSP-007 | Khi người dùng cuộn một khung → cuộn khung còn lại tới cùng vị trí câu | Must | Active | USER-P2-9 | UC-03 | ADR-001; UI | C08 | AT-C08 |
-| FR-DSP-008 | Khi người dùng đổi cỡ chữ → áp dụng ngay cho cả hai khung và giữ cỡ chữ đó cho các lần dùng sau | Should | Active | USER-P2-9 | UC-05 | ADR-001; UI | C08 | AT-C08 |
-| FR-DSP-009 | Khi người dùng chọn bố cục trái-phải hoặc trên-dưới → sắp xếp hai khung theo bố cục đã chọn và giữ c… | Should | Active | USER-P2-9 | UC-05 | ADR-001; UI | C08 | AT-C08 |
-| FR-DSP-010 | Khi người dùng đánh dấu hoặc bỏ đánh dấu một câu là quan trọng → lưu trạng thái đánh dấu và hiển thị… | Must | Active | USER-P2-10 | UC-05, UC-10 | ADR-001; UI | C08, C13 | AT-C08, AT-C13 |
-| FR-DSP-011 | Khi người dùng bật chế độ cửa sổ nhỏ → hiển thị một cửa sổ thu gọn luôn nằm trên các cửa sổ khác, ch… | Must | Active | USER-P2-10 | UC-05 | ADR-001; UI | C11 | AT-C11 |
-| FR-DSP-012 | Khi người dùng tắt chế độ cửa sổ nhỏ → quay về màn hình hai khung đầy đủ mà không gián đoạn cuộc họp | Must | Active | USER-P2-10 | UC-05 | ADR-001; UI | C11 | AT-C11 |
-| FR-DSP-013 | Khi người dùng nhập ghi chú tay trong lúc họp → lưu ghi chú kèm mốc thời gian vào cuộc họp | Should | Active | USER-P2-10 | UC-05 | ADR-001; UI | C08 | AT-C08 |
-| FR-DSP-014 | Khi người dùng chọn văn bản trong khung lời gốc hoặc khung bản dịch và chọn Sao chép → đưa văn bản đ… | Could | Active | USER-P2-10 | UC-05 | ADR-001; UI | C08 | AT-C08 |
-| FR-DSP-015 | Trong khi cuộc họp đã bắt đầu nhưng chưa có câu nào → hiển thị trạng thái "Đang nghe…" ở cả hai khun… | Should | Active | USER-P2-18 | UC-03 | ADR-001; UI | C08 | AT-C08 |
-| FR-GLO-001 | Khi người dùng tạo bộ từ điển → yêu cầu nhập tên bộ từ điển | Must | Active | USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
-| FR-GLO-002 | Khi người dùng đổi tên hoặc xóa một bộ từ điển → thực hiện thao tác đó; với thao tác xóa → hỏi xác n… | Must | Active | USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
-| FR-GLO-003 | Khi người dùng thêm thuật ngữ vào một bộ → cho nhập thuật ngữ gốc, ngôn ngữ của thuật ngữ gốc và các… | Must | Active | B6, USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
-| FR-GLO-004 | Khi người dùng sửa hoặc xóa một thuật ngữ → lưu thay đổi vào bộ từ điển | Must | Active | USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
-| FR-GLO-005 | Nếu thuật ngữ gốc đã tồn tại trong cùng bộ với cùng ngôn ngữ → báo trùng và không lưu | Must | Active | USER-P2-18 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
-| FR-GLO-006 | Khi người dùng tạo cuộc họp → cho chọn không, một hoặc nhiều bộ từ điển áp dụng cho cuộc họp | Must | Active | USER-P2-11 | UC-02 | ADR-005; M-GLO | C06 | AT-C06 |
-| FR-GLO-007 | Nếu các bộ từ điển được chọn có cùng thuật ngữ gốc nhưng cách dịch khác nhau → cảnh báo khi chọn và … | Should | Active | USER-P2-18 | UC-02 | ADR-005; M-GLO | C06 | AT-C06 |
-| FR-GLO-008 | Khi người dùng sửa từ điển trong lúc họp → áp dụng thay đổi cho các câu được nhận dạng sau thời điểm… | Should | Active | USER-P2-18 | UC-04, UC-13 | ADR-005; M-GLO | C07, C10 | AT-C07, AT-C10 |
-| FR-GLO-009 | Khi người dùng chọn Tải file mẫu → cung cấp file Excel mẫu để nhập từ điển | Must | Active | USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
-| FR-GLO-010 | Khi người dùng nhập file Excel đúng mẫu vào một bộ từ điển → thêm các dòng hợp lệ vào bộ đó | Must | Active | USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
-| FR-GLO-011 | Nếu file nhập có dòng không hợp lệ (thiếu thuật ngữ gốc, thiếu cách dịch, trùng) → bỏ qua các dòng đ… | Must | Active | USER-P2-18 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
-| FR-GLO-012 | Khi người dùng xuất một bộ từ điển → tạo file Excel theo đúng mẫu nhập | Must | Active | USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
-| FR-GLO-013 | Khi người dùng bôi đen một đoạn trong bản ghi và chọn "Thêm vào từ điển" → mở form thêm thuật ngữ vớ… | Could | Active | USER-P2-11 | UC-10, UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
-| FR-HIS-001 | Khi người dùng mở Lịch sử → hiển thị danh sách cuộc họp đã lưu trên máy, mới nhất trước, mỗi dòng gồ… | Must | Active | B7, USER-P2-12 | UC-09 | ADR-005; M-STORE, UI | C13 | AT-C13 |
-| FR-HIS-002 | Khi người dùng tìm kiếm → lọc danh sách theo tên cuộc họp, khách hàng, khoảng ngày và từ khóa có tro… | Must | Active | USER-P2-12 | UC-09 | ADR-005; M-STORE, UI | C13 | AT-C13 |
-| FR-HIS-003 | Nếu không có cuộc họp nào khớp điều kiện tìm → hiển thị thông báo "Không tìm thấy cuộc họp phù hợp" | Should | Active | USER-P2-18 | UC-09 | ADR-005; M-STORE, UI | C13 | AT-C13 |
-| FR-HIS-004 | Khi người dùng mở một cuộc họp trong lịch sử → hiển thị thông tin cuộc họp, bản ghi hai khung theo F… | Must | Active | B7 | UC-09 | ADR-005; M-STORE, UI | C13 | AT-C13 |
-| FR-HIS-005 | Khi người dùng sửa lời gốc của một câu đã thuộc ngôn ngữ nguồn → lưu nội dung mới và cho người dùng … | Must | Active | USER-P2-7 | UC-10 | ADR-005; M-STORE, UI | C13 | AT-C13 |
-| FR-HIS-006 | Khi người dùng sửa bản dịch của một câu → lưu bản dịch mới | Must | Active | USER-P2-7 | UC-10 | ADR-005; M-STORE, UI | C13 | AT-C13 |
-| FR-HIS-007 | Khi một câu được sửa tay → đánh dấu câu đó là "đã sửa" | Should | Active | USER-P2-18 | UC-10 | ADR-005; M-STORE, UI | C13 | AT-C13 |
-| FR-HIS-008 | Khi người dùng sửa thông tin cuộc họp (tên, khách hàng, người tham gia, chủ đề) → lưu thông tin mới | Must | Active | USER-P2-4 | UC-10 | ADR-005; M-STORE, UI | C13 | AT-C13 |
-| FR-HIS-009 | Khi người dùng mở một cuộc họp đã kết thúc → cho đổi tên người nói và đánh dấu câu quan trọng như tr… | Should | Active | USER-P2-8, USER-P2-10 | UC-10 | ADR-005; M-STORE, UI | C13 | AT-C13 |
-| FR-HIS-010 | Khi người dùng chọn xóa một hoặc nhiều cuộc họp → hỏi xác nhận, sau đó xóa vĩnh viễn bản ghi, ghi ch… | Must | Active | USER-P2-12 | UC-12 | ADR-005; M-STORE, UI | C13 | AT-C13 |
-| FR-HIS-011 | Trong khi một cuộc họp ở trạng thái Gián đoạn → hiển thị trạng thái đó trong danh sách và cho người … | Must | Active | USER-P2-4 | UC-08 | ADR-005; M-STORE, UI | C13, C15 | AT-C13, AT-C15 |
-| FR-HIS-012 | Trong khi một cuộc họp đang ở trạng thái Đang họp hoặc Tạm dừng → không cho xóa cuộc họp đó | Must | Active | USER-P2-18 | UC-12 | ADR-005; M-STORE, UI | C13 | AT-C13 |
-| FR-MEMO-001 | Khi cuộc họp chuyển sang trạng thái Đã kết thúc → tự tạo memo bằng tiếng Việt, bất kể ngôn ngữ nguồn… | Must | Active | B7, USER-P2-13, USER-P2-14 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-MEMO-002 | Khi tạo memo → đưa vào đầu memo: tên cuộc họp, ngày giờ, thời lượng, khách hàng, người tham gia, chủ… | Must | Active | USER-P2-18 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-MEMO-003 | Khi tạo memo → tạo đủ 4 phần: Tóm tắt nội dung chính, Quyết định / điểm thống nhất, Việc cần làm, Vấ… | Must | Active | USER-P2-13 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-MEMO-004 | Khi tạo phần Việc cần làm → ghi cho mỗi việc: người phụ trách, nội dung, hạn; thông tin nào cuộc họp… | Must | Active | USER-P2-13 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-MEMO-005 | Nếu cuộc họp không có nội dung cho một phần của memo → ghi "Không có" ở phần đó | Must | Active | USER-P2-18 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-MEMO-006 | Khi tạo memo → ưu tiên đưa vào nội dung của các câu đã đánh dấu quan trọng và ghi chú tay của người … | Must | Active | USER-P2-10 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-MEMO-007 | Khi tạo memo → gắn cho mỗi ý trong memo mốc thời gian của câu nguồn trong bản ghi, và khi người dùng… | Should | Active | B6, USER-P2-18 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-MEMO-008 | Khi tạo memo → dùng nội dung đã sửa tay của bản ghi (nếu có) | Must | Active | USER-P2-7 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-MEMO-009 | Khi người dùng sửa memo → lưu nội dung đã sửa | Must | Active | USER-P2-18 | UC-10 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-MEMO-010 | Khi người dùng chọn Tạo lại memo → cảnh báo rằng memo hiện tại (kể cả phần đã sửa tay) sẽ bị thay th… | Must | Active | USER-P2-18 | UC-10 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-MEMO-011 | Nếu tạo memo thất bại → báo lỗi, giữ nguyên memo cũ (nếu có) và cho người dùng thử lại | Must | Active | USER-P2-18 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-MEMO-012 | Khi người dùng chọn Tạo memo cho một cuộc họp Đã kết thúc chưa có memo → tạo memo theo FR-MEMO-001..… | Must | Active | USER-P2-14 | UC-10 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-MEMO-013 | Nếu không tạo được memo bằng Claude Code → cho người dùng sao chép prompt kèm bản ghi để tạo memo ở … | Must | Active | USER-P4-5 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
-| FR-EXP-001 | Khi người dùng chọn Xuất cho một cuộc họp Đã kết thúc → cho chọn nội dung xuất: memo, bản ghi, hoặc … | Must | Active | USER-P1-5, USER-P2-15 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
-| FR-EXP-002 | Khi người dùng xác nhận xuất → tạo một file Word (.docx) và cho người dùng chọn nơi lưu | Must | Active | USER-P2-15 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
-| FR-EXP-003 | Khi tạo file xuất → đưa thông tin cuộc họp vào đầu file: tên, ngày giờ, thời lượng, khách hàng, ngườ… | Must | Active | USER-P2-18 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
-| FR-EXP-004 | Khi xuất bản ghi → ghi mỗi câu gồm: mốc thời gian, người nói, lời gốc, bản dịch; câu đã đánh dấu qua… | Must | Active | USER-P2-9, USER-P2-10 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
-| FR-EXP-005 | Nếu người dùng chọn xuất memo cho cuộc họp chưa có memo → báo và cho người dùng tạo memo trước | Must | Active | USER-P2-18 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
-| FR-EXP-006 | Nếu không lưu được file (không có quyền ghi, ổ đĩa đầy) → báo lỗi và cho chọn nơi lưu khác | Must | Active | USER-P2-18 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
-| FR-EXP-007 | Trong khi cuộc họp ở trạng thái Đang họp, Tạm dừng hoặc Gián đoạn → không cho xuất cuộc họp đó | Must | Active | USER-P2-18 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
-| FR-CFG-001 | Khi người dùng nhập API key của dịch vụ nhận dạng giọng nói và dịch (Soniox) trong Cài đặt và bấm Lư… | Must | Active | B8, USER-P2-16, USER-P4-4, USER-P4-7 | UC-14 | ADR-003, ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
-| FR-CFG-002 | Nếu key không hợp lệ → không lưu key và báo lý do dịch vụ trả về | Must | Active | USER-P2-16 | UC-14 | ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
-| FR-CFG-003 | Khi hiển thị key đã lưu → che key, chỉ hiện 4 ký tự cuối | Must | Active | USER-P2-18 | UC-14 | ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
-| FR-CFG-004 | Khi người dùng thay hoặc xóa key → áp dụng cho cuộc họp tiếp theo | Must | Active | USER-P2-16 | UC-14 | ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
-| FR-CFG-005 | Trong khi chưa có key hợp lệ cho dịch vụ nhận dạng giọng nói và dịch → không cho bắt đầu cuộc họp và… | Must | Active | USER-P2-16, USER-P4-1 | UC-01, UC-02 | ADR-003, ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
-| FR-CFG-006 | Nếu dịch vụ từ chối key (hết hạn, bị thu hồi) hoặc báo hết hạn mức trong lúc họp → báo rõ dịch vụ nà… | Must | Active | USER-P2-18, USER-P4-1 | UC-06 | ADR-005, ADR-007; M-SETTINGS | C09 | AT-C09 |
-| FR-CFG-007 | Khi người dùng mở Cài đặt hoặc Kiểm tra thiết bị → kiểm tra Claude Code đã được cài và đăng nhập trê… | Must | Active | USER-P4-5, USER-P4-6 | UC-01, UC-14 | ADR-004; M-CCRUNNER, M-SETTINGS | C05, C19 | AT-C05, AT-C19 |
-| FR-SYS-001 | có bộ cài đặt cho Windows, macOS và Linux | Must | Active | B4, CON-01 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
-| FR-SYS-002 | Khi app khởi động và có kết nối Internet → kiểm tra phiên bản mới và thông báo cho người dùng nếu có | Must | Active | USER-P2-17 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
-| FR-SYS-003 | Khi người dùng chọn Cập nhật → cài phiên bản mới và giữ nguyên lịch sử cuộc họp, từ điển, API key và… | Must | Active | USER-P2-17 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
-| FR-SYS-004 | Trong khi cuộc họp ở trạng thái Đang họp hoặc Tạm dừng → không cài đặt bản cập nhật | Must | Active | USER-P2-17 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
-| FR-SYS-005 | Nếu cập nhật thất bại → giữ phiên bản hiện tại hoạt động bình thường và báo lỗi | Must | Active | USER-P2-18 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
-| FR-SYS-006 | Khi người dùng chọn Kiểm tra thiết bị → cho thu thử từ nguồn âm đã chọn, hiển thị mức âm và lời nhận… | Must | Active | USER-P2-17 | UC-01 | ADR-002, ADR-003; UI | C15 | AT-C15 |
-| FR-SYS-007 | Khi người dùng chọn Kiểm tra thiết bị → kiểm tra kết nối Internet và API key, và báo kết quả từng mụ… | Must | Active | USER-P2-17 | UC-01 | ADR-002, ADR-003; UI | C15 | AT-C15 |
-| FR-SYS-008 | hiển thị giao diện (menu, nút, thông báo) bằng tiếng Việt | Must | Active | USER-P2-17 | UC-15 | ADR-001; UI i18n | C00 | AT-C00 |
-| FR-SYS-009 | Khi người dùng gỡ cài đặt app → hỏi người dùng có xóa dữ liệu (lịch sử, từ điển, API key) hay giữ lạ… | Should | Active | USER-P2-18 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
-| NFR-ACC-001 | ≥ 90% số câu của bản dịch sau kiểm tra được người biết cả hai ngôn ngữ chấm là "đúng ý", đo trên bộ … | Must | Active | B6, USER-P3-1, USER-P4-6; bộ mẫu: TBD-02 | — | ADR-003, ADR-004 | C17, C19 | NT-01 |
-| NFR-ACC-002 | Với phòng họp ồn hoặc nhiều người nói chồng nhau, tỷ lệ câu dịch đúng ý được đo và báo cáo theo cùng… | Should | Active | USER-P3-1 | — | ADR-003, ADR-004 | C17 | NT-01 |
-| NFR-ACC-003 | ≥ 85% câu được gắn đúng người nói, cuộc họp ≤ 4 người, âm thanh rõ. (Giá trị đề xuất áp dụng tạm, ch… | Must | Active | USER-P2-8; TBD-04 | — | ADR-003, ADR-004 | C02 | NT-02 |
-| NFR-ACC-004 | Âm thanh rõ: tiếng Nhật CER ≤ 10%, tiếng Anh WER ≤ 10%, tiếng Việt WER ≤ 15%. (Đề xuất áp dụng tạm, … | Must | Active | B6; TBD-04 | — | ADR-003, ADR-004 | C02 | NT-02 |
-| NFR-ACC-005 | 100% thuật ngữ có trong từ điển đang chọn, khi được nhận dạng đúng, được dịch đúng theo cách dịch cố… | Must | Active | B6, USER-P2-11 | — | ADR-003, ADR-004 | C10 | NT-04 |
-| NFR-PERF-001 | Chữ tạm đầu tiên hiển thị trong ≤ 1,5 giây kể từ lúc người nói bắt đầu nói, khi mạng ổn định. (Đề xu… | Should | Active | USER-P2-7; TBD-10 | — | ADR-003, ADR-004 | C02 | NT-03 |
-| NFR-PERF-002 | Bản dịch của câu đã chốt hiển thị trong ≤ 3 giây kể từ lúc người nói dứt câu với ≥ 90% số câu, và ≤ … | Must | Active | B1, USER-P3-2; TBD-03 | — | ADR-003, ADR-004 | C03, C07 | NT-03 |
-| NFR-PERF-003 | Memo tạo xong trong ≤ 60 giây với cuộc họp 1 giờ, ≤ 3 phút với cuộc họp 4 giờ; nội dung hiển thị dần… | Should | Active | TBD-08 | — | ADR-003, ADR-004 | C12 | NT-10 |
-| NFR-PERF-004 | Máy tối thiểu CPU 4 nhân, RAM 8 GB; trong cuộc họp app dùng CPU trung bình ≤ 15% và RAM ≤ 600 MB, kh… | Must | Active | USER-P1-2; TBD-09 | — | ADR-003, ADR-004 | C17 | NT-05 |
-| NFR-PERF-005 | Trong khi Claude Code khả dụng, ≥ 90% câu có trạng thái "Đã kiểm tra" hoặc "Đã sửa theo ngữ cảnh" tr… | Should | Active | USER-P4-6 | UC-03 | ADR-004; M-VERIFY | C17, C19 | NT-11 |
-| NFR-CAP-001 | Một cuộc họp liên tục 4 giờ vẫn đạt NFR-PERF-002 và không làm app treo hoặc thoát | Must | Active | USER-P3-3 | — | ADR-005, ADR-007 | C17 | NT-05 |
-| NFR-REL-001 | Khi app hoặc máy tắt đột ngột, nội dung đã chốt bị mất không quá 10 giây cuối | Must | Active | USER-P3-7 | UC-08 | ADR-005; M-BUFFER | C04 | NT-06 |
-| NFR-REL-002 | Khi mất kết nối, app giữ tạm âm thanh tối đa 10 phút để dịch bù (FR-TRN-014..017) | Must | Active | USER-P3-4 | UC-06 | ADR-005; M-BUFFER | C09 | NT-06 |
-| NFR-SEC-001 | Lịch sử cuộc họp, ghi chú, memo, từ điển lưu trên máy ở dạng mã hóa, gắn với tài khoản đăng nhập hệ … | Must | Active | USER-P3-5 | — | ADR-005 | C04 | NT-07 |
-| NFR-SEC-002 | API key được lưu mã hóa theo cùng cơ chế NFR-SEC-001, không ghi ra log hay file xuất | Must | Active | USER-P2-16, USER-P2-18 | UC-14 | ADR-005 | C05 | NT-07 |
-| NFR-SEC-003 | Mọi dữ liệu gửi tới dịch vụ bên thứ 3 và nơi phát hành cập nhật được mã hóa đường truyền. Chuẩn cụ t… | Must | Active | USER-P1-6 | — | ADR-007 | C16 | NT-07 |
-| NFR-SEC-004 | Dịch vụ nhận dạng và dịch dùng cho cuộc họp có điều khoản không dùng nội dung để huấn luyện. Đã xác … | Must | Active | CON-03, USER-P1-6, USER-P4-4; TBD-12 | UC-14 | ADR-003, ADR-004 | C02, C03, C05, C19 | NT-10 |
-| NFR-SEC-005 | Âm thanh giữ tạm (FR-TRN-014) được xóa khỏi máy ngay sau khi dịch bù xong hoặc khi cuộc họp bị xóa | Must | Active | USER-P2-1, USER-P2-19 | UC-06, UC-12 | ADR-005; M-BUFFER | C09 | NT-07 |
-| NFR-COMP-001 | Chạy được trên Windows 10, Windows 11, macOS 13 trở lên, Ubuntu 22.04 trở lên. Bản Linux khác không … | Must | Active | B4, USER-P3-6 | — | ADR-001, ADR-002 | C01, C16, C17 | NT-08 |
-| NFR-COMP-002 | Thu được âm thanh của Zoom, Microsoft Teams, Google Meet (bản desktop và bản chạy trên trình duyệt) … | Must | Active | USER-P1-2 | — | ADR-001, ADR-002 | C01, C17 | NT-08 |
-| NFR-L10N-001 | Hiển thị và xuất file đúng tiếng Việt có dấu, chữ Nhật (Kanji, Hiragana, Katakana) và tiếng Anh, khô… | Must | Active | B2 | — | ADR-001 | C14 | NT-09 |
-| NFR-USE-001 | Giao diện tiếng Việt (FR-SYS-008). Chỉ tiêu học dùng: chưa có, đề xuất ở Basic Design | Should | Active | USER-P2-17 | — | ADR-001 | C17 | NT-10 |
-| NFR-OBS-001 | Ghi log lỗi trên máy để IT hỗ trợ, không chứa nội dung cuộc họp và API key. Chi tiết: Basic Design | Should | Active | NFR-SEC-002 | — | ADR-007 | C17 | NT-07 |
+| FR-MEET-001 | When the user creates a new meeting → allow entering the meeting name, defaulting to the creation date and time | Must | Active | B7, USER-P2-4 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
+| FR-MEET-002 | When the user creates a new meeting → allow entering optional information: customer/company, part… | Must | Active | USER-P2-4 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
+| FR-MEET-003 | When the user creates a new meeting → require selecting one source language and one target language from {Vietnam… | Must | Active | B2, B3, USER-P2-2 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
+| FR-MEET-004 | If the source language is the same as the target language → do not allow the meeting to start and ask the user to choose again | Must | Active | B3 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
+| FR-MEET-005 | When the user creates a new meeting → require selecting the audio source: microphone, system audio, or both | Must | Active | USER-P1-2, USER-P2-5 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
+| FR-MEET-006 | When the user opens the create-meeting screen → prefill the source language, target language, audio source and dev… | Should | Active | USER-P2-4 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
+| FR-MEET-007 | When the user clicks Start → show a reminder to inform participants that the meeting will be rec… | Must | Active | USER-P2-4, USER-P1-6 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
+| FR-MEET-008 | When the user confirms the reminder → start audio capture, recognition and translation, and move the meeting to the … state | Must | Active | B1 | UC-02 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
+| FR-MEET-009 | When the user clicks Pause → stop audio capture, stop sending audio to third-party services and move the meeting … | Must | Active | USER-P2-4 | UC-04 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
+| FR-MEET-010 | While the meeting is in the Paused state → clearly show the paused state on the meeting screen | Must | Active | USER-P2-4 | UC-04 | ADR-007; M-SESSION, UI | C07, C08 | AT-C07, AT-C08 |
+| FR-MEET-011 | When the user clicks Resume → resume audio capture, keep recording into the same meeting and return to the In pr… state | Must | Active | USER-P2-4 | UC-04 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
+| FR-MEET-012 | When the user clicks Reverse direction → swap the source and target languages for subsequent utterances, keep… | Must | Active | USER-P2-2, USER-P2-4 | UC-04 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
+| FR-MEET-013 | When the user changes the audio source or microphone device during the meeting → continue recording into the same meeting using … | Should | Active | USER-P2-4 | UC-04 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
+| FR-MEET-014 | When the user clicks End → ask for confirmation, then stop audio capture, save the meeting to history and mo… | Must | Active | B7 | UC-07 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
+| FR-MEET-015 | While the meeting is in the In progress or Paused state → continuously autosave the finalized source text and translations… | Must | Active | USER-P2-4 | UC-03, UC-08 | ADR-007; M-SESSION, UI | C04 | AT-C04 |
+| FR-MEET-016 | If the app is closed unexpectedly before the meeting has ended then, the next time the app is opened → report that a meeting was inte… | Must | Active | USER-P2-4 | UC-08 | ADR-007; M-SESSION, UI | C15 | AT-C15 |
+| FR-MEET-017 | While there is a meeting that has not ended → do not allow another meeting to start | Must | Active | USER-P2-18 | UC-02 | ADR-007; M-SESSION, UI | C06 | AT-C06 |
+| FR-MEET-018 | When the user closes the app window while the meeting is in the In progress or Paused state → ask the us… | Must | Active | USER-P2-18 | UC-07 | ADR-007; M-SESSION, UI | C07 | AT-C07 |
+| FR-AUD-001 | When the user selects an audio source that includes the microphone → list the microphone devices connected to the computer for the user to… | Must | Active | USER-P2-5 | UC-01, UC-02 | ADR-002; M-AUDIO | C01, C06 | AT-C01, AT-C06 |
+| FR-AUD-002 | With the "âm thanh hệ thống" (system audio) audio source selected → capture the audio being played on the computer, including the audio of… | Must | Active | USER-P1-2 | UC-02 | ADR-002; M-AUDIO | C01 | AT-C01 |
+| FR-AUD-003 | With the "cả hai" (both) audio source selected → capture the microphone and system audio simultaneously in the same meeting | Must | Active | USER-P2-5 | UC-02 | ADR-002; M-AUDIO | C01 | AT-C01 |
+| FR-AUD-004 | While the meeting is in the In progress state → show the input volume level of each audio source being captured | Should | Active | USER-P2-5 | UC-03 | ADR-002; M-AUDIO | C01 | AT-C01 |
+| FR-AUD-005 | If there is no audio input for 30 consecutive seconds (parameter) while the meeting is in the In progress state → … | Should | Active | USER-P2-5 | UC-03 | ADR-002; M-AUDIO | C09 | AT-C09 |
+| FR-AUD-006 | If the microphone device in use is disconnected → warn immediately, allow selecting another device and keep the s… | Must | Active | USER-P2-5 | UC-04 | ADR-002; M-AUDIO | C09 | AT-C09 |
+| FR-AUD-007 | If the operating system has not granted permission to use the microphone or capture system audio → do not start the meeting, notify … | Must | Active | B4 | UC-01, UC-02 | ADR-002; M-AUDIO | C01 | AT-C01 |
+| FR-TRN-001 | While the meeting is in the In progress state → convert captured speech into source text in real ti… | Must | Active | B1 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
+| FR-TRN-002 | While the speaker has not finished the sentence → show the interim text of that sentence and update it as more speech… | Must | Active | USER-P2-7 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
+| FR-TRN-003 | When a sentence has been fully recognized → finalize the sentence content and replace the interim text with the finalized content | Must | Active | USER-P2-7 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
+| FR-TRN-004 | When finalizing a sentence → split speech into sentences and add punctuation appropriate to the sentence's language | Must | Active | USER-P2-7 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
+| FR-TRN-005 | When a sentence in the source language is finalized → translate it into the target language and show the translation | Must | Active | B1, B3 | UC-03 | ADR-004; M-MT | C03, C07 | AT-C03, AT-C07 |
+| FR-TRN-006 | While a sentence in the source language is still in the Interim state → show an interim translation and replace it with the transla… | Should | Active | USER-P2-18 | UC-03 | ADR-004; M-MT | C03, C07 | AT-C03, AT-C07 |
+| FR-TRN-007 | When there are translated sentences that have not been checked → re-check the translations of those sentences in context (the sentences … | Must | Active | B6, USER-P2-7, USER-P4-6 | UC-03 | ADR-004; M-VERIFY, M-CCRUNNER | C19 | AT-C19 |
+| FR-TRN-008 | When recognizing and translating → apply the entries of the glossaries selected for the meeting | Must | Active | B6, USER-P2-1 | UC-03 | ADR-004; M-MT | C03, C07 | AT-C03, AT-C07 |
+| FR-TRN-009 | If a finalized sentence is not in the source language → show the source text, do not translate it, and record "Không dịch (khác… (Not translated (different…) | Must | Active | USER-P2-6 | UC-03 | ADR-004; M-MT | C02, C03, C07 | AT-C02, AT-C03, AT-C07 |
+| FR-TRN-010 | When a sentence is finalized → save it to the meeting transcript: source text, language, translation, timestamp, spe… label | Must | Active | B7 | UC-03 | ADR-005; M-STORE | C04, C07 | AT-C04, AT-C07 |
+| FR-TRN-011 | If translating a sentence fails → keep the source text, mark the sentence "Chưa dịch" (Not translated) and retranslate automatically when the service is back… | Must | Active | USER-P2-18 | UC-06 | ADR-005, ADR-007; M-SESSION, M-BUFFER | C09 | AT-C09 |
+| FR-TRN-012 | If the Internet connection is lost or a third-party service does not respond during the meeting → show a connection-loss warning… | Must | Active | USER-P2-18 | UC-06 | ADR-005, ADR-007; M-SESSION, M-BUFFER | C09 | AT-C09 |
+| FR-TRN-013 | If the recognition confidence of a sentence is below the threshold (parameter) → mark that sentence as "có thể chưa chí… (may not be accu…) | Should | Active | B6, USER-P2-18 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
+| FR-TRN-014 | While the connection to third-party services is lost with the meeting in the In progress state → continue audio capture and … | Must | Active | USER-P2-19 | UC-06 | ADR-005, ADR-007; M-SESSION, M-BUFFER | C09 | AT-C09 |
+| FR-TRN-015 | When the connection is restored → recognize and translate the temporarily held audio as catch-up, inserting the sentences at the correct posi… | Must | Active | USER-P2-19 | UC-06 | ADR-005, ADR-007; M-SESSION, M-BUFFER | C09 | AT-C09 |
+| FR-TRN-016 | If the meeting ends while temporarily held audio remains unprocessed → process it as catch-up as soon as a connection is available, and only then gene… | Must | Active | USER-P2-19 | UC-06 | ADR-005, ADR-007; M-SESSION, M-BUFFER | C09, C12 | AT-C09, AT-C12 |
+| FR-TRN-017 | If the connection loss lasts longer than 10 minutes (parameter) → warn the user, stop holding further audio and record … | Must | Active | USER-P3-4 | UC-06 | ADR-005, ADR-007; M-SESSION, M-BUFFER | C09 | AT-C09 |
+| FR-TRN-018 | When showing a translation → show the sentence's check status: "Dịch máy (chưa kiểm tra)" (Machine translation (not checked)), "Đã ki… (Che…) | Must | Active | USER-P4-6 | UC-03 | ADR-004; M-VERIFY, M-CCRUNNER | C19 | AT-C19 |
+| FR-TRN-019 | While the meeting is in the In progress state → send unchecked sentences for checking in batches, every 20 seco… | Must | Active | USER-P4-6 | UC-03 | ADR-004; M-VERIFY, M-CCRUNNER | C19 | AT-C19 |
+| FR-TRN-020 | When a sentence's translation is replaced after checking → highlight that sentence for 5 seconds (parameter) and let … | Should | Active | USER-P4-6 | UC-03 | ADR-004; M-VERIFY, M-CCRUNNER | C19 | AT-C19 |
+| FR-TRN-021 | If checking is not possible (Claude Code not installed/not logged in, plan quota exhausted, error) → keep the machine trans… | Must | Active | USER-P4-6 | UC-03 | ADR-004; M-VERIFY, M-CCRUNNER | C19 | AT-C19 |
+| FR-TRN-022 | When the meeting ends → catch-up check every sentence still "chưa kiểm tra" (not checked) before generating the memo; translations the us… | Must | Active | USER-P4-5, USER-P4-6 | UC-07 | ADR-004; M-VERIFY, M-CCRUNNER | C19 | AT-C19 |
+| FR-SPK-001 | When finalizing a sentence → automatically attach a speaker label of the form "Người nói N" (Speaker N); the same voice within one meeting … | Must | Active | USER-P2-1, USER-P2-8 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
+| FR-SPK-002 | When the user renames a speaker label → apply the new name to every sentence carrying that label in the meeting,… | Must | Active | USER-P2-8 | UC-05, UC-10 | ADR-001; UI, M-STORE | C08, C13 | AT-C08, AT-C13 |
+| FR-SPK-003 | When the user changes the speaker label of a specific sentence → change the label of that sentence only | Should | Active | USER-P2-18 | UC-05, UC-10 | ADR-001; UI, M-STORE | C08, C13 | AT-C08, AT-C13 |
+| FR-SPK-004 | With the "cả hai" (both) audio source selected → record the audio source (Micro or Online) for each sentence | Should | Active | USER-P2-5 | UC-03 | ADR-003; M-STT | C07 | AT-C07 |
+| FR-SPK-005 | If the speaker of a sentence cannot be determined → attach the label "Không xác định" (Unknown) | Should | Active | USER-P2-18 | UC-03 | ADR-003; M-STT | C02, C07 | AT-C02, AT-C07 |
+| FR-DSP-001 | While the meeting is in the In progress or Paused state → show two panes: the source-text pane and the … pane | Must | Active | B5 | UC-03 | ADR-001; UI | C08 | AT-C08 |
+| FR-DSP-002 | When showing a sentence → place the translation level with the corresponding source sentence | Must | Active | USER-P2-9 | UC-03 | ADR-001; UI | C08 | AT-C08 |
+| FR-DSP-003 | When showing a sentence → show it with its timestamp and speaker label | Must | Active | USER-P2-9 | UC-03 | ADR-001; UI | C08 | AT-C08 |
+| FR-DSP-004 | When there is a new sentence → auto-scroll both panes to the newest sentence | Must | Active | USER-P2-9 | UC-03 | ADR-001; UI | C08 | AT-C08 |
+| FR-DSP-005 | When the user scrolls up to view older sentences → stop auto-scrolling and show the "Về câu mới nhất" (Jump to latest) button | Must | Active | USER-P2-9 | UC-03 | ADR-001; UI | C08 | AT-C08 |
+| FR-DSP-006 | When the user clicks "Về câu mới nhất" → scroll to the newest sentence and re-enable auto-scroll | Must | Active | USER-P2-9 | UC-03 | ADR-001; UI | C08 | AT-C08 |
+| FR-DSP-007 | When the user scrolls one pane → scroll the other pane to the same sentence position | Must | Active | USER-P2-9 | UC-03 | ADR-001; UI | C08 | AT-C08 |
+| FR-DSP-008 | When the user changes the font size → apply it immediately to both panes and keep that font size for later use | Should | Active | USER-P2-9 | UC-05 | ADR-001; UI | C08 | AT-C08 |
+| FR-DSP-009 | When the user selects a left-right or top-bottom layout → arrange the two panes in the selected layout and keep… | Should | Active | USER-P2-9 | UC-05 | ADR-001; UI | C08 | AT-C08 |
+| FR-DSP-010 | When the user marks or unmarks a sentence as important → save the marked state and show… | Must | Active | USER-P2-10 | UC-05, UC-10 | ADR-001; UI | C08, C13 | AT-C08, AT-C13 |
+| FR-DSP-011 | When the user turns on mini-window mode → show a compact window that always stays on top of other windows, sh… | Must | Active | USER-P2-10 | UC-05 | ADR-001; UI | C11 | AT-C11 |
+| FR-DSP-012 | When the user turns off mini-window mode → return to the full two-pane screen without interrupting the meeting | Must | Active | USER-P2-10 | UC-05 | ADR-001; UI | C11 | AT-C11 |
+| FR-DSP-013 | When the user enters a manual note during the meeting → save the note with a timestamp to the meeting | Should | Active | USER-P2-10 | UC-05 | ADR-001; UI | C08 | AT-C08 |
+| FR-DSP-014 | When the user selects text in the source-text pane or the translation pane and chooses Copy → put that text… | Could | Active | USER-P2-10 | UC-05 | ADR-001; UI | C08 | AT-C08 |
+| FR-DSP-015 | While the meeting has started but there are no sentences yet → show the "Đang nghe…" (Listening…) state in both pan… | Should | Active | USER-P2-18 | UC-03 | ADR-001; UI | C08 | AT-C08 |
+| FR-GLO-001 | When the user creates a glossary → require entering the glossary name | Must | Active | USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
+| FR-GLO-002 | When the user renames or deletes a glossary → perform that action; for deletion → ask for confir… | Must | Active | USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
+| FR-GLO-003 | When the user adds a term to a glossary → allow entering the source term, the language of the source term and the… | Must | Active | B6, USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
+| FR-GLO-004 | When the user edits or deletes a term → save the change to the glossary | Must | Active | USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
+| FR-GLO-005 | If the source term already exists in the same glossary with the same language → report the duplicate and do not save | Must | Active | USER-P2-18 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
+| FR-GLO-006 | When the user creates a meeting → allow selecting zero, one or more glossaries to apply to the meeting | Must | Active | USER-P2-11 | UC-02 | ADR-005; M-GLO | C06 | AT-C06 |
+| FR-GLO-007 | If the selected glossaries contain the same source term with different translations → warn on selection and … | Should | Active | USER-P2-18 | UC-02 | ADR-005; M-GLO | C06 | AT-C06 |
+| FR-GLO-008 | When the user edits a glossary during the meeting → apply the change to sentences recognized after the point… | Should | Active | USER-P2-18 | UC-04, UC-13 | ADR-005; M-GLO | C07, C10 | AT-C07, AT-C10 |
+| FR-GLO-009 | When the user chooses Download template → provide an Excel template file for importing glossaries | Must | Active | USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
+| FR-GLO-010 | When the user imports an Excel file in the correct template into a glossary → add the valid rows to that glossary | Must | Active | USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
+| FR-GLO-011 | If the imported file contains invalid rows (missing source term, missing translation, duplicate) → skip those ro… | Must | Active | USER-P2-18 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
+| FR-GLO-012 | When the user exports a glossary → create an Excel file in exactly the import template | Must | Active | USER-P2-11 | UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
+| FR-GLO-013 | When the user highlights a passage in the transcript and chooses "Thêm vào từ điển" (Add to glossary) → open the add-term form wi… | Could | Active | USER-P2-11 | UC-10, UC-13 | ADR-005; M-GLO | C10 | AT-C10 |
+| FR-HIS-001 | When the user opens History → show the list of meetings saved on the computer, newest first, each row incl… | Must | Active | B7, USER-P2-12 | UC-09 | ADR-005; M-STORE, UI | C13 | AT-C13 |
+| FR-HIS-002 | When the user searches → filter the list by meeting name, customer, date range and keyword in… | Must | Active | USER-P2-12 | UC-09 | ADR-005; M-STORE, UI | C13 | AT-C13 |
+| FR-HIS-003 | If no meeting matches the search criteria → show the message "Không tìm thấy cuộc họp phù hợp" (No matching meeting found) | Should | Active | USER-P2-18 | UC-09 | ADR-005; M-STORE, UI | C13 | AT-C13 |
+| FR-HIS-004 | When the user opens a meeting in history → show the meeting information, the two-pane transcript per F… | Must | Active | B7 | UC-09 | ADR-005; M-STORE, UI | C13 | AT-C13 |
+| FR-HIS-005 | When the user edits the source text of a sentence in the source language → save the new content and let the user … | Must | Active | USER-P2-7 | UC-10 | ADR-005; M-STORE, UI | C13 | AT-C13 |
+| FR-HIS-006 | When the user edits the translation of a sentence → save the new translation | Must | Active | USER-P2-7 | UC-10 | ADR-005; M-STORE, UI | C13 | AT-C13 |
+| FR-HIS-007 | When a sentence is edited manually → mark that sentence as "đã sửa" (edited) | Should | Active | USER-P2-18 | UC-10 | ADR-005; M-STORE, UI | C13 | AT-C13 |
+| FR-HIS-008 | When the user edits the meeting information (name, customer, participants, topic) → save the new information | Must | Active | USER-P2-4 | UC-10 | ADR-005; M-STORE, UI | C13 | AT-C13 |
+| FR-HIS-009 | When the user opens an ended meeting → allow renaming speakers and marking important sentences as du… | Should | Active | USER-P2-8, USER-P2-10 | UC-10 | ADR-005; M-STORE, UI | C13 | AT-C13 |
+| FR-HIS-010 | When the user chooses to delete one or more meetings → ask for confirmation, then permanently delete the transcript, no… | Must | Active | USER-P2-12 | UC-12 | ADR-005; M-STORE, UI | C13 | AT-C13 |
+| FR-HIS-011 | While a meeting is in the Interrupted state → show that state in the list and allow the user … | Must | Active | USER-P2-4 | UC-08 | ADR-005; M-STORE, UI | C13, C15 | AT-C13, AT-C15 |
+| FR-HIS-012 | While a meeting is in the In progress or Paused state → do not allow deleting that meeting | Must | Active | USER-P2-18 | UC-12 | ADR-005; M-STORE, UI | C13 | AT-C13 |
+| FR-MEMO-001 | When the meeting moves to the Ended state → automatically generate a memo in Vietnamese, regardless of the source language… | Must | Active | B7, USER-P2-13, USER-P2-14 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-MEMO-002 | When generating the memo → put at the top of the memo: meeting name, date and time, duration, customer, participants, to… | Must | Active | USER-P2-18 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-MEMO-003 | When generating the memo → create all 4 sections: Summary of main content, Decisions / points of agreement, Action items, Is… | Must | Active | USER-P2-13 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-MEMO-004 | When creating the Action items section → record for each item: owner, content, due date; any information the meeting… | Must | Active | USER-P2-13 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-MEMO-005 | If the meeting has no content for a section of the memo → write "Không có" (None) in that section | Must | Active | USER-P2-18 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-MEMO-006 | When generating the memo → prioritize including the content of sentences marked important and the user's manual notes… | Must | Active | USER-P2-10 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-MEMO-007 | When generating the memo → attach to each point in the memo the timestamp of the source sentence in the transcript, and when the user… | Should | Active | B6, USER-P2-18 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-MEMO-008 | When generating the memo → use the manually edited content of the transcript (if any) | Must | Active | USER-P2-7 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-MEMO-009 | When the user edits the memo → save the edited content | Must | Active | USER-P2-18 | UC-10 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-MEMO-010 | When the user chooses Regenerate memo → warn that the current memo (including manually edited parts) will be repla… | Must | Active | USER-P2-18 | UC-10 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-MEMO-011 | If memo generation fails → report the error, keep the old memo (if any) and let the user try again | Must | Active | USER-P2-18 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-MEMO-012 | When the user chooses Generate memo for an Ended meeting that has no memo → generate the memo per FR-MEMO-001..… | Must | Active | USER-P2-14 | UC-10 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-MEMO-013 | If the memo cannot be generated with Claude Code → let the user copy the prompt together with the transcript to generate the memo in … | Must | Active | USER-P4-5 | UC-07 | ADR-004; M-MEMO, M-CCRUNNER | C12 | AT-C12 |
+| FR-EXP-001 | When the user chooses Export for an Ended meeting → allow choosing the export content: memo, transcript, or … | Must | Active | USER-P1-5, USER-P2-15 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
+| FR-EXP-002 | When the user confirms the export → create a Word file (.docx) and let the user choose where to save it | Must | Active | USER-P2-15 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
+| FR-EXP-003 | When creating the export file → put the meeting information at the top of the file: name, date and time, duration, customer, parti… | Must | Active | USER-P2-18 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
+| FR-EXP-004 | When exporting the transcript → write each sentence with: timestamp, speaker, source text, translation; sentences marked impo… | Must | Active | USER-P2-9, USER-P2-10 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
+| FR-EXP-005 | If the user chooses to export the memo for a meeting that has no memo → notify and let the user generate the memo first | Must | Active | USER-P2-18 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
+| FR-EXP-006 | If the file cannot be saved (no write permission, disk full) → report the error and allow choosing another location | Must | Active | USER-P2-18 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
+| FR-EXP-007 | While the meeting is in the In progress, Paused or Interrupted state → do not allow exporting that meeting | Must | Active | USER-P2-18 | UC-11 | ADR-001; M-EXPORT | C14 | AT-C14 |
+| FR-CFG-001 | When the user enters the API key of the speech recognition and translation service (Soniox) in Settings and clicks Sa… | Must | Active | B8, USER-P2-16, USER-P4-4, USER-P4-7 | UC-14 | ADR-003, ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
+| FR-CFG-002 | If the key is invalid → do not save the key and show the reason returned by the service | Must | Active | USER-P2-16 | UC-14 | ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
+| FR-CFG-003 | When showing a saved key → mask the key, showing only the last 4 characters | Must | Active | USER-P2-18 | UC-14 | ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
+| FR-CFG-004 | When the user replaces or deletes the key → apply it from the next meeting | Must | Active | USER-P2-16 | UC-14 | ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
+| FR-CFG-005 | While there is no valid key for the speech recognition and translation service → do not allow the meeting to start and… | Must | Active | USER-P2-16, USER-P4-1 | UC-01, UC-02 | ADR-003, ADR-005, ADR-007; M-SETTINGS | C05 | AT-C05 |
+| FR-CFG-006 | If the service rejects the key (expired, revoked) or reports that the quota is exhausted during the meeting → clearly report which service… | Must | Active | USER-P2-18, USER-P4-1 | UC-06 | ADR-005, ADR-007; M-SETTINGS | C09 | AT-C09 |
+| FR-CFG-007 | When the user opens Settings or Device check → check that Claude Code is installed and logged in on… | Must | Active | USER-P4-5, USER-P4-6 | UC-01, UC-14 | ADR-004; M-CCRUNNER, M-SETTINGS | C05, C19 | AT-C05, AT-C19 |
+| FR-SYS-001 | provide installers for Windows, macOS and Linux | Must | Active | B4, CON-01 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
+| FR-SYS-002 | When the app starts and an Internet connection is available → check for a new version and notify the user if there is one | Must | Active | USER-P2-17 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
+| FR-SYS-003 | When the user chooses Update → install the new version and keep the meeting history, glossaries, API key and… | Must | Active | USER-P2-17 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
+| FR-SYS-004 | While the meeting is in the In progress or Paused state → do not install the update | Must | Active | USER-P2-17 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
+| FR-SYS-005 | If the update fails → keep the current version working normally and report the error | Must | Active | USER-P2-18 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
+| FR-SYS-006 | When the user chooses Device check → allow a test capture from the selected audio source, showing the audio level and the recogni… text | Must | Active | USER-P2-17 | UC-01 | ADR-002, ADR-003; UI | C15 | AT-C15 |
+| FR-SYS-007 | When the user chooses Device check → check the Internet connection and API key, and report the result of each it… | Must | Active | USER-P2-17 | UC-01 | ADR-002, ADR-003; UI | C15 | AT-C15 |
+| FR-SYS-008 | show the interface (menus, buttons, messages) in Vietnamese | Must | Active | USER-P2-17 | UC-15 | ADR-001; UI i18n | C00 | AT-C00 |
+| FR-SYS-009 | When the user uninstalls the app → ask the user whether to delete the data (history, glossaries, API key) or kee… | Should | Active | USER-P2-18 | UC-15 | ADR-006; M-UPDATE | C16 | AT-C16 |
+| NFR-ACC-001 | ≥ 90% of sentences of the checked translation are rated "accurate in meaning" by a person fluent in both languages, measured on a … set | Must | Active | B6, USER-P3-1, USER-P4-6; sample set: TBD-02 | — | ADR-003, ADR-004 | C17, C19 | NT-01 |
+| NFR-ACC-002 | For noisy meeting rooms or many overlapping speakers, the rate of sentences translated accurately in meaning is measured and reported using the same… | Should | Active | USER-P3-1 | — | ADR-003, ADR-004 | C17 | NT-01 |
+| NFR-ACC-003 | ≥ 85% of sentences are attributed to the correct speaker, meetings of ≤ 4 people, clear audio. (Proposed value applied provisionally, no… | Must | Active | USER-P2-8; TBD-04 | — | ADR-003, ADR-004 | C02 | NT-02 |
+| NFR-ACC-004 | Clear audio: Japanese CER ≤ 10%, English WER ≤ 10%, Vietnamese WER ≤ 15%. (Proposed, applied provisionally, … | Must | Active | B6; TBD-04 | — | ADR-003, ADR-004 | C02 | NT-02 |
+| NFR-ACC-005 | 100% of terms in the selected glossaries, when recognized correctly, are translated exactly according to the fixed transla… | Must | Active | B6, USER-P2-11 | — | ADR-003, ADR-004 | C10 | NT-04 |
+| NFR-PERF-001 | The first interim text appears within ≤ 1.5 seconds of the speaker starting to speak, on a stable network. (Propo… | Should | Active | USER-P2-7; TBD-10 | — | ADR-003, ADR-004 | C02 | NT-03 |
+| NFR-PERF-002 | The translation of a finalized sentence appears within ≤ 3 seconds of the speaker finishing the sentence for ≥ 90% of sentences, and ≤ … | Must | Active | B1, USER-P3-2; TBD-03 | — | ADR-003, ADR-004 | C03, C07 | NT-03 |
+| NFR-PERF-003 | The memo is generated within ≤ 60 seconds for a 1-hour meeting and ≤ 3 minutes for a 4-hour meeting; content appears progressively… | Should | Active | TBD-08 | — | ADR-003, ADR-004 | C12 | NT-10 |
+| NFR-PERF-004 | Minimum machine: 4-core CPU, 8 GB RAM; during a meeting the app uses ≤ 15% average CPU and ≤ 600 MB RAM, no… | Must | Active | USER-P1-2; TBD-09 | — | ADR-003, ADR-004 | C17 | NT-05 |
+| NFR-PERF-005 | While Claude Code is available, ≥ 90% of sentences have the status "Đã kiểm tra" (Checked) or "Đã sửa theo ngữ cảnh" (Corrected in context) wi… | Should | Active | USER-P4-6 | UC-03 | ADR-004; M-VERIFY | C17, C19 | NT-11 |
+| NFR-CAP-001 | A continuous 4-hour meeting still meets NFR-PERF-002 and does not cause the app to hang or exit | Must | Active | USER-P3-3 | — | ADR-005, ADR-007 | C17 | NT-05 |
+| NFR-REL-001 | When the app or computer shuts down unexpectedly, finalized content lost is no more than the last 10 seconds | Must | Active | USER-P3-7 | UC-08 | ADR-005; M-BUFFER | C04 | NT-06 |
+| NFR-REL-002 | When the connection is lost, the app temporarily holds up to 10 minutes of audio for catch-up translation (FR-TRN-014..017) | Must | Active | USER-P3-4 | UC-06 | ADR-005; M-BUFFER | C09 | NT-06 |
+| NFR-SEC-001 | Meeting history, notes, memos and glossaries are stored on the computer in encrypted form, bound to the operating-system login acc… | Must | Active | USER-P3-5 | — | ADR-005 | C04 | NT-07 |
+| NFR-SEC-002 | The API key is stored encrypted using the same mechanism as NFR-SEC-001, and is never written to logs or export files | Must | Active | USER-P2-16, USER-P2-18 | UC-14 | ADR-005 | C05 | NT-07 |
+| NFR-SEC-003 | All data sent to third-party services and to the update distribution server is encrypted in transit. The specific stand… | Must | Active | USER-P1-6 | — | ADR-007 | C16 | NT-07 |
+| NFR-SEC-004 | The recognition and translation service used for meetings has terms stating that content is not used for training. Confi… | Must | Active | CON-03, USER-P1-6, USER-P4-4; TBD-12 | UC-14 | ADR-003, ADR-004 | C02, C03, C05, C19 | NT-10 |
+| NFR-SEC-005 | Temporarily held audio (FR-TRN-014) is deleted from the computer immediately after catch-up translation completes or when the meeting is deleted | Must | Active | USER-P2-1, USER-P2-19 | UC-06, UC-12 | ADR-005; M-BUFFER | C09 | NT-07 |
+| NFR-COMP-001 | Runs on Windows 10, Windows 11, macOS 13 or later, Ubuntu 22.04 or later. Other Linux distributions are not … | Must | Active | B4, USER-P3-6 | — | ADR-001, ADR-002 | C01, C16, C17 | NT-08 |
+| NFR-COMP-002 | Captures audio from Zoom, Microsoft Teams, Google Meet (desktop and browser versions) … | Must | Active | USER-P1-2 | — | ADR-001, ADR-002 | C01, C17 | NT-08 |
+| NFR-L10N-001 | Displays and exports correctly Vietnamese with diacritics, Japanese characters (Kanji, Hiragana, Katakana) and English, wit… | Must | Active | B2 | — | ADR-001 | C14 | NT-09 |
+| NFR-USE-001 | Vietnamese interface (FR-SYS-008). Learnability target: not yet defined, to be proposed in Basic Design | Should | Active | USER-P2-17 | — | ADR-001 | C17 | NT-10 |
+| NFR-OBS-001 | Write error logs on the computer for IT support, containing no meeting content or API keys. Details: Basic Design | Should | Active | NFR-SEC-002 | — | ADR-007 | C17 | NT-07 |
 
-## Thống kê
+## Statistics
 
 - FR: 128 · NFR: 23 · Use case: 15 · Chunk: C00–C19
-- Yêu cầu chưa gắn chunk: không có
-- Mọi FR có ít nhất một use case, một ADR và một chunk; mọi NFR có ít nhất một NT.
+- Requirements not mapped to a chunk: none
+- Every FR has at least one use case, one ADR and one chunk; every NFR has at least one NT.

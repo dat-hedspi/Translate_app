@@ -45,7 +45,7 @@ Phiên bản trong `package.json` phải khớp tag; `npm version` lo việc nà
 | Windows (trên máy Linux có Docker) | `npm ci && npm run dist:win` (dùng image `electronuserland/builder:wine`, lần đầu tải vài GB) | `release/*.exe` |
 | macOS | `npm ci && npm run build && npx electron-builder --mac --publish never` | `release/*.dmg`, `release/*.zip` |
 
-Bộ cài dựng trên máy không có thông tin nơi phát hành nên **không tự cập nhật**; dùng để thử trước khi phát hành. Bộ cài macOS phải dựng trên máy Mac.
+Bộ cài dựng trên máy cũng trỏ về GitHub Releases của repo (lấy từ `repository` trong `package.json`), nên tự cập nhật được khi repo có bản mới hơn. Bộ cài macOS phải dựng trên máy Mac.
 
 ## 4. Ký số (khi cần)
 

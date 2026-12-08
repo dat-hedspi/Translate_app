@@ -1,46 +1,46 @@
-# Kiến trúc đề xuất: Ứng dụng dịch realtime cho cuộc họp
+# Proposed architecture: Realtime meeting translation app
 
-> Phiên bản: 1.3 · Ngày: 2026-12-07 · Đầu vào: [srs.md](srs.md) v1.3
-> v1.1: dịch realtime bằng Azure Translator; kiểm tra theo ngữ cảnh và memo bằng Claude Code chạy nền (gói Claude của người dùng); bỏ Claude API.
-> v1.2: cập nhật ADR-002 theo kết quả spike C01 (Linux dùng `parec`; Windows/macOS dùng loopback của Electron; khung gửi qua `ipcRenderer.send`).
-> v1.3: C02 đổi nhà cung cấp sang **Soniox** cho nhận dạng và dịch trong cùng một luồng (ADR-003, ADR-004, §5); người dùng chốt (USER-P4-7).
-> Bối cảnh: dự án cá nhân, toàn bộ code do AI viết (vibe code), ưu tiên ra bản dùng được nhanh nhất.
-> Các ADR ở trạng thái **Đề xuất**. ADR-002 đã cập nhật sau spike C01 (chốt từng OS khi có kết quả test tay, xem [test-log.md](test-log.md)); ADR-003 đã chọn Soniox ở C02, chờ số đo NT-02 (xem [implementation-plan.md](implementation-plan.md)).
+> Version: 1.3 · Date: 2026-12-07 · Input: [srs.md](srs.md) v1.3
+> v1.1: realtime translation via Azure Translator; context check and memo via Claude Code running in the background (the user's Claude plan); Claude API dropped.
+> v1.2: updated ADR-002 with the results of spike C01 (Linux uses `parec`; Windows/macOS use Electron loopback; frames sent via `ipcRenderer.send`).
+> v1.3: C02 switches the provider to **Soniox** for recognition and translation in a single stream (ADR-003, ADR-004, §5); confirmed by the user (USER-P4-7).
+> Context: personal project, all code written by AI (vibe code), priority is getting a usable build out as fast as possible.
+> ADRs are in **Proposed** status. ADR-002 was updated after spike C01 (finalised per OS once manual test results are in, see [test-log.md](test-log.md)); ADR-003 chose Soniox in C02, pending the NT-02 measurements (see [implementation-plan.md](implementation-plan.md)).
 
-## 1. Tổng quan
+## 1. Overview
 
 ```mermaid
 graph LR
-    subgraph Renderer["Renderer (React + TypeScript) — chỉ giao diện"]
-        UI1["Tạo họp"]
-        UI2["Màn hình 2 khung"]
-        UI3["Cửa sổ nhỏ"]
-        UI4["Lịch sử / Chi tiết / Memo"]
-        UI5["Từ điển · Cài đặt · Kiểm tra thiết bị"]
+    subgraph Renderer["Renderer (React + TypeScript) — UI only"]
+        UI1["Create meeting"]
+        UI2["Two-pane screen"]
+        UI3["Mini window"]
+        UI4["History / Details / Memo"]
+        UI5["Glossary · Settings · Device check"]
     end
-    subgraph Main["Main process (Node + TypeScript) — toàn bộ nghiệp vụ"]
-        SES["M-SESSION: máy trạng thái cuộc họp, điều phối pipeline"]
-        AUD["M-AUDIO: thu micro / âm thanh hệ thống → PCM 16 kHz mono"]
-        STT["M-STT: adapter nhận dạng giọng nói"]
-        MT["M-MT: ghép bản dịch Soniox theo câu + từ điển"]
-        VER["M-VERIFY: kiểm tra bản dịch theo ngữ cảnh, theo lô"]
-        MEMO["M-MEMO: tạo memo"]
-        CCR["M-CCRUNNER: chạy Claude Code nền"]
-        BUF["M-BUFFER: giữ tạm âm thanh khi mất mạng"]
-        STORE["M-STORE: SQLite mã hóa + FTS5"]
-        GLO["M-GLO: từ điển, nhập/xuất Excel"]
-        EXP["M-EXPORT: xuất .docx"]
-        SET["M-SETTINGS: API key (safeStorage), cấu hình"]
+    subgraph Main["Main process (Node + TypeScript) — all business logic"]
+        SES["M-SESSION: meeting state machine, pipeline orchestration"]
+        AUD["M-AUDIO: capture microphone / system audio → PCM 16 kHz mono"]
+        STT["M-STT: speech recognition adapter"]
+        MT["M-MT: align Soniox translation by sentence + glossary"]
+        VER["M-VERIFY: context check of translations, in batches"]
+        MEMO["M-MEMO: memo generation"]
+        CCR["M-CCRUNNER: run Claude Code in the background"]
+        BUF["M-BUFFER: buffer audio temporarily when offline"]
+        STORE["M-STORE: encrypted SQLite + FTS5"]
+        GLO["M-GLO: glossary, Excel import/export"]
+        EXP["M-EXPORT: .docx export"]
+        SET["M-SETTINGS: API key (safeStorage), configuration"]
         UPD["M-UPDATE: electron-updater"]
     end
-    HELPER["Native helper macOS (Swift, ScreenCaptureKit) — chỉ khi cần"]
-    SX["Soniox realtime (nhận dạng + dịch, WebSocket)"]
-    CC["Claude Code CLI trên máy (gói Claude của người dùng)"]
+    HELPER["macOS native helper (Swift, ScreenCaptureKit) — only if needed"]
+    SX["Soniox realtime (recognition + translation, WebSocket)"]
+    CC["Claude Code CLI on the machine (the user's Claude plan)"]
     GH["GitHub Releases"]
 
-    Renderer <-- "IPC có kiểu (contextBridge)" --> Main
+    Renderer <-- "Typed IPC (contextBridge)" --> Main
     AUD --> SES
-    HELPER -. "PCM qua stdout" .-> AUD
+    HELPER -. "PCM via stdout" .-> AUD
     SES --> STT --> SX
     STT --> MT --> SES
     SES --> VER --> CCR
@@ -52,180 +52,180 @@ graph LR
     UPD --> GH
 ```
 
-**Luồng realtime một câu:** micro / âm thanh hệ thống → M-AUDIO (PCM 16 kHz) → M-STT (Soniox, một luồng; nhận về câu tạm, câu chốt, ngôn ngữ, người nói, độ tin cậy và token bản dịch) → M-MT (ghép bản dịch vào câu) → M-SESSION (ghi segment và bản dịch vào M-STORE) → đẩy sự kiện qua IPC → renderer vẽ hai khung. Song song, M-VERIFY gom câu chưa kiểm tra mỗi 20 giây / 8 câu, gửi kèm ngữ cảnh cho Claude Code chạy nền; bản dịch được sửa thì cập nhật DB và UI (FR-TRN-007, 018..022).
+**Realtime flow for one sentence:** microphone / system audio → M-AUDIO (PCM 16 kHz) → M-STT (Soniox, a single stream; returns draft sentences, final sentences, language, speaker, confidence and translation tokens) → M-MT (aligns the translation to the sentence) → M-SESSION (writes the segment and translation to M-STORE) → pushes an event over IPC → the renderer draws the two panes. In parallel, M-VERIFY batches unchecked sentences every 20 seconds / 8 sentences and sends them, with context, to Claude Code running in the background; translations that get fixed are updated in the DB and the UI (FR-TRN-007, 018..022).
 
-## 2. Quyết định kiến trúc (ADR)
+## 2. Architecture decisions (ADR)
 
-### ADR-001: Electron + TypeScript + React cho app desktop
-- **Bối cảnh:** cần một codebase chạy trên Windows, macOS, Linux (CON-01) và AI viết được nhanh, ít lỗi.
-- **Quyết định:** Electron (bản ổn định mới nhất), Vite, React, TypeScript strict. Đóng gói bằng electron-builder.
-- **Lý do:** toàn bộ dùng một ngôn ngữ (TS), dữ liệu huấn luyện của AI rất nhiều nên AI viết tốt. Có sẵn `safeStorage`, `desktopCapturer`, cửa sổ luôn nổi, auto-update.
-- **Đánh đổi:** bộ cài lớn (~100 MB), tốn RAM hơn Tauri. Chấp nhận được với NFR-PERF-004 đề xuất (≤ 600 MB).
-- **Phương án đã loại:** Tauri. Nhỏ hơn, nhưng phải viết Rust cho phần âm thanh, AI hay mất nhiều vòng sửa lỗi biên dịch, chậm hơn khi vibe code.
-- **Áp dụng cho:** toàn bộ FR; FR-SYS-001, FR-DSP-011.
+### ADR-001: Electron + TypeScript + React for the desktop app
+- **Context:** need a single codebase that runs on Windows, macOS and Linux (CON-01) and that AI can write quickly with few bugs.
+- **Decision:** Electron (latest stable), Vite, React, strict TypeScript. Packaged with electron-builder.
+- **Rationale:** everything uses one language (TS), and AI has a lot of training data for it, so it writes it well. Built-in `safeStorage`, `desktopCapturer`, always-on-top windows, auto-update.
+- **Trade-off:** large installer (~100 MB), uses more RAM than Tauri. Acceptable under the proposed NFR-PERF-004 (≤ 600 MB).
+- **Rejected alternative:** Tauri. Smaller, but the audio part would need Rust, and AI often needs many rounds to fix compile errors, which is slower when vibe coding.
+- **Applies to:** all FRs; FR-SYS-001, FR-DSP-011.
 
-### ADR-002: Thu âm thanh
-- **Micro:** `getUserMedia` + AudioWorklet trong renderer. Bật `echoCancellation`, `noiseSuppression`, `autoGainControl`. Worklet trộn về mono, luồng chính của renderer resample về PCM 16 kHz mono Int16 (`StreamingResampler`, windowed-sinc, có lọc chống méo), gửi khung 100 ms sang main qua `ipcRenderer.send('audio:frame')`.
-  - *Đổi so với v1.1:* bỏ MessagePort. 10 khung / giây / nguồn, mỗi khung 3,2 KB, nên IPC thường là đủ và đơn giản hơn. Nếu C17 đo thấy trễ thì mới chuyển sang MessagePort.
-- **Âm thanh hệ thống (kết quả spike C01, Electron 45.6.1):**
+### ADR-002: Audio capture
+- **Microphone:** `getUserMedia` + AudioWorklet in the renderer. `echoCancellation`, `noiseSuppression`, `autoGainControl` enabled. The worklet downmixes to mono; the renderer's main thread resamples to PCM 16 kHz mono Int16 (`StreamingResampler`, windowed-sinc, with anti-aliasing filter) and sends 100 ms frames to main via `ipcRenderer.send('audio:frame')`.
+  - *Change from v1.1:* MessagePort dropped. 10 frames / second / source, 3.2 KB per frame, so plain IPC is sufficient and simpler. Switch to MessagePort only if C17 measures latency problems.
+- **System audio (spike C01 results, Electron 45.6.1):**
 
-| OS | Cách làm đã chọn | Bằng chứng | Phương án dự phòng |
+| OS | Chosen approach | Evidence | Fallback |
 |---|---|---|---|
-| Windows 10/11 | `setDisplayMediaRequestHandler` trả `audio: 'loopback'`; renderer gọi `getDisplayMedia`, bỏ track video | Tài liệu Electron 45 (`electron.d.ts`, `Streams.audio`): loopback "currently only supported on Windows". **Chưa test tay** | Native addon WASAPI loopback |
-| macOS 14.2+ | Như Windows. Từ Electron 39, Chromium dùng CoreAudio Tap trên macOS 14.2+. Cần khóa `NSAudioCaptureUsageDescription` trong Info.plist (đã thêm vào electron-builder) và quyền "System Audio Recording"; thiếu quyền thì track ở trạng thái `ended`, app báo `system-audio-denied` | Tài liệu desktopCapturer bản hiện hành; PR electron#53646. **Chưa test tay** | Helper Swift ScreenCaptureKit |
-| macOS 13–14.1 | Chưa rõ loopback có chạy không (CoreAudio Tap cần 14.2) | Chưa có | Helper Swift ScreenCaptureKit (`SCStream`, `capturesAudio`) nếu test tay thất bại |
-| Ubuntu 22.04+ | Main process chạy `parec --device=@DEFAULT_MONITOR@ --format=s16le --rate=16000 --channels=1 --raw`; PulseAudio / PipeWire (pipewire-pulse) tự đổi định dạng | Spike trên Ubuntu + PulseAudio: thu được tiếng phát ra (RMS 0,09–0,16). Chromium **không** liệt kê nguồn "Monitor of …" làm micro; loopback qua `getDisplayMedia` lần được lần lỗi `Invalid capture constraints` | Thiếu `parec` thì hướng dẫn `sudo apt install pulseaudio-utils`. Không dùng `pw-record` vì bản đang có không ghi rõ cách xuất raw ra stdout |
+| Windows 10/11 | `setDisplayMediaRequestHandler` returns `audio: 'loopback'`; the renderer calls `getDisplayMedia` and drops the video track | Electron 45 docs (`electron.d.ts`, `Streams.audio`): loopback "currently only supported on Windows". **Not manually tested yet** | WASAPI loopback native addon |
+| macOS 14.2+ | Same as Windows. Since Electron 39, Chromium uses CoreAudio Tap on macOS 14.2+. Requires the `NSAudioCaptureUsageDescription` key in Info.plist (already added to electron-builder) and the "System Audio Recording" permission; without the permission the track is in the `ended` state and the app reports `system-audio-denied` | Current desktopCapturer docs; PR electron#53646. **Not manually tested yet** | Swift ScreenCaptureKit helper |
+| macOS 13–14.1 | Unclear whether loopback works (CoreAudio Tap needs 14.2) | None yet | Swift ScreenCaptureKit helper (`SCStream`, `capturesAudio`) if the manual test fails |
+| Ubuntu 22.04+ | Main process runs `parec --device=@DEFAULT_MONITOR@ --format=s16le --rate=16000 --channels=1 --raw`; PulseAudio / PipeWire (pipewire-pulse) converts the format automatically | Spike on Ubuntu + PulseAudio: playback audio captured (RMS 0.09–0.16). Chromium does **not** list the "Monitor of …" source as a microphone; loopback via `getDisplayMedia` fails intermittently with `Invalid capture constraints` | If `parec` is missing, instruct `sudo apt install pulseaudio-utils`. `pw-record` not used because the available version does not document how to output raw audio to stdout |
 
-- **Bẫy trên Linux:** âm lượng của nguồn monitor có thể bị đặt rất thấp (máy dev: 8%, −66 dB), khi đó thu được gần như im lặng. App đọc mức này bằng `pactl get-source-volume @DEFAULT_MONITOR@`, cảnh báo khi dưới 50% và có nút "Đặt về 100%". App chỉ đổi khi người dùng bấm nút.
-- **Quyền (FR-AUD-007):** main kiểm tra trước khi thu: micro trên macOS / Windows qua `systemPreferences.getMediaAccessStatus` (macOS hỏi nếu chưa quyết định), Screen Recording trên macOS, `parec` trên Linux. Renderer báo thêm lỗi chỉ phát hiện được khi mở luồng (từ chối micro, track `ended`). Quyền `media` chỉ cấp cho trang của app.
-- **"Cả hai" (FR-AUD-003):** hai luồng riêng, mỗi luồng một phiên STT. Nhờ vậy biết chắc nguồn âm của từng câu (FR-SPK-004) và tránh trộn tiếng. Spike Linux: hai file ghi riêng, tiếng phát ra chỉ có ở luồng hệ thống khi dùng tai nghe.
-- **Rủi ro:** micro thu lại tiếng loa khi họp online, sinh câu trùng. Khuyến nghị dùng tai nghe.
-- **Lọc câu trùng (C09, `src/main/meeting/echo-filter.ts`):** hai câu khác nguồn bắt đầu cách nhau ≤ 2 giây và giống nhau ≥ 75% (hệ số Dice trên cặp ký tự, bỏ dấu câu / khoảng trắng / chữ hoa) thì coi là trùng. Giữ câu của âm thanh hệ thống: câu micro tới sau bị bỏ; câu micro đã hiện thì bị xóa khi câu hệ thống trùng tới (sự kiện `segment-removed`). Ngưỡng 75% là tạm, chỉnh sau khi họp thật.
-- **Module:** `src/main/audio/` (`AudioSource`, `AudioCaptureService`, `LinuxSystemSource`, `permissions`), `src/renderer/audio/` (worklet, `capture.ts`), `src/shared/audio/` (resample, PCM, WAV).
-- **Trạng thái:** Linux **chốt**. Windows, macOS **chờ test tay** theo [test-log.md](test-log.md).
+- **Linux pitfall:** the monitor source volume may be set very low (dev machine: 8%, −66 dB), in which case the capture is almost silent. The app reads this level with `pactl get-source-volume @DEFAULT_MONITOR@`, warns when it is below 50% and offers a "Đặt về 100%" (Set to 100%) button. The app changes it only when the user presses the button.
+- **Permissions (FR-AUD-007):** main checks before capturing: microphone on macOS / Windows via `systemPreferences.getMediaAccessStatus` (macOS prompts if undecided), Screen Recording on macOS, `parec` on Linux. The renderer additionally reports errors that can only be detected when opening the stream (microphone denied, track `ended`). The `media` permission is granted only to the app's own pages.
+- **"Cả hai" (Both) (FR-AUD-003):** two separate streams, each with its own STT session. This way the audio source of every sentence is known for sure (FR-SPK-004) and the audio is not mixed. Linux spike: two separately recorded files; with headphones, the playback audio appears only in the system stream.
+- **Risk:** the microphone picks up speaker output during online meetings, producing duplicate sentences. Headphones are recommended.
+- **Duplicate sentence filter (C09, `src/main/meeting/echo-filter.ts`):** two sentences from different sources that start ≤ 2 seconds apart and are ≥ 75% similar (Dice coefficient on character bigrams, ignoring punctuation / whitespace / case) are treated as duplicates. The system audio sentence is kept: a microphone sentence arriving later is dropped; a microphone sentence already displayed is removed when the duplicate system sentence arrives (event `segment-removed`). The 75% threshold is provisional, to be tuned after real meetings.
+- **Modules:** `src/main/audio/` (`AudioSource`, `AudioCaptureService`, `LinuxSystemSource`, `permissions`), `src/renderer/audio/` (worklet, `capture.ts`), `src/shared/audio/` (resample, PCM, WAV).
+- **Status:** Linux **finalised**. Windows, macOS **pending manual test** per [test-log.md](test-log.md).
 
-### ADR-003: Nhận dạng giọng nói (STT) qua adapter: chọn Soniox
-- **Interface `SttProvider`** (`src/main/providers/stt/types.ts`): `start({languages, phraseList, translation?}) → SttSession` với `write(pcm)`, `stop()`, `onEvent`, `onError`. Sự kiện: câu `partial | final` `{segmentId, text, lang, speaker, confidence, tStart, tEnd}` và `translation {finalText, pendingText, lang}`. Bản giả: `FakeSttProvider` đọc kịch bản JSON.
-- **Tiêu chí chọn:**
-  1. Có tiếng Việt, Nhật, Anh, streaming, ra câu tạm.
-  2. Nhận diện ngôn ngữ liên tục (FR-TRN-009).
-  3. Phân biệt người nói realtime.
-  4. Có custom vocabulary (FR-TRN-008).
-  5. Điều khoản: không lưu, không dùng để huấn luyện (CON-03).
-  6. Độ chính xác (NFR-ACC-004), độ trễ, chi phí.
-- **Kết quả tra cứu ở C02** (tài liệu chính thức, đọc ngày 2026-12-07; chi tiết và nguồn ở [poc-stt.md](poc-stt.md)):
+### ADR-003: Speech recognition (STT) via adapter: Soniox chosen
+- **`SttProvider` interface** (`src/main/providers/stt/types.ts`): `start({languages, phraseList, translation?}) → SttSession` with `write(pcm)`, `stop()`, `onEvent`, `onError`. Events: sentence `partial | final` `{segmentId, text, lang, speaker, confidence, tStart, tEnd}` and `translation {finalText, pendingText, lang}`. Fake: `FakeSttProvider` reads a JSON script.
+- **Selection criteria:**
+  1. Supports Vietnamese, Japanese, English, streaming, emits draft sentences.
+  2. Continuous language identification (FR-TRN-009).
+  3. Realtime speaker diarization.
+  4. Custom vocabulary (FR-TRN-008).
+  5. Terms: no retention, not used for training (CON-03).
+  6. Accuracy (NFR-ACC-004), latency, cost.
+- **Research results in C02** (official documentation, read on 2026-12-07; details and sources in [poc-stt.md](poc-stt.md)):
 
-| Tiêu chí | Azure AI Speech, gói F0 | Soniox `stt-rt-v6` |
+| Criterion | Azure AI Speech, F0 tier | Soniox `stt-rt-v6` |
 |---|---|---|
-| 3 ngôn ngữ, streaming, câu tạm | Có | Có |
-| Nhận diện ngôn ngữ liên tục | Có (tối đa 10 ngôn ngữ) | Có, theo từng token |
-| Phân biệt người nói realtime | Bảng giới hạn ghi F0 "Not applicable"; S0 tính phí riêng theo giờ | Có, tối đa 15 người, đã gồm trong giá |
-| Số phiên đồng thời | **1, không nâng được** (chế độ "Cả hai" cần 2) | 10 |
+| 3 languages, streaming, draft sentences | Yes | Yes |
+| Continuous language identification | Yes (up to 10 languages) | Yes, per token |
+| Realtime speaker diarization | The limits table lists F0 as "Not applicable"; S0 charges separately per hour | Yes, up to 15 speakers, included in the price |
+| Concurrent sessions | **1, cannot be raised** ("Cả hai" (Both) mode needs 2) | 10 |
 | Custom vocabulary | Phrase list | `context.terms`, `translation_terms` |
-| Dịch trong cùng luồng | Không có kèm phân biệt người nói | Có (`one_way` / `two_way`) |
-| Không huấn luyện, không lưu | Có ("does not use customer data to improve its Speech models"; logging tắt sẵn) | Có ("never used to improve Soniox models"; realtime không lưu) |
-| Giá | F0: 5 giờ âm thanh/tháng miễn phí; giá S0 chưa lấy được số | $0,12/giờ (gồm người nói, ngôn ngữ); dịch tính theo token |
+| Translation in the same stream | Not available together with speaker diarization | Yes (`one_way` / `two_way`) |
+| No training, no retention | Yes ("does not use customer data to improve its Speech models"; logging off by default) | Yes ("never used to improve Soniox models"; realtime not stored) |
+| Price | F0: 5 audio hours/month free; S0 price figures not obtained | $0.12/hour (includes speaker, language); translation billed per token |
 
-- **Quyết định (người dùng chốt 2026-12-07, USER-P4-7):** **Soniox** qua WebSocket `wss://stt-rt.soniox.com/transcribe-websocket`, model `stt-rt-v6`, gói `ws` trong main process, xác thực bằng header `Authorization: Bearer`. Adapter: `SonioxSttProvider` + `SonioxSegmenter` (ghép token thành câu theo `<end>` / `<fin>` / đổi người nói).
-- **Đã loại:** Azure AI Speech. Gói F0 không chạy được chế độ "Cả hai" và không có phân biệt người nói realtime; S0 tính thêm phí phân biệt người nói và vẫn cần dịch vụ dịch riêng. Adapter Azure viết thử ở C02 đã bỏ (chưa từng chạy với key thật).
-- **Trạng thái:** đã chọn, **chờ số đo NT-02** trên bộ mẫu thật (`npm run eval:stt`). Nếu không đạt ngưỡng thì ghi số đo vào poc-stt.md và quyết định lại; adapter giúp đổi nhà cung cấp mà không sửa phần còn lại.
+- **Decision (confirmed by the user 2026-12-07, USER-P4-7):** **Soniox** via WebSocket `wss://stt-rt.soniox.com/transcribe-websocket`, model `stt-rt-v6`, the `ws` package in the main process, authenticated with the `Authorization: Bearer` header. Adapter: `SonioxSttProvider` + `SonioxSegmenter` (assembles tokens into sentences on `<end>` / `<fin>` / speaker change).
+- **Rejected:** Azure AI Speech. The F0 tier cannot run "Cả hai" (Both) mode and has no realtime speaker diarization; S0 charges extra for speaker diarization and still needs a separate translation service. The trial Azure adapter written in C02 has been removed (it was never run with a real key).
+- **Status:** chosen, **pending NT-02 measurements** on the real sample set (`npm run eval:stt`). If the thresholds are not met, record the measurements in poc-stt.md and decide again; the adapter allows switching providers without changing the rest.
 
-### ADR-004: Dịch realtime bằng Soniox, kiểm tra theo ngữ cảnh và memo bằng Claude Code chạy nền
-- **Bối cảnh:** dự án cá nhân, muốn không phát sinh chi phí API (USER-P4-5, USER-P4-6). Người dùng đã có gói Claude.
-- **Dịch realtime (FR-TRN-005, 006, 008, 009), sửa v1.3:**
-  - Soniox dịch ngay trong luồng nhận dạng: `translation: {type: "two_way", language_a, language_b}` theo cặp ngôn ngữ nguồn – đích của cuộc họp. Ngôn ngữ thứ ba chỉ được ghi lời gốc, không dịch, khớp FR-TRN-009.
-  - Từ điển: `context.translation_terms` (`{source, target}`) và `context.terms`, gửi một lần khi bắt đầu phiên.
-  - **Đã làm ở C10:** `terms` = thuật ngữ gốc của các bộ đã chọn; `translation_terms` = thuật ngữ có cách dịch giữa hai ngôn ngữ của cuộc họp, cả hai chiều (vì `two_way`), trùng thì lấy bộ chọn trước; tối đa 500 mục. Sửa từ điển đang dùng → mở lại phiên (FR-GLO-008). Claude Code kiểm tra bản dịch cũng nhận danh sách thuật ngữ (C19).
-  - **File Excel từ điển (C10, `exceljs`):** trang `Tu dien`, tiêu đề cố định `Thuật ngữ gốc | Ngôn ngữ gốc (vi / en / ja) | Tiếng Việt | Tiếng Anh | Tiếng Nhật`; sai tiêu đề = sai mẫu, không nhập dòng nào. Trùng thuật ngữ so khớp không phân biệt hoa thường.
-  - Ghép bản dịch vào từng câu: tài liệu Soniox chỉ nói token dịch đến sau lời gốc "chunk by chunk", không gióng 1-1, không có dấu hiệu hết câu. Cách ghép làm ở **C03** dựa trên dữ liệu chạy thật ghi ở C02.
-  - **Quy tắc tạm (C07, `src/main/meeting/translation-aligner.ts`), kiểm lại ở C03 bằng dữ liệu thật:**
-    1. Câu chốt thuộc ngôn ngữ nguồn hoặc đích vào hàng đợi theo thứ tự chốt; câu ngôn ngữ thứ ba không vào (Soniox không dịch nó).
-    2. Bản dịch đã chốt dồn vào câu đầu hàng; câu đầu hàng xong khi bản dịch có đủ số dấu kết câu bằng lời gốc (tối thiểu 1), phần dư chuyển sang câu kế tiếp.
-    3. Chống kẹt: hàng đợi quá 3 câu thì chốt câu đầu với phần đã có.
-    4. Kết thúc / tạm dừng phiên: chốt hết; câu chưa có chữ nào thành "Chưa dịch" (FR-TRN-011).
-    5. Bản dịch tạm (FR-TRN-006) hiện ở câu đầu hàng; hàng đợi rỗng thì hiện dưới câu đang nói.
-  - **FR-TRN-009 với `two_way` (C07):** Soniox dịch cả câu thuộc ngôn ngữ đích sang ngôn ngữ nguồn. App vẫn đưa câu đó vào hàng đợi để giữ đúng nhịp ghép, nhưng bỏ bản dịch và đánh "Không dịch". Nhờ vậy đảo chiều dịch (FR-MEET-012) không cần mở lại phiên Soniox: chỉ đổi câu nào được hiện bản dịch.
-  - Interface `Translator` vẫn giữ cho phương án dự phòng **Azure AI Translator** (gói F0 2 triệu ký tự/tháng, dynamic dictionary) nếu tắt phần dịch của Soniox. Chỉ viết khi cần.
-  - Chi phí: ~$0,06/giờ cho phần dịch (BA ước tính từ giá token; trang giá Soniox tự mâu thuẫn, xác nhận bằng hóa đơn thật).
-- **Kiểm tra theo ngữ cảnh (FR-TRN-007, 018..022) — module M-VERIFY:**
-  - Gom câu chốt chưa kiểm tra, mỗi 20 giây hoặc 8 câu.
-  - Gửi kèm: chủ đề, từ điển, 10–20 câu trước (lời gốc + bản dịch đã chốt).
-  - Nhận về JSON `[{segment_id, status: "ok" | "fixed", translation}]`, kiểm tra bằng zod; sai định dạng thì gửi lại 1 lần, vẫn sai thì giữ "chưa kiểm tra".
-  - Không ghi đè bản dịch người dùng đã sửa tay.
-- **Memo (FR-MEMO-001..013) — interface `MemoGenerator`, bản thật dùng M-CCRUNNER:**
-  - Đầu vào: bản ghi sau kiểm tra, câu đánh dấu, ghi chú.
-  - Yêu cầu trả JSON theo schema 4 phần, mỗi ý có `source_times[]`.
-  - Dự phòng: nút "Sao chép prompt + bản ghi" và ô dán kết quả (FR-MEMO-013).
-  - **Đã chốt ở C12** (`src/main/meeting/memo-service.ts`, `memo-format.ts`, prompt `src/main/prompts/memo.md`):
-    - Không tách interface `MemoGenerator` riêng: `MemoService` gọi thẳng `ClaudeCodeRunner` (đã có bản Fake), đủ để test không gọi Claude thật.
-    - Bản ghi gửi qua stdin dạng văn bản `[mm:ss] Người nói: lời gốc => bản dịch`, câu đánh dấu có `[QUAN TRỌNG]`, kèm ghi chú tay; dùng nội dung đã sửa tay nếu có. Claude trả JSON 4 phần (`summary`, `decisions`, `action_items{owner,task,due}`, `open_issues`), mỗi ý có `source_times[]`.
-    - Phần đầu memo (tên, ngày giờ, thời lượng, khách hàng, người tham gia, chủ đề) do app dựng từ CSDL, không nhờ Claude. App đổi JSON sang markdown; mốc sai dạng bị bỏ.
-    - Lưu `memos.content_json = {version:1, content}` (Claude / dán JSON) hoặc `{version:1, markdown}` (dán văn bản); bản sửa tay `edited_json = {version:1, markdown}`. Tạo lại xóa bản sửa tay (sau khi người dùng xác nhận).
-    - Thứ tự khi kết thúc họp: `VerifyQueue.finish` (kiểm tra bù) → tạo memo, chạy nền; timeout 300 giây; sai định dạng gửi lại 1 lần. Chưa hiển thị dần nội dung trong lúc tạo (NFR-PERF-003 phần "hiển thị dần" để sau).
-- **Mất kết nối (C09, `src/main/meeting/meeting-session.ts`):**
-  - Lỗi mạng / lỗi tạm của Soniox, hoặc không mở được phiên: cuộc họp vẫn Đang họp, vẫn thu âm, âm thanh giữ trong RAM (tối đa 10 phút), thử kết nối lại sau 2, 5, 10, 20, 30 giây (rồi mỗi 30 giây).
-  - Có mạng lại: mở phiên trực tiếp trước để câu mới hiện ngay; phần đã giữ được dịch bù bằng **phiên Soniox riêng**, gửi nhanh gấp 4 lần thời gian thực (tài liệu Soniox: "real time or faster"; tối đa 10 phiên đồng thời), mốc thời gian câu = mốc lúc bắt đầu giữ + thời gian trong phiên. Phiên dịch bù lỗi giữa chừng thì lần sau gửi lại cả đoạn nhưng bỏ các câu đã chèn.
-  - Quá 10 phút: ngừng giữ, cảnh báo, ghi sự kiện `gap {fromMs, toMs}`.
-  - Kết thúc khi còn âm thanh tạm: vẫn dịch bù khi có mạng; memo chờ `whenCaughtUp` rồi mới kiểm tra bù và tạo memo (FR-TRN-016).
-  - Key bị từ chối / hết hạn mức (`auth`, `quota`): Gián đoạn và báo rõ (FR-CFG-006), không thử lại tự động.
-  - Câu "Chưa dịch" (bản dịch không về kịp khi phiên đóng): `VerifyQueue` gửi kèm bản dịch rỗng, Claude Code dịch lại (FR-TRN-011). Không có Claude Code thì câu giữ "Chưa dịch".
-- **M-CCRUNNER (chạy Claude Code nền):**
-  - Gọi CLI `claude` ở chế độ không tương tác (headless, `-p`), đầu ra JSON.
-  - Trong lúc họp giữ **một phiên chạy liên tục** (đầu vào/đầu ra dạng stream JSON) để tránh mất vài giây khởi động mỗi lô. Nếu chế độ này không ổn định thì gọi `-p` từng lô.
-  - **Cờ dòng lệnh cụ thể phải lấy từ tài liệu Claude Code hiện hành ở chunk C19**, không viết theo trí nhớ.
-  - **Đã chốt ở C19** (theo `claude --help` bản 2.1.333 và code.claude.com/docs/en/headless, đọc 2026-12-08; file `src/main/claude/claude-code-runner.ts`):
-    - `claude -p --output-format json --json-schema <schema>`; kết quả hợp lệ ở trường `structured_output`, không có trường này thì coi là sai định dạng. Schema sinh từ zod, **bỏ khóa `$schema`** (CLI báo "not a valid JSON Schema" nếu có).
-    - `--tools ""` (tắt mọi công cụ), `--strict-mcp-config`, `--disable-slash-commands`, `--no-session-persistence`, `--setting-sources project` và chạy trong thư mục tạm rỗng (không nạp hook / cài đặt của người dùng), `--system-prompt` là prompt kiểm tra cố định; dữ liệu cuộc họp chỉ đi qua stdin.
-    - **Không dùng `--bare`**: chế độ đó không đọc đăng nhập OAuth của gói Claude.
-    - Gọi `-p` riêng cho từng lô (phương án dự phòng ở trên), chưa dùng phiên chạy liên tục. Chạy thật 2026-12-08: lô 2 câu mất ~4 giây.
-    - Lỗi: mã thoát ≠ 0 hoặc `is_error`; đọc chữ ở `result` để phân loại chưa đăng nhập / hết hạn mức (FR-TRN-021). Bản npm cũ trên Windows (`claude.cmd`) chạy qua shell nên chỉ truyền cờ cố định, chỉ dẫn gộp vào stdin, không có `--json-schema` (vẫn kiểm bằng zod).
-  - **An toàn:** chạy trong thư mục tạm rỗng, tắt mọi công cụ (không đọc/ghi file, không chạy lệnh), chỉ trao đổi văn bản qua stdin/stdout, có timeout.
-  - Model dùng theo mặc định của Claude Code, có thể đổi trong Cài đặt.
-  - Kiểm tra cài đặt / đăng nhập bằng lệnh xem phiên bản và một lời gọi thử ngắn (FR-CFG-007).
-- **Thông tin xác thực:**
-  - App **không** đọc, lưu hay dùng token của gói Claude. App chỉ gọi CLI Claude Code mà bạn đã tự đăng nhập (`claude` login hoặc `claude setup-token`).
-  - Chỉ dùng cá nhân, không phát hành app cho người khác dùng chung gói.
-  - Mỗi lô kiểm tra và memo tính vào hạn mức gói Claude của bạn; hết hạn mức thì app chạy theo FR-TRN-021.
-- **Dữ liệu:**
-  - Nội dung gửi qua Claude Code dùng gói cá nhân chịu điều khoản người dùng cá nhân của Anthropic; phải tắt cài đặt cho phép dùng dữ liệu để cải thiện mô hình (NFR-SEC-004, TBD-12).
-  - Soniox: đã xác minh ở C02, không dùng dữ liệu để huấn luyện, chế độ realtime không lưu (NFR-SEC-004).
-- **Phương án đã loại:**
-  - Claude API: chất lượng và tốc độ tốt nhất, nhưng phát sinh chi phí; giữ lại làm phương án nâng cấp vì cùng interface `Translator` / `MemoGenerator`.
-  - Gọi Claude Code từng câu: chậm và tốn hạn mức.
-  - Dùng token gói Claude để gọi API trực tiếp: trái mục đích của token, rủi ro bị khóa.
+### ADR-004: Realtime translation with Soniox, context check and memo with Claude Code running in the background
+- **Context:** personal project, aiming for zero API costs (USER-P4-5, USER-P4-6). The user already has a Claude plan.
+- **Realtime translation (FR-TRN-005, 006, 008, 009), revised in v1.3:**
+  - Soniox translates directly within the recognition stream: `translation: {type: "two_way", language_a, language_b}` based on the meeting's source – target language pair. A third language is only transcribed as source text, not translated, consistent with FR-TRN-009.
+  - Glossary: `context.translation_terms` (`{source, target}`) and `context.terms`, sent once when the session starts.
+  - **Done in C10:** `terms` = source terms of the selected glossaries; `translation_terms` = terms that have a translation between the meeting's two languages, in both directions (because of `two_way`), on conflict the glossary selected first wins; at most 500 entries. Editing a glossary in use → reopen the session (FR-GLO-008). Claude Code also receives the term list when checking translations (C19).
+  - **Glossary Excel file (C10, `exceljs`):** sheet `Tu dien`, fixed header `Thuật ngữ gốc | Ngôn ngữ gốc (vi / en / ja) | Tiếng Việt | Tiếng Anh | Tiếng Nhật` (Source term | Source language (vi / en / ja) | Vietnamese | English | Japanese); a wrong header = wrong template, no rows are imported. Duplicate terms are matched case-insensitively.
+  - Aligning the translation to each sentence: the Soniox docs only say translation tokens arrive after the source text "chunk by chunk", not aligned 1-1, with no end-of-sentence marker. The alignment approach is done in **C03** based on real-run data recorded in C02.
+  - **Provisional rules (C07, `src/main/meeting/translation-aligner.ts`), to be re-checked in C03 with real data:**
+    1. Final sentences in the source or target language enter a queue in finalisation order; third-language sentences do not (Soniox does not translate them).
+    2. Finalised translation text is appended to the sentence at the head of the queue; the head sentence is complete when its translation has as many sentence-ending punctuation marks as the source text (minimum 1), and the remainder carries over to the next sentence.
+    3. Anti-stall: when the queue exceeds 3 sentences, finalise the head sentence with what it has so far.
+    4. Session end / pause: finalise everything; sentences with no text at all become "Chưa dịch" (Not translated yet) (FR-TRN-011).
+    5. The draft translation (FR-TRN-006) is shown on the head sentence; when the queue is empty it is shown under the sentence currently being spoken.
+  - **FR-TRN-009 with `two_way` (C07):** Soniox also translates sentences in the target language into the source language. The app still puts those sentences into the queue to keep the alignment in step, but discards their translation and marks them "Không dịch" (Not translated). As a result, reversing the translation direction (FR-MEET-012) does not require reopening the Soniox session: it only changes which sentences show a translation.
+  - The `Translator` interface is kept for the fallback option **Azure AI Translator** (F0 tier 2 million characters/month, dynamic dictionary) if Soniox translation is turned off. Written only when needed.
+  - Cost: ~$0.06/hour for translation (BA estimate from token pricing; the Soniox pricing page contradicts itself, confirm with a real invoice).
+- **Context check (FR-TRN-007, 018..022) — module M-VERIFY:**
+  - Batch unchecked final sentences every 20 seconds or 8 sentences.
+  - Send along: topic, glossary, the previous 10–20 sentences (source text + finalised translation).
+  - Receive JSON `[{segment_id, status: "ok" | "fixed", translation}]`, validated with zod; on a malformed response resend once, if still malformed keep "chưa kiểm tra" (not checked).
+  - Never overwrite a translation the user has edited manually.
+- **Memo (FR-MEMO-001..013) — `MemoGenerator` interface, the real implementation uses M-CCRUNNER:**
+  - Input: transcript after checking, marked sentences, notes.
+  - Requires JSON output following a 4-part schema, every item with `source_times[]`.
+  - Fallback: a "Sao chép prompt + bản ghi" (Copy prompt + transcript) button and a field to paste the result (FR-MEMO-013).
+  - **Finalised in C12** (`src/main/meeting/memo-service.ts`, `memo-format.ts`, prompt `src/main/prompts/memo.md`):
+    - No separate `MemoGenerator` interface: `MemoService` calls `ClaudeCodeRunner` directly (which already has a Fake), enough to test without calling the real Claude.
+    - The transcript is sent via stdin as text `[mm:ss] Người nói: lời gốc => bản dịch` (`[mm:ss] Speaker: source text => translation`), marked sentences carry `[QUAN TRỌNG]` (IMPORTANT), together with manual notes; manually edited content is used where present. Claude returns 4-part JSON (`summary`, `decisions`, `action_items{owner,task,due}`, `open_issues`), every item with `source_times[]`.
+    - The memo header (name, date and time, duration, customer, participants, topic) is built by the app from the database, not by Claude. The app converts the JSON to markdown; malformed timestamps are dropped.
+    - Stored as `memos.content_json = {version:1, content}` (Claude / pasted JSON) or `{version:1, markdown}` (pasted text); the manually edited version as `edited_json = {version:1, markdown}`. Regenerating deletes the manual edit (after user confirmation).
+    - Order when a meeting ends: `VerifyQueue.finish` (catch-up check) → memo generation, in the background; timeout 300 seconds; on a malformed response resend once. Content is not yet displayed progressively during generation (the "progressive display" part of NFR-PERF-003 is deferred).
+- **Connection loss (C09, `src/main/meeting/meeting-session.ts`):**
+  - Network error / transient Soniox error, or the session cannot be opened: the meeting stays In progress, audio keeps being captured, audio is buffered temporarily in RAM (up to 10 minutes), reconnect attempts after 2, 5, 10, 20, 30 seconds (then every 30 seconds).
+  - When the network is back: open the live session first so new sentences appear immediately; the buffered part gets catch-up translation through a **separate Soniox session**, sent at 4× real time (Soniox docs: "real time or faster"; up to 10 concurrent sessions); sentence timestamp = time buffering started + time within the session. If the catch-up translation session fails midway, the next attempt resends the whole segment but skips the sentences already inserted.
+  - Beyond 10 minutes: stop buffering, warn, record a `gap {fromMs, toMs}` event.
+  - Ending while buffered audio remains: catch-up translation still runs when the network is available; the memo waits for `whenCaughtUp` before running the catch-up check and generating the memo (FR-TRN-016).
+  - Key rejected / quota exhausted (`auth`, `quota`): Interrupted and reported clearly (FR-CFG-006), no automatic retry.
+  - "Chưa dịch" (Not translated yet) sentences (translation did not arrive before the session closed): `VerifyQueue` sends them with an empty translation and Claude Code re-translates them (FR-TRN-011). Without Claude Code the sentence stays "Chưa dịch".
+- **M-CCRUNNER (running Claude Code in the background):**
+  - Calls the `claude` CLI in non-interactive mode (headless, `-p`), with JSON output.
+  - During a meeting, keep **one continuously running session** (stream JSON input/output) to avoid a few seconds of startup per batch. If that mode is unstable, call `-p` per batch.
+  - **The exact CLI flags must be taken from the current Claude Code documentation in chunk C19**, not written from memory.
+  - **Finalised in C19** (per `claude --help` version 2.1.333 and code.claude.com/docs/en/headless, read 2026-12-08; file `src/main/claude/claude-code-runner.ts`):
+    - `claude -p --output-format json --json-schema <schema>`; the valid result is in the `structured_output` field, and its absence is treated as malformed. The schema is generated from zod, **with the `$schema` key removed** (the CLI reports "not a valid JSON Schema" if it is present).
+    - `--tools ""` (disables all tools), `--strict-mcp-config`, `--disable-slash-commands`, `--no-session-persistence`, `--setting-sources project` and runs in an empty temporary directory (does not load the user's hooks / settings), `--system-prompt` is the fixed checking prompt; meeting data goes only through stdin.
+    - **Do not use `--bare`**: that mode does not read the Claude plan's OAuth login.
+    - A separate `-p` call per batch (the fallback above); the continuously running session is not used yet. Real run 2026-12-08: a 2-sentence batch took ~4 seconds.
+    - Errors: exit code ≠ 0 or `is_error`; the text in `result` is read to classify not-logged-in / quota exhausted (FR-TRN-021). The old npm build on Windows (`claude.cmd`) runs through a shell, so only fixed flags are passed, instructions are merged into stdin, and there is no `--json-schema` (still validated with zod).
+  - **Safety:** runs in an empty temporary directory, all tools disabled (no file reads/writes, no command execution), exchanges only text via stdin/stdout, with a timeout.
+  - The model is Claude Code's default, changeable in Settings.
+  - Installation / login is checked with a version command and a short test call (FR-CFG-007).
+- **Credentials:**
+  - The app does **not** read, store or use the Claude plan's token. The app only calls the Claude Code CLI that you have logged into yourself (`claude` login or `claude setup-token`).
+  - Personal use only; the app is not released for others to share the plan.
+  - Each check batch and memo counts against your Claude plan quota; when the quota is exhausted the app behaves per FR-TRN-021.
+- **Data:**
+  - Content sent through Claude Code on a personal plan is subject to Anthropic's consumer terms; the setting that allows data to be used to improve models must be turned off (NFR-SEC-004, TBD-12).
+  - Soniox: verified in C02, does not use data for training, realtime mode does not store (NFR-SEC-004).
+- **Rejected alternatives:**
+  - Claude API: best quality and speed, but incurs costs; kept as an upgrade option because it shares the `Translator` / `MemoGenerator` interfaces.
+  - Calling Claude Code per sentence: slow and consumes quota.
+  - Using the Claude plan token to call the API directly: contrary to the token's intended purpose, risk of the account being blocked.
 
-### ADR-005: Lưu trữ cục bộ có mã hóa
-- **CSDL:** SQLite qua `better-sqlite3-multiple-ciphers` (SQLCipher), có FTS5 để tìm kiếm (FR-HIS-002).
-- **Khóa mã hóa:** sinh ngẫu nhiên lần đầu, bọc bằng Electron `safeStorage` (Windows DPAPI / macOS Keychain / Linux libsecret), nên gắn với tài khoản hệ điều hành (NFR-SEC-001). API key lưu cùng cơ chế (NFR-SEC-002).
-- **Đã làm ở C04** (`src/main/storage/`):
-  - `better-sqlite3-multiple-ciphers` 13.2 (SQLite 3.54, bản build N-API dựng sẵn cho cả 3 hệ điều hành; dùng chung cho Node khi test và Electron, không phải build lại). Mã hóa kiểu SQLCipher v4, khóa thô 32 byte.
-  - Khóa lưu trong `<userData>/data/db.key`, bọc bằng `safeStorage` bản bất đồng bộ (bản đồng bộ đã deprecated từ Electron 45). Mất file khóa khi đã có CSDL thì báo lỗi, không tự tạo khóa mới.
-  - Linux không có kho khóa (backend `basic_text`) thì vẫn chạy nhưng đánh dấu bảo vệ yếu; C05 sẽ cảnh báo.
-  - Tìm kiếm: FTS5 tokenizer `trigram remove_diacritics 1` (tìm được chuỗi con, không phân biệt dấu). Chữ "đ" được đổi sẵn thành "d" trong chỉ mục và trong từ khóa. Từ ngắn dưới 3 ký tự được ghép với từ bên cạnh; nếu cả từ khóa dưới 3 ký tự (vd "会議") thì tìm bằng LIKE.
-  - Đóng gói: chỉ kèm file `.node` của hệ điều hành đích (electron-builder.yml).
-- **Ghi dữ liệu:**
-  - Mỗi câu chốt được ghi ngay một transaction, chế độ WAL, `synchronous = FULL`, nên mất tối đa < 10 giây (NFR-REL-001). Test kill -9 lúc đang ghi: không mất câu đã ghi xong.
-  - **Sửa ở C09:** âm thanh giữ tạm khi mất mạng nằm trong **RAM**, không ghi ra đĩa (`src/main/meeting/hold-buffer.ts`): 10 phút PCM 16 kHz mono ≈ 19 MB mỗi nguồn. Dịch bù xong thì ghi đè 0 rồi bỏ (NFR-SEC-005). Không ghi đĩa nên không cần mã hóa và không sót file; đổi lại, thoát app khi chưa dịch bù xong thì phần đó mất (memo vẫn tạo lại được bằng tay, FR-MEMO-012). Kế hoạch ban đầu là file tạm mã hóa.
-- **Bảng chính:**
-  - `meetings` (id, tên, khách, người tham gia, chủ đề, nguồn, đích, nguồn âm, trạng thái, thời điểm bắt đầu/kết thúc)
-  - `segments` (id, meeting_id, t_start, t_end, source_channel, speaker_id, lang, text, text_edited, translation, translation_edited, status: tạm/chốt/chưa dịch/không dịch, low_confidence, important)
+### ADR-005: Encrypted local storage
+- **Database:** SQLite via `better-sqlite3-multiple-ciphers` (SQLCipher), with FTS5 for search (FR-HIS-002).
+- **Encryption key:** randomly generated on first run, wrapped with Electron `safeStorage` (Windows DPAPI / macOS Keychain / Linux libsecret), so it is tied to the OS account (NFR-SEC-001). The API key is stored with the same mechanism (NFR-SEC-002).
+- **Done in C04** (`src/main/storage/`):
+  - `better-sqlite3-multiple-ciphers` 13.2 (SQLite 3.54, prebuilt N-API builds for all 3 operating systems; shared between Node for tests and Electron, no rebuild needed). SQLCipher v4 encryption, 32-byte raw key.
+  - The key is stored in `<userData>/data/db.key`, wrapped with the asynchronous `safeStorage` API (the synchronous one is deprecated since Electron 45). If the key file is lost while a database exists, an error is reported; a new key is not created automatically.
+  - On Linux without a keyring (backend `basic_text`) the app still runs but flags weak protection; C05 will warn about it.
+  - Search: FTS5 tokenizer `trigram remove_diacritics 1` (substring matching, diacritic-insensitive). The letter "đ" is pre-converted to "d" in both the index and the query. Words shorter than 3 characters are joined with the adjacent word; if the whole query is shorter than 3 characters (e.g. "会議") the search uses LIKE.
+  - Packaging: only the `.node` file for the target OS is bundled (electron-builder.yml).
+- **Writing data:**
+  - Each final sentence is written immediately in its own transaction, WAL mode, `synchronous = FULL`, so at most < 10 seconds is lost (NFR-REL-001). kill -9 test while writing: no fully written sentence is lost.
+  - **Revised in C09:** audio buffered temporarily during network loss is kept in **RAM**, not written to disk (`src/main/meeting/hold-buffer.ts`): 10 minutes of PCM 16 kHz mono ≈ 19 MB per source. Once catch-up translation is done it is overwritten with zeros and discarded (NFR-SEC-005). Since nothing is written to disk, no encryption is needed and no files are left behind; the trade-off is that quitting the app before catch-up translation finishes loses that part (the memo can still be regenerated manually, FR-MEMO-012). The original plan was an encrypted temporary file.
+- **Main tables:**
+  - `meetings` (id, name, customer, participants, topic, source, target, audio source, status, start/end time)
+  - `segments` (id, meeting_id, t_start, t_end, source_channel, speaker_id, lang, text, text_edited, translation, translation_edited, status: draft/final/not translated yet/not translated, low_confidence, important)
   - `speakers` (meeting_id, label, display_name)
   - `notes`, `memos` (json, edited_json, created_at)
   - `glossaries`, `terms` (glossary_id, src, src_lang, vi, en, ja)
-  - `meeting_glossaries`, `events` (đảo chiều dịch, mất kết nối, đổi nguồn)
+  - `meeting_glossaries`, `events` (translation direction reversal, connection loss, audio source change)
   - `settings`
 
-### ADR-006: Đóng gói và cập nhật
-- **Đóng gói:** electron-builder ra NSIS (.exe), DMG (macOS: Intel + Apple Silicon), AppImage và .deb (Linux).
-- **Cập nhật:** `electron-updater`, phát hành qua **GitHub Releases** của repo cá nhân (TBD-07). Build bằng GitHub Actions trên 3 hệ điều hành.
-- **Ký số:**
-  - **Tùy chọn** với dự án cá nhân. Không ký thì Windows hiện cảnh báo SmartScreen, macOS phải mở bằng chuột phải → Open.
-  - Trên macOS, auto-update chỉ chạy tin cậy khi có Apple Developer ID và notarize. Không có thì cập nhật bằng cách tải DMG mới (FR-SYS-002 vẫn báo có bản mới).
+### ADR-006: Packaging and updates
+- **Packaging:** electron-builder produces NSIS (.exe), DMG (macOS: Intel + Apple Silicon), AppImage and .deb (Linux).
+- **Updates:** `electron-updater`, released via **GitHub Releases** of a personal repo (TBD-07). Built with GitHub Actions on 3 operating systems.
+- **Code signing:**
+  - **Optional** for a personal project. Without signing, Windows shows a SmartScreen warning and macOS requires right-click → Open.
+  - On macOS, auto-update only works reliably with an Apple Developer ID and notarization. Without them, updating means downloading the new DMG (FR-SYS-002 still reports that a new version is available).
 
-- **Đã làm ở C16:**
-  - `electron-builder.yml`: NSIS x64 (cài cho người dùng hiện tại, hỏi xóa dữ liệu khi gỡ qua `build/installer.nsh`, không hỏi khi gỡ để cập nhật), DMG + zip cho x64 và arm64 (ký ad-hoc `identity: '-'`, `hardenedRuntime: false`), AppImage + deb x64 (deb phụ thuộc thêm `pulseaudio-utils`). `productName` không dấu (`Dich hop`) để đường dẫn cài an toàn; tên hiển thị "Dịch họp" đặt ở lối tắt, Apps & features, menu Linux, `CFBundleDisplayName`. Tên file cài `translate-app-<version>-<os>-<arch>.<ext>`.
-  - Thư mục dữ liệu cố định `<appData>/translate-app` (đặt trong main), giống nhau giữa bản dev và bản cài.
-  - Phát hành: `.github/workflows/release.yml` chạy khi đẩy tag `v*` (kiểm tra trên Ubuntu, dựng trên Windows / macOS / Ubuntu), `--publish always` với `publish.provider=github`, `releaseType=release`. Cấu hình chính không đặt `publish` để dựng thử trên máy không cần repo (`npm run dist:linux`); bản đó không có `provider` trong `app-update.yml` nên app coi là không tự cập nhật.
-  - `UpdateService` (`src/main/update/update-service.ts`): kiểm tra 5 giây sau khi mở app; không tự tải, không cài khi thoát; người dùng bấm Tải rồi Khởi động lại; đang họp thì chặn (FR-SYS-004); lỗi giữ bản cũ (FR-SYS-005). macOS chưa ký: nút mở trang Release để tải DMG.
-  - FR-SYS-009 trên macOS / Linux: nút "Xóa toàn bộ dữ liệu" trong Cài đặt (xóa `data`, `debug-recordings`, khởi động lại) theo TBD-13.
+- **Done in C16:**
+  - `electron-builder.yml`: NSIS x64 (per-user install, asks about deleting data on uninstall via `build/installer.nsh`, does not ask when uninstalling for an update), DMG + zip for x64 and arm64 (ad-hoc signing `identity: '-'`, `hardenedRuntime: false`), AppImage + deb x64 (deb additionally depends on `pulseaudio-utils`). `productName` has no diacritics (`Dich hop`) for a safe install path; the display name "Dịch họp" is set on the shortcut, Apps & features, the Linux menu, `CFBundleDisplayName`. Installer file name `translate-app-<version>-<os>-<arch>.<ext>`.
+  - Fixed data directory `<appData>/translate-app` (set in main), identical between the dev build and the installed build.
+  - Release: `.github/workflows/release.yml` runs when a `v*` tag is pushed (checks on Ubuntu, builds on Windows / macOS / Ubuntu), `--publish always` with `publish.provider=github`, `releaseType=release`. The main configuration does not set `publish`, so trial builds work on machines without the repo (`npm run dist:linux`); such a build has no `provider` in `app-update.yml`, so the app treats it as not auto-updating.
+  - `UpdateService` (`src/main/update/update-service.ts`): checks 5 seconds after the app opens; does not download automatically, does not install on quit; the user clicks Download and then Restart; blocked during a meeting (FR-SYS-004); on error keeps the old version (FR-SYS-005). Unsigned macOS: a button opens the Release page to download the DMG.
+  - FR-SYS-009 on macOS / Linux: a "Xóa toàn bộ dữ liệu" (Delete all data) button in Settings (deletes `data`, `debug-recordings`, restarts) per TBD-13.
 
-### ADR-007: Phân tách tiến trình và bảo mật
-- **Main process giữ:** API key, CSDL, mọi lời gọi mạng. Renderer `contextIsolation: true`, `nodeIntegration: false`, chỉ gọi API qua preload có kiểu (một file `ipc-contract.ts` dùng chung).
-- **Log** (NFR-OBS-001): `electron-log`, có bộ lọc xóa nội dung cuộc họp và key trước khi ghi.
+### ADR-007: Process separation and security
+- **The main process holds:** API key, database, all network calls. Renderer `contextIsolation: true`, `nodeIntegration: false`, calls APIs only through a typed preload (a single shared `ipc-contract.ts` file).
+- **Logging** (NFR-OBS-001): `electron-log`, with a filter that strips meeting content and keys before writing.
 
-### ADR-008: Chiến lược kiểm thử cho code do AI viết
+### ADR-008: Testing strategy for AI-written code
 - **Unit (Vitest):**
-  - máy trạng thái cuộc họp
+  - meeting state machine
   - repository
-  - ghép ngữ cảnh dịch
-  - nhập Excel
-  - bộ đệm offline
-- **Adapter giả:** `FakeSttProvider` phát lại file kịch bản JSON (câu tạm/chốt/ngôn ngữ/người nói), `FakeTranslator`, `FakeClaudeCodeRunner` (trả JSON định sẵn, giả lập chậm / hết hạn mức / sai định dạng). Nhờ vậy E2E chạy được không cần mạng và key.
-- **E2E (Playwright cho Electron):** các use case chính UC-02, 03, 04, 07, 09, 11 với adapter giả.
-- **Bộ đo thật** (`scripts/eval-*`): STT, dịch, độ trễ trên file âm thanh mẫu, dùng cho NFR-ACC/PERF. Không chạy trong CI, có tốn tiền.
-- **Quy tắc:** mỗi chunk phải có test xanh và `npm run typecheck && npm run lint && npm test` sạch trước khi sang chunk sau.
+  - translation context assembly
+  - Excel import
+  - offline buffer
+- **Fake adapters:** `FakeSttProvider` replays a JSON script file (draft/final sentences/language/speaker), `FakeTranslator`, `FakeClaudeCodeRunner` (returns predefined JSON, simulates slowness / quota exhaustion / malformed output). This lets E2E run without a network or keys.
+- **E2E (Playwright for Electron):** the main use cases UC-02, 03, 04, 07, 09, 11 with fake adapters.
+- **Real measurement suite** (`scripts/eval-*`): STT, translation, latency on sample audio files, used for NFR-ACC/PERF. Not run in CI, costs money.
+- **Rule:** every chunk must have green tests and a clean `npm run typecheck && npm run lint && npm test` before moving on to the next chunk.
 
-## 3. Cấu trúc thư mục
+## 3. Directory structure
 
 ```
 /src
@@ -233,40 +233,40 @@ graph LR
     /providers     # stt/azure.ts, stt/fake.ts, mt/azure.ts, mt/fake.ts, claude-code/runner.ts, claude-code/fake.ts
   /preload         # contextBridge, ipc-contract.ts
   /renderer        # React: pages/, components/, i18n/vi.json
-  /shared          # types, ipc-contract, state machine định nghĩa
-/native/macos-audio # helper Swift (chỉ nếu C01 cần)
+  /shared          # types, ipc-contract, state machine definitions
+/native/macos-audio # Swift helper (only if C01 needs it)
 /scripts           # eval-stt.ts, eval-mt.ts, eval-latency.ts, soak.ts
-/tests             # unit, e2e, fixtures (kịch bản STT giả, file âm thanh mẫu không đưa lên git)
+/tests             # unit, e2e, fixtures (fake STT scripts, sample audio files not pushed to git)
 /docs              # srs, use-cases, rtm, architecture, implementation-plan
 ```
 
-## 4. Ánh xạ module ↔ vùng yêu cầu
+## 4. Module ↔ requirement area mapping
 
-| Module | Vùng FR | ADR |
+| Module | FR area | ADR |
 |---|---|---|
 | M-AUDIO | AUD | ADR-002 |
 | M-STT | TRN-001..004, 013, SPK-001, 004, 005 | ADR-003 |
-| M-MT | TRN-005, 006, 008, 009 (Soniox trong luồng STT; ghép bản dịch theo câu) | ADR-004 |
+| M-MT | TRN-005, 006, 008, 009 (Soniox in the STT stream; per-sentence translation alignment) | ADR-004 |
 | M-VERIFY | TRN-007, 018..022 | ADR-004 |
-| M-CCRUNNER | dùng chung cho M-VERIFY, M-MEMO; CFG-007 | ADR-004 |
+| M-CCRUNNER | shared by M-VERIFY, M-MEMO; CFG-007 | ADR-004 |
 | M-SESSION | MEET, TRN-010..012, 014..017 | ADR-007 |
 | M-BUFFER | TRN-014..017 | ADR-005 |
 | M-STORE | HIS, MEET-015, TRN-010 | ADR-005 |
-| M-MEMO | MEMO (gồm MEMO-013 dự phòng) | ADR-004 |
+| M-MEMO | MEMO (including the MEMO-013 fallback) | ADR-004 |
 | M-GLO | GLO | ADR-005 |
-| M-EXPORT | EXP | ADR-001 (thư viện `docx`) |
+| M-EXPORT | EXP | ADR-001 (`docx` library) |
 | M-SETTINGS | CFG | ADR-005, ADR-007 |
 | M-UPDATE | SYS-002..005, 009 | ADR-006 |
-| UI | DSP, MEET (màn hình), SYS-006..008 | ADR-001 |
+| UI | DSP, MEET (screens), SYS-006..008 | ADR-001 |
 
-## 5. Chi phí vận hành ước tính (TBD-05)
+## 5. Estimated operating cost (TBD-05)
 
-Sửa v1.3. Giá tra trên soniox.com/pricing ngày 2026-12-07; xác nhận lại bằng hóa đơn sau tháng dùng đầu tiên.
+Revised in v1.3. Prices looked up on soniox.com/pricing on 2026-12-07; reconfirm with the invoice after the first month of use.
 
-| Hạng mục | Đơn giá | Tiêu hao ước tính | Ví dụ 20 giờ họp / tháng |
+| Item | Unit price | Estimated consumption | Example: 20 meeting hours / month |
 |---|---|---|---|
-| Soniox nhận dạng (đã gồm người nói, nhận diện ngôn ngữ) | $2 / 1 triệu token âm thanh (~30.000 token/giờ) + $4 / 1 triệu token chữ (~15.000 token/giờ) = **$0,12/giờ** | 1 giờ họp = 1 giờ âm thanh mỗi nguồn; chế độ "Cả hai" = 2 luồng | $2,4 (một nguồn) / $4,8 (cả hai) |
-| Soniox dịch trong luồng | Tính theo token chữ đầu ra (trang giá tự mâu thuẫn) | BA ước tính **~$0,06/giờ** | ~$1,2 / ~$2,4 |
-| Claude Code (kiểm tra + memo) | Nằm trong gói Claude sẵn có | ~100–180 lô kiểm tra/giờ + 1 memo | Tùy hạn mức gói; đo ở C17 |
+| Soniox recognition (includes speaker, language identification) | $2 / 1 million audio tokens (~30,000 tokens/hour) + $4 / 1 million text tokens (~15,000 tokens/hour) = **$0.12/hour** | 1 meeting hour = 1 audio hour per source; "Cả hai" (Both) mode = 2 streams | $2.4 (one source) / $4.8 (both) |
+| Soniox in-stream translation | Billed per output text token (the pricing page contradicts itself) | BA estimate **~$0.06/hour** | ~$1.2 / ~$2.4 |
+| Claude Code (check + memo) | Included in the existing Claude plan | ~100–180 check batches/hour + 1 memo | Depends on plan quota; measured in C17 |
 
-**Kết luận:** khoảng **$0,18/giờ họp mỗi nguồn âm** (ước tính), tức ~$3,6/tháng nếu họp 20 giờ với một nguồn, ~$7,2 nếu dùng chế độ "Cả hai". Soniox trả trước (nạp tiền hoặc tự động nạp), không có phí tháng, không thấy credit miễn phí cho tài khoản API. App nên hiển thị số giờ đã dùng trong tháng (đề xuất thêm ở C05, chưa có trong SRS).
+**Conclusion:** about **$0.18 per meeting hour per audio source** (estimate), i.e. ~$3.6/month for 20 hours of meetings with one source, ~$7.2 with "Cả hai" (Both) mode. Soniox is prepaid (top-up or auto top-up), no monthly fee, no free credit seen for API accounts. The app should show the number of hours used in the month (proposed addition in C05, not yet in the SRS).

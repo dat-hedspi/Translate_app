@@ -19,8 +19,11 @@ asarUnpack: []
 # better-sqlite3-multiple-ciphers có sẵn bản dựng cho mọi hệ điều hành (prebuilds/*.node, nạp theo nền tảng lúc chạy):
 # không biên dịch lại bằng node-gyp (trên Windows CI bước này làm hỏng bản dựng; dựng chéo từ Linux cũng không làm được).
 npmRebuild: false
-# Nơi phát hành (GitHub Releases) chỉ đặt khi phát hành, trong .github/workflows/release.yml, để dựng thử trên máy
-# không cần repo GitHub. Bản dựng trên máy vì vậy không có app-update.yml và không tự cập nhật.
+# Nơi phát hành: GitHub Releases của repo (owner / repo lấy từ trường repository trong package.json).
+# releaseType: release để đăng bản chính thức ngay (mặc định của electron-builder là bản nháp, app không thấy để cập nhật).
+publish:
+  - provider: github
+    releaseType: release
 
 win:
   target:

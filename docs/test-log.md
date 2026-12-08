@@ -1,309 +1,309 @@
-# Nhật ký test tay
+# Manual test log
 
-Ghi kết quả test tay theo từng chunk (xem tiêu chí AT-Cxx trong [implementation-plan.md](implementation-plan.md)). File âm thanh ghi thử nằm trong thư mục dữ liệu của app trên máy, **không** đưa lên git.
+Record manual test results per chunk (see the AT-Cxx criteria in [implementation-plan.md](implementation-plan.md)). Test recording audio files live in the app's data folder on the machine and are **not** pushed to git.
 
-## C01: Thu âm đa nền tảng
+## C01: Cross-platform audio capture
 
-### Cách test
+### How to test
 
-1. Chạy app:
-   - **Linux:** chạy `npm run dev`.
-   - **Windows / macOS:** chạy `npm run dist:dir` rồi mở app trong thư mục `release/`. Trên macOS nên test bằng bản đóng gói: khi chạy `npm run dev`, quyền và khóa Info.plist lấy theo Terminal chứ không theo app.
-2. Bấm **Kiểm tra âm thanh (tạm)**.
-3. Chạy từng ca bên dưới. Muốn nghe lại thì bấm **Ghi thử 10 giây**, sau đó **Mở thư mục bản ghi**.
+1. Run the app:
+   - **Linux:** run `npm run dev`.
+   - **Windows / macOS:** run `npm run dist:dir`, then open the app in the `release/` folder. On macOS, test with the packaged build: when running `npm run dev`, permissions and Info.plist keys come from Terminal, not from the app.
+2. Click **Kiểm tra âm thanh (tạm)** (Audio check (temporary)).
+3. Run each case below. To listen back, click **Ghi thử 10 giây** (10-second test recording), then **Mở thư mục bản ghi** (Open recordings folder).
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| T1 | Liệt kê micro (FR-AUD-001) | Chọn "Micro", mở danh sách thiết bị | Thấy đủ micro đang cắm, tên đọc được |
-| T2 | Thu micro | Chọn "Micro", Bắt đầu thu, nói | Thanh mức âm micro nhảy theo giọng; file `…-mic.wav` nghe rõ |
-| T3 | Âm thanh hệ thống (FR-AUD-002) | Chọn "Âm thanh hệ thống", phát YouTube | Thanh mức âm hệ thống nhảy; file `…-system.wav` nghe rõ tiếng YouTube |
-| T4 | App họp (NFR-COMP-002) | Như T3 nhưng nghe một cuộc gọi Zoom / Teams / Google Meet (bản desktop và bản trình duyệt) | Nghe rõ tiếng người bên kia |
-| T5 | Cả hai (FR-AUD-003) | Chọn "Cả hai", đeo tai nghe, vừa nói vừa phát YouTube | Ra 2 file riêng: file micro chỉ có giọng mình, file hệ thống chỉ có YouTube |
-| T6 | Từ chối quyền (FR-AUD-007) | macOS: tắt quyền Micro / Ghi màn hình & âm thanh hệ thống cho app. Windows: tắt quyền micro trong Privacy | Không bắt đầu thu; hiện hướng dẫn cấp quyền đúng hệ điều hành |
-| T7 | Rút micro | Đang thu thì rút micro USB / tai nghe | Hiện cảnh báo mất kết nối micro |
+| T1 | List microphones (FR-AUD-001) | Select "Micro", open the device list | All plugged-in microphones are shown, with readable names |
+| T2 | Microphone capture | Select "Micro", "Bắt đầu thu" (Start recording), speak | The microphone level meter moves with the voice; the `…-mic.wav` file is clearly audible |
+| T3 | System audio (FR-AUD-002) | Select "Âm thanh hệ thống" (System audio), play YouTube | The system level meter moves; the `…-system.wav` file clearly has the YouTube sound |
+| T4 | Meeting apps (NFR-COMP-002) | Like T3, but listen to a Zoom / Teams / Google Meet call (desktop and browser versions) | The other party is clearly audible |
+| T5 | Both (FR-AUD-003) | Select "Cả hai" (Both), wear headphones, speak while playing YouTube | 2 separate files: the microphone file has only your voice, the system file only YouTube |
+| T6 | Permission denied (FR-AUD-007) | macOS: turn off the Microphone / Screen & System Audio Recording permission for the app. Windows: turn off the microphone permission in Privacy | Recording does not start; permission instructions for the correct OS are shown |
+| T7 | Unplug microphone | While recording, unplug the USB microphone / headset | A microphone-disconnected warning is shown |
 
-### Kết quả
+### Results
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-07 | Ubuntu, PulseAudio, Electron 45.6.1 (AI chạy tự động) | T3 | Đạt | Phát tiếng bíp 440 Hz bằng `paplay`. File hệ thống có RMS 0,09–0,16 trong lúc phát |
-| 2026-12-07 | Ubuntu (AI chạy tự động) | T5 | Đạt | 2 file riêng 3,0 giây. Tiếng bíp chỉ có ở file hệ thống; file micro ~0,001 (dùng tai nghe) |
-| 2026-12-07 | Ubuntu (AI chạy tự động) | Cảnh báo monitor | Đạt | Monitor của máy đang ở 8% (−66 dB) thì app cảnh báo; bấm "Đặt về 100%" thì hết cảnh báo. Sau test đã trả lại 8% |
-| 2026-12-07 | E2E (micro giả của Chromium) | T2 | Đạt | Có mức âm; ghi 1 giây ra đúng 32.044 byte (16 kHz mono 16-bit) |
-| | Ubuntu (người dùng) | T1, T2, T4, T7 | Chưa test | |
-| | Windows 10/11 | T1–T7 | Chưa test | Cần máy thật (máy ảo thường không có âm thanh hệ thống) |
-| | macOS 14.2+ | T1–T7 | Chưa test | Nếu T3 không ra tiếng: kiểm tra quyền "Ghi màn hình & âm thanh hệ thống" |
-| | macOS 13–14.1 | T3 | Chưa test | Có thể không chạy được, khi đó phải viết helper Swift (ADR-002) |
+| 2026-12-07 | Ubuntu, PulseAudio, Electron 45.6.1 (automated run by AI) | T3 | Pass | Played a 440 Hz beep with `paplay`. The system file had RMS 0.09–0.16 during playback |
+| 2026-12-07 | Ubuntu (automated run by AI) | T5 | Pass | 2 separate files of 3.0 seconds. The beep is only in the system file; microphone file ~0.001 (using headphones) |
+| 2026-12-07 | Ubuntu (automated run by AI) | Monitor warning | Pass | With the machine's monitor at 8% (−66 dB) the app warns; clicking "Đặt về 100%" (Set to 100%) clears the warning. Restored to 8% after the test |
+| 2026-12-07 | E2E (Chromium fake microphone) | T2 | Pass | Level present; recording 1 second produces exactly 32,044 bytes (16 kHz mono 16-bit) |
+| | Ubuntu (user) | T1, T2, T4, T7 | Not tested | |
+| | Windows 10/11 | T1–T7 | Not tested | Needs a real machine (virtual machines usually have no system audio) |
+| | macOS 14.2+ | T1–T7 | Not tested | If T3 produces no sound: check the "Screen & System Audio Recording" permission |
+| | macOS 13–14.1 | T3 | Not tested | May not work; in that case a Swift helper has to be written (ADR-002) |
 
-## C04: Lưu trữ mã hóa
+## C04: Encrypted storage
 
-Phần tự động (unit + E2E) chạy trong `npm test` và `npm run test:e2e`. Test tay chỉ cần cho kho khóa thật của từng hệ điều hành, vì test tự động dùng kho khóa giả.
+The automated part (unit + E2E) runs in `npm test` and `npm run test:e2e`. Manual testing is only needed for each OS's real keystore, because the automated tests use a fake keystore.
 
-### Cách test
+### How to test
 
-Mở app (bản `npm run dev` hoặc bản đóng gói), rồi đóng app. Thư mục dữ liệu:
+Open the app (the `npm run dev` build or the packaged build), then close it. Data folder:
 - Windows: `%APPDATA%\translate-app\data\`
 - macOS: `~/Library/Application Support/translate-app/data/`
 - Linux: `~/.config/translate-app/data/`
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| S1 | Tạo CSDL mã hóa (NFR-SEC-001) | Mở app lần đầu | Có `app.db` và `db.key`. 16 byte đầu của `app.db` không phải chữ "SQLite format 3" |
-| S2 | Mở lại | Đóng rồi mở app | Không báo lỗi. macOS có thể hỏi quyền Keychain một lần: chọn "Always Allow" |
-| S3 | Sang tài khoản khác (NFR-SEC-001) | Chép thư mục `data` sang tài khoản hệ điều hành khác (hoặc máy khác), mở app ở đó | App không đọc được dữ liệu cũ (hiện ở log là `storage:key-unreadable`; màn báo lỗi làm ở C15) |
+| S1 | Create encrypted database (NFR-SEC-001) | Open the app for the first time | `app.db` and `db.key` exist. The first 16 bytes of `app.db` are not the text "SQLite format 3" |
+| S2 | Reopen | Close, then open the app | No error. macOS may ask for Keychain permission once: choose "Always Allow" |
+| S3 | Move to another account (NFR-SEC-001) | Copy the `data` folder to another OS account (or another machine), open the app there | The app cannot read the old data (shown in the log as `storage:key-unreadable`; the error screen is done in C15) |
 
-### Kết quả
+### Results
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-07 | Ubuntu GNOME, Electron 45.6.1 (AI chạy tự động) | S1 | Đạt | `safeStorage` dùng `gnome_libsecret`. Bản đóng gói (`electron-builder --dir`) tạo được `app.db` mã hóa |
-| 2026-12-07 | Unit test (kho khóa giả) | S3, tắt đột ngột | Đạt | Chép sang "tài khoản" khác → `key-unreadable`; kill -9 khi đang ghi 200 câu → mở lại được, không mất câu đã ghi xong |
-| | Windows 10/11 | S1–S3 | Chưa test | DPAPI |
-| | macOS | S1–S3 | Chưa test | Keychain; bản chưa ký số có thể hỏi quyền mỗi lần build lại |
+| 2026-12-07 | Ubuntu GNOME, Electron 45.6.1 (automated run by AI) | S1 | Pass | `safeStorage` uses `gnome_libsecret`. The packaged build (`electron-builder --dir`) creates an encrypted `app.db` |
+| 2026-12-07 | Unit test (fake keystore) | S3, sudden shutdown | Pass | Copied to another "account" → `key-unreadable`; kill -9 while writing 200 sentences → reopens, no fully written sentences lost |
+| | Windows 10/11 | S1–S3 | Not tested | DPAPI |
+| | macOS | S1–S3 | Not tested | Keychain; an unsigned build may ask for permission after every rebuild |
 
-## C05: Cài đặt, key Soniox, Claude Code
+## C05: Settings, Soniox key, Claude Code
 
-Phần tự động (unit + E2E) dùng bộ kiểm tra key giả và Claude Code giả. Test tay để thử với Soniox và Claude Code thật. Kiểm tra key chỉ gọi `GET https://api.soniox.com/v1/models`, không gửi âm thanh.
+The automated part (unit + E2E) uses a fake key checker and a fake Claude Code. Manual testing is for trying the real Soniox and Claude Code. The key check only calls `GET https://api.soniox.com/v1/models` and sends no audio.
 
-### Cách test
+### How to test
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| K1 | Key đúng (FR-CFG-001, 003) | Cài đặt → dán key Soniox thật → Kiểm tra và lưu | "Key hợp lệ, đã lưu."; chỉ thấy 4 ký tự cuối; màn Trước khi họp cho bấm Bắt đầu |
-| K2 | Key sai (FR-CFG-002) | Sửa 1 ký tự của key rồi lưu | Báo Soniox từ chối, có mã 401; key cũ vẫn giữ nguyên |
-| K3 | Mất mạng (FR-CFG-001) | Tắt mạng, lưu key | Báo "chưa kiểm tra được", key vẫn được lưu |
-| K4 | Xóa key (FR-CFG-004, 005) | Xóa key → Trước khi họp | Nút Bắt đầu bị khóa, có hướng dẫn nhập key |
-| K5 | Claude Code (FR-CFG-007) | Mở Cài đặt khi đã cài + đăng nhập; rồi `claude auth logout` → Kiểm tra lại | Lần 1 "Sẵn sàng · bản x.y.z"; lần 2 "Chưa đăng nhập" kèm lệnh `claude auth login` |
-| K6 | App mở từ menu/Dock (FR-CFG-007) | Mở bản đóng gói từ menu ứng dụng (không mở từ Terminal) | Vẫn thấy Claude Code (app tự tìm trong `~/.local/bin`, `/opt/homebrew/bin`...) |
-| K7 | Key không vào log (NFR-SEC-002) | Chạy `npm run dev`, làm K1–K4, xem output Terminal | Không có key trong output |
-| K8 | Phóng to / thu nhỏ cửa sổ | Kéo cửa sổ to hết màn hình rồi thu về nhỏ nhất | Bảng giãn theo cửa sổ; không vỡ ở cỡ nhỏ nhất (900×600) |
+| K1 | Valid key (FR-CFG-001, 003) | "Cài đặt" (Settings) → paste a real Soniox key → "Kiểm tra và lưu" (Check and save) | "Key hợp lệ, đã lưu." (Key valid, saved.); only the last 4 characters are visible; the "Trước khi họp" (Before the meeting) screen allows clicking "Bắt đầu" (Start) |
+| K2 | Invalid key (FR-CFG-002) | Change 1 character of the key, then save | Reports that Soniox rejected it, with code 401; the old key is kept unchanged |
+| K3 | No network (FR-CFG-001) | Turn off the network, save the key | Reports "chưa kiểm tra được" (could not check yet); the key is still saved |
+| K4 | Delete key (FR-CFG-004, 005) | Delete the key → "Trước khi họp" | The "Bắt đầu" button is locked, with instructions to enter a key |
+| K5 | Claude Code (FR-CFG-007) | Open "Cài đặt" when installed + logged in; then `claude auth logout` → check again | First time "Sẵn sàng · bản x.y.z" (Ready · version x.y.z); second time "Chưa đăng nhập" (Not logged in) with the command `claude auth login` |
+| K6 | App opened from menu/Dock (FR-CFG-007) | Open the packaged build from the application menu (not from Terminal) | Claude Code is still found (the app searches `~/.local/bin`, `/opt/homebrew/bin`...) |
+| K7 | Key not in logs (NFR-SEC-002) | Run `npm run dev`, do K1–K4, check the Terminal output | No key in the output |
+| K8 | Maximise / shrink window | Drag the window to full screen, then shrink it to the minimum | Boards stretch with the window; nothing breaks at the minimum size (900×600) |
 
-### Kết quả
+### Results
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-07 | Ubuntu, AI chạy tự động (Fake) | K1–K5, K8 | Đạt | E2E + ảnh chụp ở 900×700, 1440×900 và cửa sổ rộng |
-| | Linux (key thật) | K1–K3, K5–K7 | Chưa test | |
-| | Windows 10/11 | K1–K8 | Chưa test | Bản npm của Claude Code là `claude.cmd`, app có xử lý riêng |
-| | macOS | K1–K8 | Chưa test | K6 quan trọng: app mở từ Dock không có PATH của shell |
+| 2026-12-07 | Ubuntu, automated run by AI (Fake) | K1–K5, K8 | Pass | E2E + screenshots at 900×700, 1440×900 and a wide window |
+| | Linux (real key) | K1–K3, K5–K7 | Not tested | |
+| | Windows 10/11 | K1–K8 | Not tested | Claude Code's npm build is `claude.cmd`; the app handles it separately |
+| | macOS | K1–K8 | Not tested | K6 is important: an app opened from the Dock does not have the shell's PATH |
 
-## C06: Tạo cuộc họp
+## C06: Create meeting
 
-Màn họp sau khi bấm Bắt đầu là màn tạm: chưa thu âm. Thu âm và dịch nối ở C07, màn hai khung ở C08.
+The meeting screen after clicking "Bắt đầu" (Start) is a temporary screen: no audio capture yet. Audio capture and translation are wired up in C07, the two-panel screen in C08.
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| M1 | Danh sách micro (FR-AUD-001) | Cắm / rút micro USB khi đang ở màn Cuộc họp mới | Danh sách Thiết bị micro tự cập nhật, có tên thiết bị |
-| M2 | Nhớ lần trước (FR-MEET-006) | Tạo họp EN → VI, Cả hai, chọn micro USB; kết thúc; mở lại màn Cuộc họp mới | Điền sẵn đúng các lựa chọn đó |
-| M3 | Hộp nhắc (FR-MEET-007) | Bấm Bắt đầu → Quay lại | Không có cuộc họp nào được tạo |
-| M4 | Một cuộc họp một lúc (FR-MEET-017) | Bắt đầu họp, quay về Trước khi họp | Chỉ có nút Mở cuộc họp đang dở |
+| M1 | Microphone list (FR-AUD-001) | Plug / unplug a USB microphone while on the "Cuộc họp mới" (New meeting) screen | The "Thiết bị micro" (Microphone device) list updates automatically, with device names |
+| M2 | Remember last time (FR-MEET-006) | Create an EN → VI meeting, "Cả hai" (Both), select the USB microphone; end it; reopen the "Cuộc họp mới" screen | Those same choices are prefilled |
+| M3 | Reminder dialog (FR-MEET-007) | Click "Bắt đầu" → "Quay lại" (Back) | No meeting is created |
+| M4 | One meeting at a time (FR-MEET-017) | Start a meeting, go back to "Trước khi họp" (Before the meeting) | Only the "Mở cuộc họp đang dở" (Open the meeting in progress) button is available |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu, AI chạy tự động (E2E) | M2–M4 | Đạt | M1 chỉ có micro giả của Chromium |
-| | Windows / macOS / Linux thật | M1–M4 | Chưa test | |
+| 2026-12-08 | Ubuntu, automated run by AI (E2E) | M2–M4 | Pass | M1 only has Chromium's fake microphone |
+| | Real Windows / macOS / Linux | M1–M4 | Not tested | |
 
-## C07: Pipeline họp realtime
+## C07: Real-time meeting pipeline
 
-Cần key Soniox thật và nói thật. Màn họp C07 là danh sách câu đơn giản; màn hai khung ở C08.
+Needs a real Soniox key and real speech. The C07 meeting screen is a simple sentence list; the two-panel screen is in C08.
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| P1 | Nhận dạng + dịch (FR-TRN-001..006) | Họp JA → VI, nói vài câu tiếng Nhật qua micro | Chữ tạm hiện khi đang nói (nghiêng, mờ); câu chốt có bản dịch tiếng Việt trong vài giây |
-| P2 | Câu khác ngôn ngữ (FR-TRN-009) | Trong cùng cuộc họp nói một câu tiếng Việt, một câu tiếng Anh | Cả hai câu có lời gốc, ghi "Không dịch" |
-| P3 | Bản dịch có khớp đúng câu không (ADR-004, quy tắc tạm) | Nói liền 3–4 câu ngắn không nghỉ | Mỗi bản dịch nằm đúng dưới câu của nó. Lệch câu thì ghi lại để chỉnh quy tắc ở C03 |
-| P4 | Tạm dừng / tiếp tục (FR-MEET-009..011) | Bấm Tạm dừng, nói 10 giây, bấm Tiếp tục, nói tiếp | Lúc tạm dừng không có câu nào mới, đèn micro hệ điều hành tắt; sau Tiếp tục ghi tiếp cùng cuộc họp |
-| P5 | Đảo chiều (FR-MEET-012) | Bấm Đảo chiều dịch, nói tiếng Việt | Câu tiếng Việt được dịch sang tiếng Nhật; câu cũ giữ nguyên |
-| P6 | Đổi nguồn âm (FR-MEET-013, FR-SPK-004) | Họp online (Zoom/Meet phát tiếng), đổi sang Cả hai | Không mất cuộc họp; mỗi câu ghi Micro hoặc Online đúng nguồn |
-| P7 | Người nói (FR-SPK-001, 005) | Hai người thay nhau nói | Hai nhãn Người nói 1 / 2 ổn định trong một đoạn họp |
-| P8 | Đóng cửa sổ khi họp (FR-MEET-018) | Bấm nút đóng cửa sổ khi đang họp | Hỏi Kết thúc cuộc họp / Hủy; Hủy thì vẫn họp tiếp |
-| P9 | Mất mạng (tạm, C09 làm đầy đủ) | Tắt Wi-Fi khi đang họp | Báo mất kết nối, cuộc họp chuyển Gián đoạn; bật mạng rồi bấm Tiếp tục thì nghe lại |
+| P1 | Recognition + translation (FR-TRN-001..006) | JA → VI meeting, say a few Japanese sentences into the microphone | Provisional text appears while speaking (italic, faded); finalised sentences get a Vietnamese translation within a few seconds |
+| P2 | Sentence in another language (FR-TRN-009) | In the same meeting, say one Vietnamese sentence and one English sentence | Both sentences have source text and are marked "Không dịch" (Not translated) |
+| P3 | Does each translation match the right sentence (ADR-004, provisional rule) | Say 3–4 short sentences back to back without pausing | Each translation sits right under its own sentence. If sentences are misaligned, record it so the rule can be tuned in C03 |
+| P4 | Pause / resume (FR-MEET-009..011) | Click "Tạm dừng" (Pause), speak for 10 seconds, click "Tiếp tục" (Resume), keep speaking | While paused there are no new sentences and the OS microphone indicator is off; after "Tiếp tục", recording continues in the same meeting |
+| P5 | Swap direction (FR-MEET-012) | Click "Đảo chiều dịch" (Swap translation direction), speak Vietnamese | Vietnamese sentences are translated into Japanese; old sentences stay unchanged |
+| P6 | Change audio source (FR-MEET-013, FR-SPK-004) | Online meeting (Zoom/Meet playing audio), switch to "Cả hai" (Both) | The meeting is not lost; each sentence is marked Micro or Online according to its actual source |
+| P7 | Speakers (FR-SPK-001, 005) | Two people take turns speaking | The two labels "Người nói 1 / 2" (Speaker 1 / 2) stay stable through a stretch of the meeting |
+| P8 | Close window during meeting (FR-MEET-018) | Click the window close button during a meeting | Asks "Kết thúc cuộc họp" (End meeting) / "Hủy" (Cancel); "Hủy" keeps the meeting going |
+| P9 | Network loss (provisional, completed in C09) | Turn off Wi-Fi during a meeting | Reports the connection is lost and the meeting switches to "Gián đoạn" (Interrupted); turn the network back on and click "Tiếp tục" (Resume) to listen again |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu, AI chạy tự động (E2E, FakeStt) | P1, P2, P4, P5, P8 (logic) | Đạt | Không có âm thanh thật, không gọi Soniox |
-| | Windows / macOS / Linux thật | P1–P9 | Chưa test | |
+| 2026-12-08 | Ubuntu, automated run by AI (E2E, FakeStt) | P1, P2, P4, P5, P8 (logic) | Pass | No real audio, no Soniox calls |
+| | Real Windows / macOS / Linux | P1–P9 | Not tested | |
 
-## C08: Giao diện hai khung
+## C08: Two-panel UI
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| D1 | Hai khung ngang hàng (FR-DSP-001..004) | Họp thật 10 phút, cả hai bố cục | Câu gốc và bản dịch cùng hàng; tự cuộn tới câu mới; câu hiện tại chữ lớn đọc được từ xa |
-| D2 | Cuộn lên (FR-DSP-005..007) | Đang họp, cuộn lên xem câu cũ | Ngừng tự cuộn, hiện "Về câu mới nhất"; bấm thì về câu mới và tự cuộn lại |
-| D3 | Cỡ chữ, bố cục (FR-DSP-008, 009) | Đổi cỡ chữ, bố cục; tắt app mở lại | Áp dụng ngay, lần sau giữ nguyên |
-| D4 | Đổi tên người nói (FR-SPK-002, 003) | Bấm tên người nói, đặt tên; đổi người nói của một câu bị gán nhầm | Tên mới hiện ở mọi câu của người đó; chỉ câu được đổi mới đổi |
-| D5 | Đánh dấu, ghi chú, sao chép (FR-DSP-010, 013, 014) | Bấm cờ; nhập ghi chú, Enter; bôi đen chữ → chuột phải → Sao chép | Câu được đánh dấu khác câu thường; ghi chú có giờ; dán được chữ đã chép |
-| D6 | Họp dài (C08, ~2.000 câu) | Họp 2–4 giờ hoặc dùng kịch bản giả dài | Cuộn vẫn mượt, không giật khi có câu mới |
+| D1 | Two panels level (FR-DSP-001..004) | Real 10-minute meeting, both layouts | Source sentence and translation on the same row; auto-scrolls to new sentences; the current sentence is in large text readable from a distance |
+| D2 | Scroll up (FR-DSP-005..007) | During a meeting, scroll up to look at old sentences | Auto-scroll stops and "Về câu mới nhất" (Back to latest sentence) appears; clicking it returns to the newest sentence and auto-scroll resumes |
+| D3 | Font size, layout (FR-DSP-008, 009) | Change the font size and layout; close and reopen the app | Applied immediately, kept next time |
+| D4 | Rename speakers (FR-SPK-002, 003) | Click a speaker name and set a name; change the speaker of a misattributed sentence | The new name shows on all of that person's sentences; only the changed sentence changes |
+| D5 | Mark, note, copy (FR-DSP-010, 013, 014) | Click the flag; type a note, Enter; highlight text → right-click → "Sao chép" (Copy) | Marked sentences look different from regular ones; the note has a time; the copied text can be pasted |
+| D6 | Long meeting (C08, ~2,000 sentences) | 2–4 hour meeting or a long fake script | Scrolling stays smooth, no stutter when new sentences arrive |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu, AI chạy tự động (E2E, FakeStt 200 câu) | D2–D5 (trừ sao chép bằng chuột phải) | Đạt | Danh sách ảo hóa: 200 câu chỉ vẽ dưới 60 hàng |
-| | Windows / macOS / Linux thật | D1–D6 | Chưa test | |
+| 2026-12-08 | Ubuntu, automated run by AI (E2E, FakeStt 200 sentences) | D2–D5 (except copying via right-click) | Pass | Virtualised list: 200 sentences render fewer than 60 rows |
+| | Real Windows / macOS / Linux | D1–D6 | Not tested | |
 
-## C19: Claude Code kiểm tra bản dịch theo ngữ cảnh
+## C19: Claude Code context check of translations
 
-Cần Claude Code đã cài và đăng nhập. Mỗi lô kiểm tra tính vào hạn mức gói Claude của bạn.
+Needs Claude Code installed and logged in. Each check batch counts against your Claude plan's usage limit.
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| V1 | Chạy thử runner | `npx tsx scripts/smoke-claude-runner.ts` | In `ok: true`, câu 2 được sửa "ước tính" → "báo giá" |
-| V2 | Kiểm tra trong lúc họp (FR-TRN-019, NFR-PERF-005) | Họp thật Nhật → Việt 10 phút | Câu chuyển "Đã kiểm tra" / "Đã sửa theo ngữ cảnh" trong khoảng 30 giây sau khi chốt |
-| V3 | Câu bị sửa (FR-TRN-020) | Khi có câu "Đã sửa theo ngữ cảnh" | Ô dịch đổi chữ ngay, viền xanh 5 giây; bấm "Xem bản máy" thấy bản cũ |
-| V4 | Chưa đăng nhập / hết hạn mức (FR-TRN-021) | `claude /logout` rồi họp | Báo một lần, cuộc họp vẫn chạy, câu giữ "Dịch máy, chưa kiểm tra" |
-| V5 | Kiểm tra bù (FR-TRN-022) | Kết thúc họp khi còn câu chưa kiểm tra | Sau vài giây, mọi câu đã dịch đều được kiểm tra |
-| V6 | Đo chất lượng (NT-01, NT-11) | Kịch bản 50 câu Nhật → Việt | Ghi độ trễ kiểm tra và tỷ lệ đúng ý so với bản dịch máy |
+| V1 | Runner smoke test | `npx tsx scripts/smoke-claude-runner.ts` | Prints `ok: true`; sentence 2 is corrected "ước tính" → "báo giá" |
+| V2 | Check during a meeting (FR-TRN-019, NFR-PERF-005) | Real Japanese → Vietnamese meeting, 10 minutes | Sentences switch to "Đã kiểm tra" (Checked) / "Đã sửa theo ngữ cảnh" (Corrected by context) within about 30 seconds of being finalised |
+| V3 | Corrected sentence (FR-TRN-020) | When there is a "Đã sửa theo ngữ cảnh" sentence | The translation cell text changes immediately, with a green outline for 5 seconds; clicking "Xem bản máy" (View machine version) shows the old version |
+| V4 | Not logged in / usage limit reached (FR-TRN-021) | `claude /logout`, then hold a meeting | Reported once, the meeting keeps running, sentences stay "Dịch máy, chưa kiểm tra" (Machine translation, not checked) |
+| V5 | Catch-up check (FR-TRN-022) | End the meeting while some sentences are still unchecked | After a few seconds, every translated sentence has been checked |
+| V6 | Quality measurement (NT-01, NT-11) | 50-sentence Japanese → Vietnamese script | Record the check latency and the share of correct meaning compared with the machine translation |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu, Claude Code 2.1.333 (AI chạy) | V1 | Đạt | 3,9 giây cho lô 2 câu; lần đầu lỗi vì khóa `$schema`, đã sửa |
-| 2026-12-08 | Ubuntu, AI chạy tự động (E2E, Claude giả) | V2, V3, V4, V5 (logic) | Đạt | |
-| | Windows / macOS / Linux thật | V2–V6 | Chưa test | |
+| 2026-12-08 | Ubuntu, Claude Code 2.1.333 (run by AI) | V1 | Pass | 3.9 seconds for a 2-sentence batch; the first run failed because of the `$schema` key, fixed |
+| 2026-12-08 | Ubuntu, automated run by AI (E2E, fake Claude) | V2, V3, V4, V5 (logic) | Pass | |
+| | Real Windows / macOS / Linux | V2–V6 | Not tested | |
 
-## C12: Memo tự động
+## C12: Automatic memo
 
-Cần Claude Code đã cài và đăng nhập. Mỗi lần tạo memo tính vào hạn mức gói Claude của bạn.
+Needs Claude Code installed and logged in. Each memo generation counts against your Claude plan's usage limit.
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| E1 | Chạy thật với bản ghi mẫu 1 giờ (AT-C12, NFR-PERF-003) | `npx tsx --tsconfig tsconfig.node.json scripts/smoke-memo.ts 60` | `ok: true`, memo tiếng Việt đủ 4 phần, mốc thời gian đúng dạng; ghi thời gian |
-| E2 | Tự tạo khi kết thúc (FR-MEMO-001, FR-TRN-022) | Họp thật 10–15 phút, đánh dấu 1–2 câu, thêm 1 ghi chú, kết thúc | Sang màn Memo, "Đang tạo memo…", xong có memo; câu đánh dấu và ghi chú có trong memo |
-| E3 | Bấm mốc thời gian (FR-MEMO-007) | Bấm vài mốc trong memo | Cột Bản ghi cuộn tới đúng câu |
-| E4 | Sửa và tạo lại (FR-MEMO-009, 010) | Sửa memo, Lưu; rồi Tạo lại | Có nhãn "Đã sửa tay"; Tạo lại hỏi xác nhận, xong thì thay bản sửa |
-| E5 | Không có Claude Code (FR-MEMO-011, 013) | `claude /logout` rồi kết thúc một cuộc họp | Báo lỗi; Sao chép prompt + bản ghi, dán vào claude.ai, chép kết quả về ô dán → thành memo |
+| E1 | Real run with a 1-hour sample transcript (AT-C12, NFR-PERF-003) | `npx tsx --tsconfig tsconfig.node.json scripts/smoke-memo.ts 60` | `ok: true`, Vietnamese memo with all 4 sections, timestamps in the right format; record the time taken |
+| E2 | Auto-generate on end (FR-MEMO-001, FR-TRN-022) | Real 10–15 minute meeting, mark 1–2 sentences, add 1 note, end | Moves to the Memo screen, "Đang tạo memo…" (Generating memo…), then the memo appears; the marked sentences and the note are in the memo |
+| E3 | Click timestamps (FR-MEMO-007) | Click a few timestamps in the memo | The "Bản ghi" (Transcript) column scrolls to the right sentence |
+| E4 | Edit and regenerate (FR-MEMO-009, 010) | Edit the memo, "Lưu" (Save); then "Tạo lại" (Regenerate) | The "Đã sửa tay" (Edited by hand) label appears; "Tạo lại" asks for confirmation, then replaces the edited version |
+| E5 | No Claude Code (FR-MEMO-011, 013) | `claude /logout`, then end a meeting | Error shown; copy the prompt + transcript, paste into claude.ai, copy the result back into the paste box → it becomes the memo |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu, Claude Code 2.1.333 (AI chạy) | E1 | Đạt | 600 câu (~48 nghìn ký tự) → 10,7 giây; đủ 4 phần, mốc đúng. Claude tự gán người phụ trách khi bản ghi không nói rõ → đã siết prompt |
-| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, Claude giả) | E2–E5 (logic) | Đạt | |
-| | Windows / macOS / Linux thật | E2–E5 | Chưa test | |
+| 2026-12-08 | Ubuntu, Claude Code 2.1.333 (run by AI) | E1 | Pass | 600 sentences (~48 thousand characters) → 10.7 seconds; all 4 sections, correct timestamps. Claude assigned owners on its own when the transcript did not say who → prompt tightened |
+| 2026-12-08 | Ubuntu, automated run by AI (unit + E2E, fake Claude) | E2–E5 (logic) | Pass | |
+| | Real Windows / macOS / Linux | E2–E5 | Not tested | |
 
-## C09: Chống lỗi: mất mạng, thiết bị, dịch thất bại
+## C09: Error resilience: network loss, devices, translation failures
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| R1 | Mất mạng ngắn (FR-TRN-012, 014, 015) | Đang họp thật, tắt Wi-Fi 2 phút trong lúc vẫn nói, rồi bật lại | Báo "Mất kết nối…" kèm thời gian đang giữ; có mạng lại thì câu mới hiện ngay, các câu lúc mất mạng được chèn đúng mốc thời gian |
-| R2 | Mất mạng quá 10 phút (FR-TRN-017) | Tắt mạng 12 phút | Sau 10 phút báo ngừng giữ âm thanh; có mạng lại chỉ có câu của 10 phút đầu, phần sau là khoảng trống |
-| R3 | Kết thúc khi đang mất mạng (FR-TRN-016) | Tắt mạng, nói 1 phút, kết thúc họp, rồi bật mạng | Màn Memo "Đang tạo memo…"; có mạng lại thì dịch bù, kiểm tra bù rồi mới có memo |
-| R4 | Rút micro (FR-AUD-006) | Đang họp bằng micro USB / tai nghe, rút ra | Gián đoạn, báo lỗi, ô chọn micro tự mở; chọn micro khác, Áp dụng, Tiếp tục → nghe lại, câu cũ còn nguyên |
-| R5 | Im lặng 30 giây (FR-AUD-005) | Tắt tiếng micro 30 giây | Cảnh báo "Không nghe thấy âm thanh…", cuộc họp vẫn chạy; nói lại thì cảnh báo tắt |
-| R6 | Key sai / hết hạn mức (FR-CFG-006) | Đổi key Soniox sai trong Cài đặt rồi bắt đầu họp | Báo "Soniox từ chối key…" và hướng dẫn kiểm tra tài khoản |
-| R7 | Câu trùng micro – loa (ADR-002) | Họp online dùng loa ngoài, nguồn "Cả hai" | Câu người bên kia nói chỉ hiện một lần (nguồn Online) |
-| R8 | Câu "Chưa dịch" (FR-TRN-011) | Khi có câu "Chưa dịch" (thường lúc mất mạng / tạm dừng giữa câu) | Vài giây sau Claude Code dịch lại, câu có bản dịch và "Đã kiểm tra" |
+| R1 | Short network loss (FR-TRN-012, 014, 015) | During a real meeting, turn off Wi-Fi for 2 minutes while still speaking, then turn it back on | Reports "Mất kết nối…" (Connection lost…) with the duration being buffered; when the network returns, new sentences appear immediately and the sentences from the outage are inserted at the correct timestamps |
+| R2 | Network loss over 10 minutes (FR-TRN-017) | Turn off the network for 12 minutes | After 10 minutes, reports that it has stopped buffering audio; when the network returns, only sentences from the first 10 minutes exist and the rest is a gap |
+| R3 | End while offline (FR-TRN-016) | Turn off the network, speak for 1 minute, end the meeting, then turn the network on | The Memo screen shows "Đang tạo memo…" (Generating memo…); when the network returns, catch-up translation and catch-up check run before the memo appears |
+| R4 | Unplug microphone (FR-AUD-006) | During a meeting with a USB microphone / headset, unplug it | "Gián đoạn" (Interrupted), error shown, the microphone picker opens automatically; choose another microphone, "Áp dụng" (Apply), "Tiếp tục" (Resume) → listening again, old sentences intact |
+| R5 | 30 seconds of silence (FR-AUD-005) | Mute the microphone for 30 seconds | Warning "Không nghe thấy âm thanh…" (No audio heard…), the meeting keeps running; speaking again clears the warning |
+| R6 | Invalid key / usage limit reached (FR-CFG-006) | Change the Soniox key to an invalid one in "Cài đặt" (Settings), then start a meeting | Reports "Soniox từ chối key…" (Soniox rejected the key…) with guidance to check the account |
+| R7 | Duplicate sentences microphone – speaker (ADR-002) | Online meeting using external speakers, source "Cả hai" (Both) | Sentences spoken by the other party appear only once (source Online) |
+| R8 | "Chưa dịch" (Not yet translated) sentences (FR-TRN-011) | When there is a "Chưa dịch" sentence (usually during network loss / pausing mid-sentence) | A few seconds later Claude Code retranslates it; the sentence gets a translation and "Đã kiểm tra" (Checked) |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, Fake) | R1–R8 (logic) | Đạt | Unit: mất 2 phút đủ câu đúng mốc; mất 12 phút có khoảng trống 605–725 giây; âm thanh tạm bị xóa |
-| | Windows / macOS / Linux thật | R1–R8 | Chưa test | |
+| 2026-12-08 | Ubuntu, automated run by AI (unit + E2E, Fake) | R1–R8 (logic) | Pass | Unit: a 2-minute outage keeps all sentences at the correct timestamps; a 12-minute outage leaves a gap at 605–725 seconds; temporary audio is deleted |
+| | Real Windows / macOS / Linux | R1–R8 | Not tested | |
 
-## C13: Lịch sử và sửa bản ghi
+## C13: History and transcript editing
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| H1 | Danh sách (FR-HIS-001) | Sau vài cuộc họp thật, mở Lịch sử | Mới nhất trước; đủ tên, khách hàng, giờ bắt đầu, thời lượng, ngôn ngữ, trạng thái, có memo hay chưa |
-| H2 | Tìm kiếm (FR-HIS-002, 003) | Gõ từ khóa tiếng Việt không dấu, tiếng Nhật; lọc theo khách hàng, khoảng ngày | Ra đúng cuộc họp; không có thì "Không tìm thấy cuộc họp phù hợp." |
-| H3 | Sửa câu, dịch lại (FR-HIS-005..007) | Mở chi tiết, sửa lời gốc một câu, chọn "Lưu và dịch lại" | Câu có nhãn "Đã sửa", bản dịch mới từ Claude Code |
-| H4 | Memo dùng nội dung đã sửa (FR-MEMO-008) | Sửa bản dịch câu quan trọng, tab Memo → Tạo lại | Memo mới dùng nội dung đã sửa |
-| H5 | Xóa (FR-HIS-010, 012) | Chọn nhiều cuộc họp → Xóa; thử với cuộc họp đang họp | Xác nhận rồi xóa hẳn; cuộc họp đang họp không chọn được |
-| H6 | Cuộc họp Gián đoạn (FR-HIS-011) | Đóng app khi đang họp (bấm Hủy ở hộp hỏi không được, dùng kill), mở lại, vào Lịch sử | Dòng "Gián đoạn" có Tiếp tục họp / Kết thúc |
+| H1 | List (FR-HIS-001) | After a few real meetings, open "Lịch sử" (History) | Newest first; shows name, client, start time, duration, languages, status, and whether there is a memo |
+| H2 | Search (FR-HIS-002, 003) | Type keywords in Vietnamese without diacritics and in Japanese; filter by client and date range | The right meetings appear; if none, "Không tìm thấy cuộc họp phù hợp." (No matching meetings found.) |
+| H3 | Edit sentence, retranslate (FR-HIS-005..007) | Open the details, edit the source text of a sentence, choose "Lưu và dịch lại" (Save and retranslate) | The sentence has the "Đã sửa" (Edited) label and a new translation from Claude Code |
+| H4 | Memo uses edited content (FR-MEMO-008) | Edit the translation of an important sentence, Memo tab → "Tạo lại" (Regenerate) | The new memo uses the edited content |
+| H5 | Delete (FR-HIS-010, 012) | Select several meetings → "Xóa" (Delete); try with a meeting in progress | Confirm, then permanently deleted; a meeting in progress cannot be selected |
+| H6 | Interrupted meeting (FR-HIS-011) | Close the app during a meeting (clicking "Hủy" (Cancel) in the prompt won't close it, use kill), reopen, go to "Lịch sử" | The "Gián đoạn" (Interrupted) row has "Tiếp tục họp" (Resume meeting) / "Kết thúc" (End) |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, Fake) | H1–H5 | Đạt | |
-| | Windows / macOS / Linux thật | H1–H6 | Chưa test | |
+| 2026-12-08 | Ubuntu, automated run by AI (unit + E2E, Fake) | H1–H5 | Pass | |
+| | Real Windows / macOS / Linux | H1–H6 | Not tested | |
 
-## C14: Xuất Word
+## C14: Word export
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| W1 | Mở bằng Word (Windows / macOS) | Xuất một cuộc họp Nhật → Việt có câu quan trọng và ghi chú, mở bằng Microsoft Word | Chữ Nhật và tiếng Việt có dấu hiện đúng; câu quan trọng nổi bật; ghi chú đúng chỗ |
-| W2 | Mở bằng LibreOffice | Như W1 với LibreOffice | Như W1 |
-| W3 | Lưu vào nơi không có quyền ghi (FR-EXP-006) | Chọn thư mục hệ thống / ổ chỉ đọc | Báo lỗi, nút "Chọn nơi khác" |
-| W4 | Tên file mặc định (FR-EXP-002) | Cuộc họp tên có ký tự `/ : ?` | Tên file = tên cuộc họp (ký tự cấm thay bằng dấu cách) + ngày |
+| W1 | Open with Word (Windows / macOS) | Export a Japanese → Vietnamese meeting with important sentences and notes, open it in Microsoft Word | Japanese text and Vietnamese with diacritics display correctly; important sentences stand out; notes are in the right place |
+| W2 | Open with LibreOffice | Like W1 with LibreOffice | Like W1 |
+| W3 | Save to a location without write permission (FR-EXP-006) | Choose a system folder / read-only drive | Error shown, "Chọn nơi khác" (Choose another location) button |
+| W4 | Default file name (FR-EXP-002) | Meeting name containing `/ : ?` | File name = meeting name (forbidden characters replaced by spaces) + date |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu, LibreOffice (AI chạy) | W2 | Đạt | File mẫu đổi sang PDF bằng `soffice --headless`: tiếng Việt, chữ Nhật, tô nền câu quan trọng, hàng ghi chú hiển thị đúng |
-| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E) | W3, W4 (logic) | Đạt | |
-| | Windows / macOS (Word) | W1, W3 | Chưa test | |
+| 2026-12-08 | Ubuntu, LibreOffice (run by AI) | W2 | Pass | Sample file converted to PDF with `soffice --headless`: Vietnamese, Japanese, important-sentence highlighting and note rows display correctly |
+| 2026-12-08 | Ubuntu, automated run by AI (unit + E2E) | W3, W4 (logic) | Pass | |
+| | Windows / macOS (Word) | W1, W3 | Not tested | |
 
-## C10: Từ điển thuật ngữ
+## C10: Glossary
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| G1 | Thuật ngữ được dịch đúng (NFR-ACC-005, NT-04) | Tạo bộ có 10–20 thuật ngữ của dự án (vd 見積 → báo giá), chọn bộ khi tạo họp, đọc kịch bản có các từ đó | Bản dịch dùng đúng cách dịch đã nhập (mục tiêu 100%) |
-| G2 | Sửa từ điển trong lúc họp (FR-GLO-008) | Đang họp, thêm thuật ngữ vào bộ đang dùng | Câu nói sau đó dùng thuật ngữ mới (phiên nhận dạng mở lại, mất ~1 giây) |
-| G3 | Nhập / xuất Excel bằng Excel thật | Tải file mẫu, điền bằng Excel / LibreOffice, nhập; xuất rồi mở lại | Nhập đúng; dòng lỗi được liệt kê; file xuất mở được, đúng mẫu |
-| G4 | Thêm từ đoạn bôi đen (FR-GLO-013) | Bôi đen một từ tiếng Nhật trong bản ghi, chuột phải → Thêm vào từ điển | Hộp thêm thuật ngữ có sẵn từ và ngôn ngữ |
+| G1 | Terms translated correctly (NFR-ACC-005, NT-04) | Create a glossary set with 10–20 project terms (e.g. 見積 → báo giá), choose the set when creating the meeting, read a script containing those words | Translations use exactly the entered translations (target 100%) |
+| G2 | Edit the glossary during a meeting (FR-GLO-008) | During a meeting, add a term to the set in use | Sentences spoken afterwards use the new term (the recognition session reopens, taking ~1 second) |
+| G3 | Excel import / export with real Excel | Download the template file, fill it in with Excel / LibreOffice, import; export, then reopen | Imported correctly; error rows are listed; the exported file opens and matches the template |
+| G4 | Add from highlighted text (FR-GLO-013) | Highlight a Japanese word in the transcript, right-click → "Thêm vào từ điển" (Add to glossary) | The add-term dialog is prefilled with the word and language |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E) | G3, G4 (logic) | Đạt | Nhập file 3 dòng lỗi báo đúng 3 dòng; xuất rồi nhập lại cùng dữ liệu |
-| | Họp thật với Soniox | G1, G2 | Chưa test | Cần key Soniox, tính phí |
+| 2026-12-08 | Ubuntu, automated run by AI (unit + E2E) | G3, G4 (logic) | Pass | Importing a file with 3 error rows reports exactly 3 rows; exported, then re-imported the same data |
+| | Real meeting with Soniox | G1, G2 | Not tested | Needs a Soniox key, costs money |
 
-## C11: Cửa sổ nhỏ luôn nổi
+## C11: Always-on-top mini window
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| S1 | Nổi trên Zoom toàn màn hình (Windows) | Đang họp, bật Cửa sổ nhỏ, mở Zoom / Teams toàn màn hình | Cửa sổ nhỏ vẫn nằm trên, chữ cập nhật |
-| S2 | Như S1 trên macOS (cả Space toàn màn hình riêng) | Như S1 | Như S1 (mức `screen-saver`, hiện trên mọi Space) |
-| S3 | Như S1 trên Linux (GNOME / KDE) | Như S1 | Như S1; ghi lại nếu trình quản lý cửa sổ chặn |
-| S4 | Kéo, giãn cửa sổ | Kéo phần đầu, kéo góc | Di chuyển / giãn được, nút không bị kéo theo |
-| S5 | Tắt cửa sổ nhỏ (FR-DSP-012) | Bấm "Mở lại cửa sổ lớn" | Cửa sổ chính hiện lại, cuộc họp chạy liên tục, không mất câu |
+| S1 | Floats over full-screen Zoom (Windows) | During a meeting, turn on "Cửa sổ nhỏ" (Mini window), open Zoom / Teams in full screen | The mini window stays on top, text keeps updating |
+| S2 | Like S1 on macOS (including a separate full-screen Space) | Like S1 | Like S1 (`screen-saver` level, shown on every Space) |
+| S3 | Like S1 on Linux (GNOME / KDE) | Like S1 | Like S1; record it if the window manager blocks it |
+| S4 | Drag, resize the window | Drag the head, drag a corner | Moves / resizes; buttons do not get dragged along |
+| S5 | Close the mini window (FR-DSP-012) | Click "Mở lại cửa sổ lớn" (Reopen the large window) | The main window reappears, the meeting runs continuously, no sentences lost |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu, AI chạy tự động (E2E) | S5 (logic), luôn nổi | Đạt | Một cửa sổ `isAlwaysOnTop`; tắt thì cuộc họp vẫn Đang họp, số câu tăng tiếp |
-| | Windows / macOS / Linux thật | S1–S4 | Chưa test | |
+| 2026-12-08 | Ubuntu, automated run by AI (E2E) | S5 (logic), always on top | Pass | One `isAlwaysOnTop` window; when closed, the meeting stays "Đang họp" (In meeting) and the sentence count keeps rising |
+| | Real Windows / macOS / Linux | S1–S4 | Not tested | |
 
-## C15: Kiểm tra thiết bị và khôi phục cuộc họp gián đoạn
+## C15: Device check and interrupted meeting recovery
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| K1 | Kết nối và tài khoản (FR-SYS-007) | Kiểm tra thiết bị → Kiểm tra; thử lại khi tắt Wi-Fi | Có mạng: 3 mục đúng; tắt mạng: "Không có mạng" / "Không kết nối được Soniox" |
-| K2 | Thu thử + nhận dạng thử (FR-SYS-006) | Nói vài câu tiếng Việt / Nhật; thử "Âm thanh máy" khi phát video | Có mức âm, lời nhận dạng đúng; tự dừng sau 20 giây |
-| K3 | Tắt đột ngột (FR-MEET-016) | Đang họp, tắt app bằng Task Manager / `kill -9` / rút nguồn máy, mở lại | Hộp "Có cuộc họp bị gián đoạn"; Tiếp tục thì ghi tiếp cùng cuộc họp, mất tối đa ~10 giây cuối |
-| K4 | Kết thúc và lưu / Để sau | Như K3, chọn từng nút | Kết thúc → màn Memo; Để sau → cuộc họp ở Lịch sử với trạng thái Gián đoạn |
+| K1 | Connections and accounts (FR-SYS-007) | "Kiểm tra thiết bị" (Device check) → "Kiểm tra" (Check); retry with Wi-Fi off | With network: all 3 items correct; offline: "Không có mạng" (No network) / "Không kết nối được Soniox" (Cannot connect to Soniox) |
+| K2 | Test recording + test recognition (FR-SYS-006) | Say a few sentences in Vietnamese / Japanese; try "Âm thanh máy" (Computer audio) while playing a video | Level shown, recognised text correct; stops automatically after 20 seconds |
+| K3 | Sudden shutdown (FR-MEET-016) | During a meeting, kill the app via Task Manager / `kill -9` / pulling the power, then reopen | The "Có cuộc họp bị gián đoạn" (A meeting was interrupted) dialog; "Tiếp tục" (Resume) continues recording into the same meeting, losing at most the last ~10 seconds |
+| K4 | "Kết thúc và lưu" (End and save) / "Để sau" (Later) | Like K3, choose each button | "Kết thúc" → Memo screen; "Để sau" → the meeting is in "Lịch sử" (History) with status "Gián đoạn" (Interrupted) |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, Fake) | K1–K4 (logic) | Đạt | E2E giết tiến trình bằng SIGKILL rồi mở lại |
-| | Windows / macOS / Linux thật | K1–K4 | Chưa test | |
+| 2026-12-08 | Ubuntu, automated run by AI (unit + E2E, Fake) | K1–K4 (logic) | Pass | E2E kills the process with SIGKILL, then reopens |
+| | Real Windows / macOS / Linux | K1–K4 | Not tested | |
 
-## C16: Đóng gói, cập nhật, gỡ cài đặt
+## C16: Packaging, updates, uninstall
 
-Hướng dẫn cài từng hệ điều hành: [docs/install/](install/README.md). Phát hành: [docs/install/release.md](install/release.md).
+Installation guide for each OS: [docs/install/](install/README.md). Release: [docs/install/release.md](install/release.md).
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| B1 | Cài mới Windows 10 / 11 | Theo [install/windows.md](install/windows.md) | Cài được (qua SmartScreen), mở app, lối tắt "Dịch họp" |
-| B2 | Cài mới macOS (arm64 và Intel nếu có) | Theo [install/macos.md](install/macos.md) | Mở được sau bước "Vẫn mở"; xin quyền micro / âm thanh hệ thống |
-| B3 | Cài mới Ubuntu 22.04 / 24.04 bằng .deb và AppImage | Theo [install/linux.md](install/linux.md) | Chạy được; .deb kéo theo `pulseaudio-utils` |
-| B4 | Cập nhật (AT-C16) | Phát hành v0.1.0, cài; phát hành v0.1.1; mở app v0.1.0 | Báo bản mới; Windows / Linux tải và khởi động lại thành v0.1.1; macOS mở trang tải; dữ liệu còn nguyên |
-| B5 | Không cập nhật khi đang họp (FR-SYS-004) | Đang họp, vào Cài đặt bấm Tải / Khởi động lại | Báo phải kết thúc cuộc họp trước |
-| B6 | Gỡ cài Windows hỏi xóa dữ liệu (FR-SYS-009) | Gỡ, chọn Có / Không | Có: mất `%APPDATA%\translate-app`; Không: cài lại thấy dữ liệu cũ |
-| B7 | Xóa toàn bộ dữ liệu (macOS / Linux, TBD-13) | Cài đặt → Xóa toàn bộ dữ liệu | App khởi động lại như mới cài |
+| B1 | Fresh install on Windows 10 / 11 | Follow [install/windows.md](install/windows.md) | Installs (via SmartScreen), the app opens, "Dịch họp" (Meeting Translator) shortcut |
+| B2 | Fresh install on macOS (arm64, and Intel if available) | Follow [install/macos.md](install/macos.md) | Opens after the "Vẫn mở" (Open Anyway) step; asks for microphone / system audio permission |
+| B3 | Fresh install on Ubuntu 22.04 / 24.04 via .deb and AppImage | Follow [install/linux.md](install/linux.md) | Runs; the .deb pulls in `pulseaudio-utils` |
+| B4 | Update (AT-C16) | Release v0.1.0, install it; release v0.1.1; open app v0.1.0 | Reports the new version; Windows / Linux download and restart as v0.1.1; macOS opens the download page; data intact |
+| B5 | No update during a meeting (FR-SYS-004) | During a meeting, go to "Cài đặt" (Settings) and click "Tải" (Download) / "Khởi động lại" (Restart) | Reports that the meeting must be ended first |
+| B6 | Windows uninstall asks about deleting data (FR-SYS-009) | Uninstall, choose "Có" (Yes) / "Không" (No) | Yes: `%APPDATA%\translate-app` is removed; No: reinstalling shows the old data |
+| B7 | Delete all data (macOS / Linux, TBD-13) | "Cài đặt" → "Xóa toàn bộ dữ liệu" (Delete all data) | The app restarts as if freshly installed |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu 22.04 (AI chạy) | B3 (dựng + chạy bản đóng gói) | Đạt | `npm run dist:linux` ra AppImage 150 MB, deb 116 MB; chạy bản `linux-unpacked` bằng Playwright: mở được, CSDL mã hóa tạo ở `~/.config/translate-app`, nhận Claude Code thật. Chưa cài .deb vào hệ thống (cần sudo) |
-| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, bộ cập nhật giả) | B4, B5 (logic) | Đạt | |
-| 2026-12-08 | Ubuntu 22.04 + Docker `electronuserland/builder:wine` (AI chạy) | Dựng bộ cài Windows | Đạt | `npm run dist:win` ra `translate-app-0.1.0-win-x64.exe` 136 MB (NSIS), module SQLite `win32-x64.node` nằm ngoài asar. Chưa chạy thử trên Windows |
-| | Windows / macOS (bộ cài từ GitHub Actions) | B1, B2, B4, B6 | Chưa test | Cần đẩy repo lên GitHub và tạo tag |
+| 2026-12-08 | Ubuntu 22.04 (run by AI) | B3 (build + run the packaged build) | Pass | `npm run dist:linux` produced a 150 MB AppImage and a 116 MB deb; ran the `linux-unpacked` build with Playwright: it opens, the encrypted database is created in `~/.config/translate-app`, the real Claude Code is detected. The .deb has not been installed into the system yet (needs sudo) |
+| 2026-12-08 | Ubuntu, automated run by AI (unit + E2E, fake updater) | B4, B5 (logic) | Pass | |
+| 2026-12-08 | Ubuntu 22.04 + Docker `electronuserland/builder:wine` (run by AI) | Build the Windows installer | Pass | `npm run dist:win` produced `translate-app-0.1.0-win-x64.exe` 136 MB (NSIS), with the SQLite module `win32-x64.node` outside asar. Not yet tried on Windows |
+| | Windows / macOS (installers from GitHub Actions) | B1, B2, B4, B6 | Not tested | Needs the repo pushed to GitHub and a tag created |
 
-## C17: Kiểm thử phi chức năng
+## C17: Non-functional testing
 
-| Mã | Ca test | Cách làm | Kết quả mong đợi |
+| ID | Test case | Steps | Expected result |
 |---|---|---|---|
-| N1 | Soak rút gọn (NFR-CAP-001) | `npm run soak` (Soniox / Claude giả, ~2.400 câu trong ~2 phút) | Đủ câu, giao diện phản hồi, memo tạo được, không câu nào "chưa kiểm tra" |
-| N2 | Soak 4 giờ thật (NFR-CAP-001, PERF-002, PERF-004) | Phát lại bản ghi âm 4 giờ (hoặc họp thật dài) trên bản cài, mở Task Manager / Activity Monitor | Không treo; CPU trung bình ≤ 15%, RAM ≤ 600 MB; bản dịch vẫn ≤ 3 giây |
-| N3 | Ma trận âm thanh (NFR-COMP-002) | Mỗi OS × Zoom / Teams / Google Meet (desktop và trình duyệt), nguồn "Âm thanh máy" | Có chữ và bản dịch |
-| N4 | Độ chính xác (NFR-ACC-001..005) | Bộ mẫu họp thật (TBD-02), người biết hai ngôn ngữ chấm | ≥ 90% câu đúng ý sau kiểm tra; thuật ngữ đúng 100% |
-| N5 | Kiểm tra theo ngữ cảnh kịp (NFR-PERF-005) | Họp thật 30 phút với Claude Code | ≥ 90% câu được kiểm tra trong 30 giây |
-| N6 | Log không chứa nội dung / key (NFR-OBS-001) | Unit `nfr-audit.test.ts` + xem stderr khi họp thật | Chỉ có mã sự kiện |
-| N7 | Chữ giao diện tiếng Việt (FR-SYS-008) | Unit `nfr-audit.test.ts` + xem từng màn | Không còn chữ cứng / tiếng Anh |
+| N1 | Shortened soak (NFR-CAP-001) | `npm run soak` (fake Soniox / Claude, ~2,400 sentences in ~2 minutes) | All sentences present, UI responsive, memo generated, no sentence left "chưa kiểm tra" (not checked) |
+| N2 | Real 4-hour soak (NFR-CAP-001, PERF-002, PERF-004) | Play back a 4-hour audio recording (or a real long meeting) on the installed build, open Task Manager / Activity Monitor | No hangs; average CPU ≤ 15%, RAM ≤ 600 MB; translations still ≤ 3 seconds |
+| N3 | Audio matrix (NFR-COMP-002) | Each OS × Zoom / Teams / Google Meet (desktop and browser), source "Âm thanh máy" (Computer audio) | Text and translations appear |
+| N4 | Accuracy (NFR-ACC-001..005) | Real meeting sample set (TBD-02), scored by a bilingual person | ≥ 90% of sentences correct in meaning after checking; terms 100% correct |
+| N5 | Context check in time (NFR-PERF-005) | Real 30-minute meeting with Claude Code | ≥ 90% of sentences checked within 30 seconds |
+| N6 | Logs contain no content / keys (NFR-OBS-001) | Unit `nfr-audit.test.ts` + inspect stderr during a real meeting | Only event codes |
+| N7 | Vietnamese UI text (FR-SYS-008) | Unit `nfr-audit.test.ts` + inspect each screen | No hard-coded / English text remains |
 
-| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+| Date | OS / machine | Case | Result | Notes |
 |---|---|---|---|---|
-| 2026-12-08 | Ubuntu, AI chạy tự động | N6, N7 | Đạt | Tìm thấy và sửa 3 mã ngôn ngữ viết cứng ở màn Trước khi họp |
-| 2026-12-08 | Ubuntu 22.04, bản chạy từ mã nguồn (AI chạy) | N1 | Đạt (RAM cần đo lại) | 2.400 câu trong 122 giây: đủ câu, cuộn về đầu 49 ms, memo 0,2 giây (Claude giả), 0 câu chưa kiểm tra. Tổng CPU mọi tiến trình ~5%. Tổng working set mọi tiến trình Electron 729 MB lúc mở → 872 MB lúc cuối (tăng đều, không thấy rò rỉ); con số này cộng trùng bộ nhớ dùng chung nên **chưa kết luận được NFR-PERF-004 (≤ 600 MB)**: đo lại ở N2 trên bản cài |
+| 2026-12-08 | Ubuntu, automated run by AI | N6, N7 | Pass | Found and fixed 3 hard-coded language codes on the "Trước khi họp" (Before the meeting) screen |
+| 2026-12-08 | Ubuntu 22.04, run from source (run by AI) | N1 | Pass (RAM needs re-measuring) | 2,400 sentences in 122 seconds: all sentences present, scroll to top 49 ms, memo 0.2 seconds (fake Claude), 0 unchecked sentences. Total CPU across all processes ~5%. Total working set of all Electron processes 729 MB at start → 872 MB at the end (steady growth, no leak seen); this figure double-counts shared memory, so **NFR-PERF-004 (≤ 600 MB) cannot be concluded yet**: re-measure in N2 on the installed build |
 

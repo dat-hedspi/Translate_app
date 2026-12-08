@@ -7,24 +7,24 @@ related_targets: ["src/renderer/pages/HomePage.tsx","src/renderer/pages/Settings
 
 ## Scope
 
-Cả app "Dịch họp" (cửa sổ chính Electron). Chế độ: **Operate**. Màn đầu tiên dùng hướng này: Cài đặt + màn chính (C05); các màn sau (tạo họp, hai khung, lịch sử, memo, cửa sổ nhỏ) dùng tiếp.
+The whole "Dịch họp" (Meeting Translator) app (Electron main window). Mode: **Operate**. First screens using this direction: Settings + main screen (C05); later screens (create meeting, two panels, history, memo, mini window) continue with it.
 
-Người dùng: chủ dự án đang họp với khách Nhật/Anh, liếc màn hình vài giây mỗi lần; khách có thể thấy màn hình. Nền tối theo yêu cầu người dùng (đỡ mỏi mắt), không đổi.
+User: a project owner in a meeting with Japanese/English clients, glancing at the screen for a few seconds at a time; clients may see the screen. Dark background at the user's request (less eye strain), not to be changed.
 
 ## Direction contract
 
-THESIS: Màn hình là biển chỉ dẫn song ngữ ở ga tàu Nhật: mỗi ngôn ngữ một bảng, mã ngôn ngữ (JA / EN / VI) in như mã tuyến, thông tin đọc được trong một cái liếc. Từ chối kiểu chat bubble có avatar và kiểu dashboard thẻ bo tròn.
+THESIS: The screen is a bilingual sign board at a Japanese train station: one board per language, language codes (JA / EN / VI) printed like line codes, information readable at a glance. Rejects the chat-bubble-with-avatar style and the rounded-card dashboard style.
 
-OWN-WORLD: Nền xanh than #14181F, bảng #1A2029, đầu bảng #222A35, thanh trên #1E2530 với vạch dưới xanh lá ga #3BA776 dày 3px. Chữ #F2F3F5, phụ #A5AEBB. Mã ngôn ngữ là ô chữ đậm nền sáng bo 3px. Người nói là vạch màu ngắn như màu tuyến. Bo góc 3–4px, không bóng đổ, không gradient. Be Vietnam Pro cho chữ Việt/Anh, font CJK hệ thống cho chữ Nhật, số tabular.
+OWN-WORLD: Charcoal-navy background #14181F, board #1A2029, board head #222A35, top bar #1E2530 with a 3px rail-green #3BA776 bottom rule. Text #F2F3F5, secondary #A5AEBB. Language codes are bold-text chips on a light background with 3px rounding. Speakers are short colour bars like line colours. Corner radius 3–4px, no drop shadows, no gradients. Be Vietnam Pro for Vietnamese/English text, system CJK font for Japanese, tabular numerals.
 
-STORY: Người dùng thấy ngay app đã sẵn sàng hay còn thiếu gì (key Soniox, Claude Code), sửa được trong một màn, rồi bắt đầu họp. Trong họp, họ tin bản dịch ở mức đúng với nhãn trạng thái của nó.
+STORY: The user sees immediately whether the app is ready or what is still missing (Soniox key, Claude Code), can fix it on one screen, then start the meeting. During the meeting, they trust each translation to the degree its status label indicates.
 
-FIRST VIEWPORT: Thanh trên 64px (tên app, trạng thái, nút chính bên phải). Màn chính: một bảng "Trước khi họp" liệt kê từng điều kiện như bảng giờ tàu (mã, tên, trạng thái bằng chữ + icon), nút "Bắt đầu cuộc họp" ở cuối bảng. Cài đặt: các bảng xếp dọc, mỗi bảng một đầu bảng có mã.
+FIRST VIEWPORT: Top bar 64px (app name, status, primary button on the right). Main screen: one "Trước khi họp" (Before the meeting) board listing each condition like a train timetable (code, name, status as text + icon), with the "Bắt đầu cuộc họp" (Start meeting) button at the bottom of the board. Settings: boards stacked vertically, each with a board head carrying a code.
 
-FORM: Biển chỉ dẫn ga tàu Nhật, vị trí 1 trong danh sách 7 hướng của tôi, seed:b670899f13531585.
+FORM: Japanese train-station sign board, position 1 in my list of 7 directions, seed:b670899f13531585.
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance
 
 ## Unresolved
 
-- Bố cục trái-phải / trên-dưới của màn hai khung: quyết ở C08.
+- Left-right / top-bottom layout of the two-panel screen: to be decided in C08.

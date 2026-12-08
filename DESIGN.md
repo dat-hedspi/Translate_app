@@ -1,6 +1,6 @@
 ---
 name: Dịch họp
-description: App desktop dịch họp realtime Việt / Anh / Nhật, đọc được trong một cái liếc như biển chỉ dẫn ga tàu Nhật, nền tối.
+description: Desktop app for real-time meeting translation between Vietnamese / English / Japanese, readable at a glance like a Japanese train-station sign board, dark background.
 colors:
   bg: "#14181f"
   panel: "#1a2029"
@@ -213,203 +213,203 @@ components:
 
 ## Overview
 
-**Creative North Star: "Bảng chỉ dẫn ga tàu (The Station Board)"**
+**Creative North Star: "The Station Board"**
 
-Màn hình là biển chỉ dẫn song ngữ ở một ga tàu Nhật về đêm: mỗi loại thông tin một bảng phẳng, mỗi bảng có đầu bảng mang mã in như mã tuyến, mỗi dòng đọc xong trong một cái liếc. Người dùng đang nói chuyện với khách, nhìn màn hình vài giây rồi quay lại, nên thứ bậc thị giác phải rõ ngay: bảng sáng hơn nền, đầu bảng sáng hơn bảng, kết luận lớn hơn chi tiết, trạng thái có màu và icon riêng.
+The screen is a bilingual sign board at a Japanese train station at night: one flat board per kind of information, each board with a board head carrying a code printed like a line code, each row read in a single glance. The user is talking with the client, looks at the screen for a few seconds and then looks back, so the visual hierarchy must be clear at once: boards lighter than the background, board heads lighter than boards, conclusions larger than details, states with their own colour and icon.
 
-Nền tối là cam kết của sản phẩm (PRODUCT.md), không có bản nền sáng. Thế giới này kín đáo: không bóng đổ, không gradient, không kính mờ, không thẻ bo tròn kiểu dashboard, không bong bóng chat có avatar. Màu bão hòa chỉ nằm trên thanh trên: vạch ray xanh lá, vạch tab đang mở nối vào ray, và biển trạng thái bên phải. Hành động chính là một biển trắng chữ tối.
+The dark background is a product commitment (PRODUCT.md); there is no light version. This world is discreet: no drop shadows, no gradients, no frosted glass, no dashboard-style rounded cards, no chat bubbles with avatars. Saturated colour lives only on the top bar: the green rail, the active tab's bar joining the rail, and the status plate on the right. The primary action is a white sign with dark text.
 
-Bản build đầu (C05) gồm thanh trên, màn "Trước khi họp" (một bảng giờ tàu liệt kê điều kiện STT / AI / DB, đầu bảng có biển JA / EN / VI) và màn Cài đặt (các bảng xếp dọc). Màn hai khung (C08) dùng lại thế giới này, mô tả ở cuối mục Components.
+The first build (C05) comprises the top bar, the "Trước khi họp" (Before the meeting) screen (a timetable board listing the STT / AI / DB conditions, with JA / EN / VI plates in the board head) and the "Cài đặt" (Settings) screen (boards stacked vertically). The two-panel screen (C08) reuses this world and is described at the end of the Components section.
 
 **Key Characteristics:**
-- Bảng phẳng xếp tầng sắc độ trên nền xanh than, không bóng.
-- Ô mã chữ đậm nền sáng (STT, AI, DB, JA, EN, VI) như mã tuyến tàu.
-- Trạng thái luôn là icon + chữ cùng màu, không bao giờ chỉ có màu.
-- Thanh trên là "tuyến": ray xanh lá 3px, tab đang mở là ga có vạch nối vào ray, biển trạng thái ở cuối.
-- Bo góc nhỏ 3–4px, viền 1px mảnh, mật độ vừa, số tabular.
+- Flat boards layered by tone on a charcoal-navy background, no shadows.
+- Bold-text code chips on a light background (STT, AI, DB, JA, EN, VI), like train line codes.
+- States are always icon + text in the same colour, never colour alone.
+- The top bar is the "line": a 3px green rail, the active tab is a station with a bar joining the rail, the status plate at the end.
+- Small 3–4px corner radius, thin 1px borders, medium density, tabular numerals.
 
 ## Colors
 
-Bảng màu tối lạnh, gần đơn sắc xanh than, với bốn màu trạng thái dịu và một xanh lá ga làm ray.
+A cool dark palette, nearly monochrome charcoal-navy, with four muted status colours and one station green as the rail.
 
 ### Primary
-- **Xanh lá ga (Rail Green)** (`rail`): vạch dưới thanh trên (3px), vạch dưới tab đang mở (6px, nối vào ray), nền biển "Sẵn sàng họp", vòng focus 2px, màu con trỏ nhập, `accent-color` của control hệ thống, nền chọn chữ (pha 35%).
-- **Chữ trên ray (On-Rail Ink)** (`on-rail`): chữ và icon trên nền `rail` (biển sẵn sàng; C08: nhãn "ĐANG HỌP").
+- **Rail Green** (`rail`): the top bar's bottom rule (3px), the active tab's bottom bar (6px, joining the rail), background of the "Sẵn sàng họp" (Ready for meeting) plate, the 2px focus ring, text caret colour, `accent-color` of system controls, text selection background (mixed at 35%).
+- **On-Rail Ink** (`on-rail`): text and icons on a `rail` background (the ready plate; C08: the "ĐANG HỌP" (IN MEETING) label).
 
 ### Secondary
-- **Trắng biển (Sign White)** (`text`): chữ chính, đồng thời là nền của nút chính và ô mã ("biển trắng chữ tối").
+- **Sign White** (`text`): primary text, and also the background of the primary button and code chips ("white sign, dark text").
 
-### Tertiary (màu trạng thái)
-- **Xanh ngọc ổn (Clear Jade)** (`ok`): đã kiểm tra, sẵn sàng, đã mã hóa trong thân trang. C08: "Đã kiểm tra".
-- **Hổ phách cảnh báo (Platform Amber)** (`warn`): thiếu tùy chọn, chưa xác minh, lưu trữ yếu; nền biển "Họp được · chưa có Claude Code". C08: "Có thể chưa chính xác".
-- **San hô lỗi (Signal Coral)** (`bad`): thiếu key, lỗi dữ liệu, nút xóa; nền biển lỗi. Đỏ dịu, không chói trước mặt khách.
-- **Xanh thông tin (Timetable Blue)** (`info`): liên kết, icon thông báo thông tin. C08: "Đã sửa theo ngữ cảnh".
+### Tertiary (status colours)
+- **Clear Jade** (`ok`): checked, ready, encrypted, in the page body. C08: "Đã kiểm tra" (Checked).
+- **Platform Amber** (`warn`): missing option, not verified, weak storage; background of the "Họp được · chưa có Claude Code" (Can meet · no Claude Code yet) plate. C08: "Có thể chưa chính xác" (May be inaccurate).
+- **Signal Coral** (`bad`): missing key, data error, delete buttons; background of the error plate. A muted red, not glaring in front of the client.
+- **Timetable Blue** (`info`): links, informational notice icons. C08: "Đã sửa theo ngữ cảnh" (Corrected by context).
 
 ### Neutral
-- **Xanh than sân ga (Night Concourse)** (`bg`): nền app, nền ô thông báo, chữ trên biển `warn`/`bad`.
-- **Bảng (Board)** (`panel`): thân mỗi bảng.
-- **Thanh trên (Top Bar)** (`bar`): nền thanh trên 64px.
-- **Đầu bảng (Board Head)** (`panel-head`): đầu bảng và chân bảng.
-- **Ô nhập (Field)** (`field`): ô nhập, hover nút thường, nền `code` inline, nút bị vô hiệu, biển đang kiểm tra.
-- **Đường kẻ (Line)** (`line`): kẻ ngang giữa các dòng bảng, kẻ dưới hàng "key đang dùng".
-- **Đường kẻ đậm (Line Strong)** (`line-strong`): viền nút, ô nhập, ô thông báo.
-- **Chữ phụ (Secondary Ink)** (`text-2`): mô tả dòng, gợi ý, tab chưa chọn, trạng thái trung tính.
-- **Chữ mờ (Quiet Ink)** (`text-3`): tiêu đề cột, dòng phiên bản, chữ nút bị vô hiệu. Mức chữ mờ nhất được phép (5.7:1 trên `panel`).
+- **Night Concourse** (`bg`): app background, notice background, text on `warn`/`bad` plates.
+- **Board** (`panel`): body of each board.
+- **Top Bar** (`bar`): background of the 64px top bar.
+- **Board Head** (`panel-head`): board head and board foot.
+- **Field** (`field`): input fields, hover on regular buttons, inline `code` background, disabled buttons, the "checking" plate.
+- **Line** (`line`): horizontal rules between board rows, rule under the "key đang dùng" (key in use) row.
+- **Line Strong** (`line-strong`): borders of buttons, input fields and notices.
+- **Secondary Ink** (`text-2`): row descriptions, hints, unselected tabs, neutral states.
+- **Quiet Ink** (`text-3`): column headers, version line, disabled button text. The faintest text level allowed (5.7:1 on `panel`).
 
 ### Named Rules
-**The Rail Rule.** Xanh lá ga chỉ sống trên thanh trên (ray, tab đang mở, biển sẵn sàng) và trong focus, con trỏ. Không tô nút, không tô nền bảng; "ổn" trong thân trang dùng `ok`, không dùng `rail`.
+**The Rail Rule.** Rail Green lives only on the top bar (rail, active tab, ready plate) and in focus and the caret. It does not fill buttons or board backgrounds; "ok" in the page body uses `ok`, not `rail`.
 
-**The Four Signals Rule.** Trạng thái chỉ dùng `ok`, `warn`, `bad`, `info` và `text-2` cho trung tính; ngoại lệ duy nhất là biển sẵn sàng trên thanh trên dùng `rail`. Không thêm sắc thứ năm cho trạng thái.
+**The Four Signals Rule.** States use only `ok`, `warn`, `bad`, `info`, and `text-2` for neutral; the only exception is the ready plate on the top bar, which uses `rail`. No fifth hue for states.
 
 ## Typography
 
-**Font chính:** Be Vietnam Pro 400/500/600/700, tự đóng gói (subset vietnamese, latin-ext, latin; `font-display: block`), không tải từ mạng.
-**Chữ Nhật:** font CJK của hệ thống qua stack dự phòng (Noto Sans JP, Hiragino Sans, Yu Gothic UI, Meiryo).
-**Mono:** `ui-monospace` stack, chỉ cho `code` inline (lệnh đăng nhập Claude Code). Key đã che dùng font chính 600, giãn chữ 0.04em.
+**Primary font:** Be Vietnam Pro 400/500/600/700, self-bundled (subsets vietnamese, latin-ext, latin; `font-display: block`), not loaded from the network.
+**Japanese text:** the system CJK font via the fallback stack (Noto Sans JP, Hiragino Sans, Yu Gothic UI, Meiryo).
+**Mono:** the `ui-monospace` stack, only for inline `code` (the Claude Code login command). Masked keys use the primary font at 600, letter-spacing 0.04em.
 
-**Character:** Một họ sans hình học hiện đại, đọc tốt dấu tiếng Việt ở cỡ nhỏ, đứng cạnh chữ Nhật hệ thống. Số luôn tabular để giờ, phiên bản, đồng hồ họp không nhảy.
+**Character:** One modern geometric sans family that reads Vietnamese diacritics well at small sizes and sits beside the system Japanese font. Numerals are always tabular so times, versions and the meeting clock don't jump.
 
 ### Hierarchy
-- **Headline** (700, 22px, -0.015em): tiêu đề trang Cài đặt.
-- **Board title** (700, 20px, -0.015em): tên bảng khi bảng chính là cả trang ("Trước khi họp").
-- **Verdict** (600, 17px, 1.4): câu kết luận ở chân bảng, icon 20px. Lớn hơn từng dòng vì là thứ cần đọc nhất.
-- **Title** (700, 15px): tên app, tiêu đề đầu bảng Cài đặt. Tên dòng trong bảng cùng cỡ ở 600.
-- **Body** (400, 14px, 1.5): chữ mặc định, ô nhập. Đoạn dẫn, gợi ý, thông báo giới hạn 68ch.
-- **Body-sm** (400, 13px): mô tả dòng, gợi ý, phụ đề đầu bảng, nội dung thông báo; tab dùng 500.
-- **Label** (600, 13px): nút, nhãn trạng thái, nhãn ô nhập, tab đang mở. Nút lớn 15px.
-- **Code** (700, 12px, +0.02em): chữ trong ô mã và biển trạng thái. Viết hoa chỉ khi là mã (STT, JA); không dùng kiểu này làm kicker.
-- **Caption** (600, 12px): tiêu đề cột của bảng giờ tàu, màu `text-3`.
-- **Meta** (400, 12px): dòng phiên bản.
+- **Headline** (700, 22px, -0.015em): Settings page title.
+- **Board title** (700, 20px, -0.015em): board name when the board is the whole page ("Trước khi họp" (Before the meeting)).
+- **Verdict** (600, 17px, 1.4): the conclusion sentence in the board foot, 20px icon. Larger than the individual rows because it is what most needs to be read.
+- **Title** (700, 15px): app name, Settings board head titles. Row names in boards use the same size at 600.
+- **Body** (400, 14px, 1.5): default text, input fields. Intro paragraphs, hints and notices limited to 68ch.
+- **Body-sm** (400, 13px): row descriptions, hints, board head subtitles, notice content; tabs use 500.
+- **Label** (600, 13px): buttons, status labels, input labels, active tab. Large button 15px.
+- **Code** (700, 12px, +0.02em): text in code chips and status plates. Uppercase only when it is a code (STT, JA); do not use this style as a kicker.
+- **Caption** (600, 12px): timetable board column headers, in `text-3`.
+- **Meta** (400, 12px): version line.
 
 ### Named Rules
-**The Glance Ramp Rule.** Cỡ chữ giao diện nằm trong 12–22px, và chữ to nhất trong một bảng là kết luận người dùng cần đọc (verdict), không phải nhãn trang trí. Ở C08 câu đang nói được phép vượt thang này (xem Components).
+**The Glance Ramp Rule.** UI text sizes stay within 12–22px, and the largest text in a board is the conclusion the user needs to read (verdict), not a decorative label. In C08 the sentence being spoken may exceed this scale (see Components).
 
 ## Layout
 
-Trang giãn theo cửa sổ, không có container giới hạn bề rộng; chỉ dòng chữ dài giới hạn 68ch và ô nhập tối đa 520px. Lề ngang trang `clamp(20px, 3vw, 48px)`, dùng chung cho thanh trên và nội dung; lề trên 32px, dưới 48px. Trang Cài đặt có tiêu đề + đoạn dẫn (cách bảng 28px), các bảng xếp dọc cách nhau 20px. Màn chính không có tiêu đề trang riêng: bảng chính là trang, tên nằm trong đầu bảng.
+The page stretches with the window, with no width-limiting container; only long lines of text are limited to 68ch and input fields to a maximum of 520px. Horizontal page margin `clamp(20px, 3vw, 48px)`, shared by the top bar and the content; top margin 32px, bottom 48px. The Settings page has a title + intro paragraph (28px above the boards), with boards stacked vertically 20px apart. The main screen has no separate page title: the board is the page, and its name sits in the board head.
 
-Trong bảng, mọi thứ thẳng theo lề trong 20px. Bảng giờ tàu là lưới bốn cột dùng chung cho hàng tiêu đề cột và các dòng: ô mã 52px, tên + mô tả `minmax(220px, 400px)`, trạng thái `1fr`, hành động 150px căn phải; dòng cách nhau bằng kẻ 1px `line`, đệm 16px trên dưới. Hàng nút và ô nhập dùng flex-wrap (ô nhập tối thiểu 260px).
+Inside a board, everything aligns to a 20px inner margin. The timetable board is a four-column grid shared by the column header row and the rows: code chip 52px, name + description `minmax(220px, 400px)`, status `1fr`, action 150px right-aligned; rows are separated by a 1px `line` rule, with 16px top and bottom padding. Button rows and input fields use flex-wrap (input fields minimum 260px).
 
-Breakpoint duy nhất: từ 1200px, thân bảng Cài đặt chia hai cột bằng nhau cách 40px (trái: trạng thái và thao tác, phải: hướng dẫn); hẹp hơn thì xếp dọc.
+Single breakpoint: from 1200px, the Settings board body splits into two equal columns 40px apart (left: status and actions, right: guidance); narrower windows stack vertically.
 
 ## Elevation & Depth
 
-Phẳng hoàn toàn. Độ sâu chỉ bằng tầng sắc độ: `bg` < `panel` < `bar` < `panel-head` < `field`. Không có `box-shadow`, không gradient, không kính mờ (backdrop-filter).
+Completely flat. Depth comes only from tone steps: `bg` < `panel` < `bar` < `panel-head` < `field`. No `box-shadow`, no gradients, no frosted glass (backdrop-filter).
 
-Chuyển động duy nhất của thế giới là "lật biển": khi trạng thái đổi, nhãn trạng thái và biển trên thanh trên hiện lại trong 220ms từ mờ 35% và nhòe 2px về rõ (`cubic-bezier(0.16, 1, 0.3, 1)`). Hover nút đổi nền/viền trong 120ms cùng đường cong. Tất cả tắt khi `prefers-reduced-motion`.
+The world's only motion is the "board flip": when a state changes, the status label and the plate on the top bar reappear over 220ms from 35% opacity and 2px blur to sharp (`cubic-bezier(0.16, 1, 0.3, 1)`). Button hover changes background/border in 120ms on the same curve. All of it is off under `prefers-reduced-motion`.
 
 ### Named Rules
-**The Flat Board Rule.** Bảng không nổi, không đổ bóng. Muốn tách lớp thì nâng một bậc sắc độ hoặc thêm kẻ 1px. Nhòe chỉ xuất hiện thoáng qua trong chuyển động lật biển, không bao giờ là vật liệu đứng yên.
+**The Flat Board Rule.** Boards do not float and cast no shadows. To separate layers, raise one tone step or add a 1px rule. Blur appears only fleetingly in the board-flip motion, never as a resting material.
 
 ## Shapes
 
-Góc gần vuông như biển kim loại: bảng 4px (`radius`), nút, ô nhập, ô mã, biển trạng thái, thông báo 3px (`radius-s`). Viền 1px mảnh; vạch dày chỉ có trên thanh trên (ray 3px, vạch tab 6px). Ngoại lệ tròn hơn chỉ có thanh cuộn (6px) và vạch màu người nói ở C08 (2px trên vạch cao 4px).
+Near-square corners like metal signs: boards 4px (`radius`); buttons, input fields, code chips, status plates and notices 3px (`radius-s`). Thin 1px borders; thick bars exist only on the top bar (3px rail, 6px tab bar). The only rounder exceptions are scrollbars (6px) and the speaker colour bar in C08 (2px on a 4px-tall bar).
 
 ## Components
 
 ### Buttons
-- **Shape:** góc gần vuông (3px), icon lucide 15–16px đứng trước chữ, cách 8px.
-- **Primary (biển trắng):** nền `text`, chữ `bg`, 600 13px, đệm 10px 14px. Mỗi màn một nút chính (màn chính: "Bắt đầu cuộc họp", bản lớn 15px đệm 13px 20px; Cài đặt: "Kiểm tra và lưu").
-- **Hover / Focus:** nút chính sáng thêm 6% (`filter: brightness(1.06)`); nút thường lên nền `field`. Focus là vòng `rail` 2px cách 2px.
-- **Secondary:** nền trong suốt, viền `line-strong`, chữ `text`.
-- **Danger:** như Secondary nhưng chữ `bad`; xóa luôn qua bước xác nhận tại chỗ (ô thông báo `warn` có hai nút), không hộp thoại nổi.
-- **Disabled:** nền và viền `field`, chữ `text-3`. Nút chính bị chặn luôn có câu kết luận nói lý do bên cạnh (`aria-describedby`).
+- **Shape:** near-square corners (3px), 15–16px lucide icon before the text, 8px apart.
+- **Primary (white sign):** `text` background, `bg` text, 600 13px, padding 10px 14px. One primary button per screen (main screen: "Bắt đầu cuộc họp" (Start meeting), large version 15px with padding 13px 20px; Settings: "Kiểm tra và lưu" (Check and save)).
+- **Hover / Focus:** the primary button brightens by 6% (`filter: brightness(1.06)`); regular buttons get a `field` background. Focus is a 2px `rail` ring with a 2px offset.
+- **Secondary:** transparent background, `line-strong` border, `text` text.
+- **Danger:** like Secondary but with `bad` text; deleting always goes through an in-place confirmation step (a `warn` notice with two buttons), no floating dialog.
+- **Disabled:** `field` background and border, `text-3` text. A blocked primary button always has a conclusion sentence beside it stating the reason (`aria-describedby`).
 
-### Chips (ô mã)
-- **Style:** ô chữ đậm 12px nền `text`, chữ `bg`, bo 3px, rộng tối thiểu 38px (34px khi xếp thành dãy JA / EN / VI cách 6px). Đứng đầu dòng bảng giờ tàu, đầu mỗi bảng Cài đặt, và thành dãy ngôn ngữ ở đầu bảng "Trước khi họp".
-- **State:** không có trạng thái chọn; ô mã là nhãn, không phải nút lọc.
+### Chips (code chips)
+- **Style:** bold 12px chip, `text` background, `bg` text, 3px rounding, minimum width 38px (34px when lined up as a JA / EN / VI row 6px apart). Sits at the start of timetable rows, at the head of each Settings board, and as the language row in the "Trước khi họp" (Before the meeting) board head.
+- **State:** no selected state; a code chip is a label, not a filter button.
 
-### Cards / Containers (bảng)
-- **Corner Style:** 4px, `overflow: hidden` để đầu bảng và chân bảng ăn theo góc.
-- **Background:** thân `panel`, đầu và chân bảng `panel-head`.
-- **Shadow Strategy:** không (xem Elevation & Depth).
-- **Border:** không viền ngoài; kẻ 1px `line` giữa các dòng.
-- **Internal Padding:** đầu bảng 10px 20px (cao tối thiểu 48px); đầu bảng chính 12px 20px (cao tối thiểu 60px); thân 18px 20px 20px; dòng 16px 20px; hàng tiêu đề cột 8px 20px; chân bảng 18px 20px.
+### Cards / Containers (boards)
+- **Corner Style:** 4px, `overflow: hidden` so the board head and board foot follow the corners.
+- **Background:** body `panel`, board head and foot `panel-head`.
+- **Shadow Strategy:** none (see Elevation & Depth).
+- **Border:** no outer border; 1px `line` rule between rows.
+- **Internal Padding:** board head 10px 20px (min height 48px); main board head 12px 20px (min height 60px); body 18px 20px 20px; rows 16px 20px; column header row 8px 20px; board foot 18px 20px.
 
 ### Inputs / Fields
-- **Style:** nền `field`, viền 1px `line-strong`, bo 3px, đệm 9px 12px, chữ 14px; placeholder `text-2`. Nhãn 13px/600 đứng trên.
-- **Focus:** viền biến mất, thay bằng vòng `rail` 2px sát ô.
-- **Error:** báo bằng ô thông báo `bad` ngay dưới form, không tô đỏ ô nhập.
+- **Style:** `field` background, 1px `line-strong` border, 3px rounding, padding 9px 12px, 14px text; placeholder `text-2`. 13px/600 label above.
+- **Focus:** the border disappears, replaced by a 2px `rail` ring tight to the field.
+- **Error:** reported with a `bad` notice right below the form; the input field is not coloured red.
 
 ### Navigation
-- **Thanh trên:** cao 64px, nền `bar`, ray `rail` 3px phía dưới. Tên app 15px/700 bên trái, tab cách 28px, biển trạng thái đẩy về cuối bên phải.
-- **Tab (ga trên tuyến):** cao hết thanh, 13px/500 `text-2`, đệm ngang 12px, không nền. Hover chỉ sáng chữ. Tab đang mở chữ `text` 600, vạch `rail` 6px phía dưới nối liền vào ray, `aria-current="page"`.
+- **Top bar:** 64px high, `bar` background, 3px `rail` rail at the bottom. App name 15px/700 on the left, tabs 28px away, status plate pushed to the far right.
+- **Tab (station on the line):** full bar height, 13px/500 `text-2`, 12px horizontal padding, no background. Hover only brightens the text. The active tab has `text` 600 text and a 6px `rail` bar at the bottom joining the rail, `aria-current="page"`.
 
-### Readiness plate (biển trạng thái thanh trên)
-Chữ 12px/700, icon 14px (nét 2.5), đệm 6px 11px, bo 3px. Chỉ trạng thái sẵn sàng mới là biển đặc (nền `rail`, chữ `on-rail`). Họp được nhưng thiếu Claude Code (`warn`) và thiếu key / lỗi dữ liệu (`bad`) là biển viền 1px cùng màu chữ, nền trong suốt: khách ngồi đối diện có thể thấy màn hình, nên cảnh báo không được là mảng màu đặc (PRODUCT.md, "kín đáo trước mặt khách"). Đang kiểm tra → nền `field` chữ `text-2`. Cùng nội dung kết luận với chân bảng "Trước khi họp", rút gọn.
+### Readiness plate (top bar status plate)
+Text 12px/700, icon 14px (2.5 stroke), padding 6px 11px, 3px rounding. Only the ready state is a solid plate (`rail` background, `on-rail` text). Can meet but missing Claude Code (`warn`) and missing key / data error (`bad`) are outlined plates with a 1px border in the text colour and a transparent background: the client sitting opposite may see the screen, so warnings must not be solid blocks of colour (PRODUCT.md, "discreet in front of the client"). Checking → `field` background, `text-2` text. Same conclusion content as the "Trước khi họp" (Before the meeting) board foot, shortened.
 
 ### Status label
-Icon lucide 16px (nét 2.25) + chữ 13px/600, cùng màu tone (`ok` / `warn` / `bad` / `text-2`). Đang kiểm tra dùng icon tải. Đây là mẫu chung cho mọi trạng thái trong app. Bản Verdict ở chân bảng: 17px/600, icon 20px.
+Lucide 16px icon (2.25 stroke) + 13px/600 text, in the same tone colour (`ok` / `warn` / `bad` / `text-2`). Checking uses a loading icon. This is the common pattern for every state in the app. The Verdict version in the board foot: 17px/600, 20px icon.
 
-### Notice (ô thông báo)
-Ô viền đủ bốn cạnh, bo 3px, nền `bg`, đệm 11px 14px, icon 16px bên trái, tối đa 68ch. Viền pha 40% màu tone (`ok` / `warn` / `bad`), icon mang màu tone; loại `info` giữ viền `line-strong`, icon `info`.
+### Notice
+A box bordered on all four sides, 3px rounding, `bg` background, padding 11px 14px, 16px icon on the left, max 68ch. Border mixed at 40% of the tone colour (`ok` / `warn` / `bad`), icon in the tone colour; the `info` type keeps a `line-strong` border with an `info` icon.
 
-### Màn hai khung (C08): đã build
-- **Hai khung:** trên nền `bg` (đệm 12px), mỗi khung có đầu khung `panel-head` (ô mã **JA / EN / VI**, tên ngôn ngữ bằng chính chữ của nó 15px/700: 日本語, English, Tiếng Việt; phụ đề "Lời gốc" / "Bản dịch" 13px `text-2`). Ô câu nền `panel`, đệm 12px 20px 14px, kẻ dưới 1px `line`.
-- **Bố cục:** trái-phải (mặc định) là một vùng cuộn chung, mỗi hàng hai ô cách 12px nên câu gốc và bản dịch luôn ngang hàng; trên-dưới là hai khung chồng nhau, cuộn khung này thì khung kia về cùng câu. Nút chọn bố cục và cỡ chữ là nút icon (`Columns2`, `Rows2`, `AArrowDown`, `AArrowUp`) ở cuối đầu bảng; nút đang chọn nền `field`.
-- **Cỡ chữ** (nhớ cho lần sau): câu thường / câu hiện tại = nhỏ 14/22px, vừa 16/27px, lớn 19/31px, rất lớn 22/36px. Câu thường màu `text-2`, line-height 1.55.
-- **Câu hiện tại:** hàng cuối nền `panel-head`, chữ cỡ "câu hiện tại", 600, line-height 1.4, `text`.
-- **Dòng meta trên mỗi câu** (12px `text-2`): giờ họp tabular `text-3`, vạch màu người nói 14×4px bo 2px + tên (bấm để đổi), nguồn âm (Micro / Online), nhãn "Có thể chưa chính xác" (`warn`), nút cờ đánh dấu ở cuối.
-- **Màu người nói:** `--spk-0..5` = #E8604C, #5B9CF0, #E3B341, #B884F0, #4CC3C9, #E87FB0, theo thứ tự xuất hiện; chỉ dùng cho vạch, tên luôn hiện cùng vạch.
-- **Câu quan trọng:** cờ tô đặc + chữ "Quan trọng" trên nền `field`, lời gốc / bản dịch sáng lên `text`.
-- **Nhãn trạng thái bản dịch** (icon + chữ 12px): "Dịch máy, chưa kiểm tra" `text-2`; "Không dịch" `text-2`; "Chưa dịch" `warn`; đang dịch: icon tải. Các nhãn C19 ("Đã kiểm tra" `ok`, "Đã sửa theo ngữ cảnh" `info`) theo cùng mẫu.
-- **Chữ tạm** (câu đang nói, bản dịch tạm): nghiêng, `text-3`.
-- **"Về câu mới nhất":** nút chính biển trắng nổi ở góc dưới phải vùng câu, chỉ hiện khi người dùng cuộn lên.
-- **Nhãn đang họp:** biển trạng thái ("Đang họp" nền `rail`; "Tạm dừng" viền `warn`; "Gián đoạn" viền `bad`) cạnh đồng hồ họp 15px/700 tabular.
-- **Ghi chú tay:** một hàng dưới hai khung, kẻ trên 1px `line`: icon, ô nhập giãn hết bề ngang, nút "Lưu ghi chú"; danh sách ghi chú gập trong "n ghi chú".
-- **Chữ Nhật:** gắn `lang="ja"` cho câu tiếng Nhật để trình duyệt chọn glyph CJK đúng.
+### Two-panel screen (C08): built
+- **Two panels:** on a `bg` background (12px padding), each panel has a `panel-head` panel head (code chip **JA / EN / VI**, the language name in its own script 15px/700: 日本語, English, Tiếng Việt; subtitle "Lời gốc" (Source text) / "Bản dịch" (Translation) 13px `text-2`). Sentence cells have a `panel` background, padding 12px 20px 14px, 1px `line` bottom rule.
+- **Layout:** left-right (default) is one shared scroll area where each row has two cells 12px apart, so the source sentence and its translation are always level; top-bottom is two stacked panels, and scrolling one brings the other to the same sentence. The layout and font-size buttons are icon buttons (`Columns2`, `Rows2`, `AArrowDown`, `AArrowUp`) at the end of the board head; the selected button has a `field` background.
+- **Font size** (remembered for next time): regular sentence / current sentence = small 14/22px, medium 16/27px, large 19/31px, extra large 22/36px. Regular sentences in `text-2`, line-height 1.55.
+- **Current sentence:** the last row with a `panel-head` background, text at the "current sentence" size, 600, line-height 1.4, `text`.
+- **Meta line above each sentence** (12px `text-2`): tabular meeting time in `text-3`, speaker colour bar 14×4px with 2px rounding + name (click to rename), audio source (Micro / Online), the "Có thể chưa chính xác" (May be inaccurate) label (`warn`), and a flag button for marking at the end.
+- **Speaker colours:** `--spk-0..5` = #E8604C, #5B9CF0, #E3B341, #B884F0, #4CC3C9, #E87FB0, in order of appearance; used only for the bar, and the name always shows with the bar.
+- **Important sentence:** filled flag + the text "Quan trọng" (Important) on a `field` background; source text / translation brighten to `text`.
+- **Translation status labels** (icon + 12px text): "Dịch máy, chưa kiểm tra" (Machine translation, not checked) `text-2`; "Không dịch" (Not translated) `text-2`; "Chưa dịch" (Not yet translated) `warn`; translating: loading icon. The C19 labels ("Đã kiểm tra" (Checked) `ok`, "Đã sửa theo ngữ cảnh" (Corrected by context) `info`) follow the same pattern.
+- **Provisional text** (sentence being spoken, provisional translation): italic, `text-3`.
+- **"Về câu mới nhất" (Back to latest sentence):** a floating white-sign primary button in the bottom-right corner of the sentence area, shown only when the user scrolls up.
+- **In-meeting label:** status plate ("Đang họp" (In meeting) on a `rail` background; "Tạm dừng" (Paused) with a `warn` border; "Gián đoạn" (Interrupted) with a `bad` border) beside the 15px/700 tabular meeting clock.
+- **Handwritten notes:** one row below the two panels with a 1px `line` top rule: icon, input field stretching the full width, "Lưu ghi chú" (Save note) button; the note list is collapsed under "n ghi chú" (n notes).
+- **Japanese text:** set `lang="ja"` on Japanese sentences so the browser picks the correct CJK glyphs.
 
-### Màn memo (C12): đã build
-- **Một bảng cao hết cửa sổ:** đầu bảng có ô mã **MEMO**, tiêu đề "Memo cuộc họp" 20px/700 và tên cuộc họp 15px/600 `text-2`, nút "Về trang chính" ở cuối; chân bảng chứa các nút (Sửa memo bên trái; Tạo lại / Tạo memo / Thử lại bên phải).
-- **Hai cột:** trái (3 phần) là memo trên nền `panel`, dòng tối đa 76ch; phải (2 phần, tối thiểu 280px) là bản ghi trên nền `bg`, kẻ trái 1px `line`, mỗi câu một ô `panel` (giờ tabular `text-3`, tên người nói, lời gốc `text-2`, bản dịch `text`).
-- **Memo:** tên cuộc họp 20px/700, phần đầu là danh sách nhãn đậm; mỗi mục (Tóm tắt, Quyết định, Việc cần làm, Vấn đề còn mở) là tiêu đề 15px/700 có kẻ trên 1px `line`.
-- **Mốc thời gian:** nút nhỏ viền `line-strong` chữ `info` 12px tabular; bấm thì câu tương ứng ở cột phải cuộn vào giữa, nền `field`, nhận focus.
-- **Trạng thái:** đang tạo = thông báo `info` có icon tải; lỗi = thông báo `bad` + khối "Tạo memo bằng ứng dụng Claude khác" (nút sao chép, ô dán, nút Dùng làm memo); tạo lại = xác nhận tại chỗ ở chân bảng (thông báo `warn` + hai nút), không hộp thoại nổi.
-- **Sửa memo:** ô nhập markdown giãn hết cột trái, chân bảng đổi thành Hủy / Lưu.
+### Memo screen (C12): built
+- **One board filling the window height:** the board head has a **MEMO** code chip, the title "Memo cuộc họp" (Meeting memo) 20px/700 and the meeting name 15px/600 `text-2`, with the "Về trang chính" (Back to main page) button at the end; the board foot holds the buttons (Sửa memo (Edit memo) on the left; Tạo lại (Regenerate) / Tạo memo (Create memo) / Thử lại (Retry) on the right).
+- **Two columns:** left (3 parts) is the memo on a `panel` background, lines max 76ch; right (2 parts, minimum 280px) is the transcript on a `bg` background with a 1px `line` left rule, each sentence in a `panel` cell (tabular time `text-3`, speaker name, source text `text-2`, translation `text`).
+- **Memo:** meeting name 20px/700, the top part is a list of bold labels; each section (Tóm tắt (Summary), Quyết định (Decisions), Việc cần làm (Action items), Vấn đề còn mở (Open issues)) is a 15px/700 heading with a 1px `line` top rule.
+- **Timestamps:** small button with a `line-strong` border and 12px tabular `info` text; clicking it scrolls the corresponding sentence in the right column to the centre, gives it a `field` background and focus.
+- **States:** generating = `info` notice with a loading icon; error = `bad` notice + the "Tạo memo bằng ứng dụng Claude khác" (Create the memo with another Claude app) block (copy button, paste box, Dùng làm memo (Use as memo) button); regenerate = in-place confirmation in the board foot (`warn` notice + two buttons), no floating dialog.
+- **Editing the memo:** a markdown input stretching across the left column; the board foot changes to Hủy (Cancel) / Lưu (Save).
 
-### Lịch sử và chi tiết cuộc họp (C13): đã build
-- **Lịch sử:** tiêu đề trang + đoạn dẫn, bảng "Tìm cuộc họp" (lưới 5 ô: từ khóa rộng nhất, tên, khách hàng, từ ngày, đến ngày; lọc ngay khi gõ), bảng danh sách dạng bảng giờ tàu: ô chọn, tên 15px/600 kèm mũi tên + khách hàng 13px `text-2`, giờ bắt đầu và thời lượng tabular, cặp ô mã ngôn ngữ, biển trạng thái (cùng mẫu biển màn họp), "Có memo" `ok` / "Chưa có" `text-2`. Cuộc họp Gián đoạn có thêm hàng nút Tiếp tục họp / Kết thúc. Nút Xóa (n) kiểu Danger ở đầu bảng, xác nhận tại chỗ ở chân bảng. Cuộc họp Đang họp / Tạm dừng không chọn được.
-- **Chi tiết:** dùng lại khung màn họp: đầu bảng (biển trạng thái, tên, ô mã ngôn ngữ, nhóm tab Bản ghi / Memo viền `line-strong` với tab đang chọn nền `field`, nút Về danh sách), dải thông tin (nhãn 12px `text-3`, giá trị 14px) có nút Sửa thông tin (form hai cột tại chỗ), hai khung ở chế độ xem lại (không tự cuộn, không tô câu cuối, không có nút "Về câu mới nhất"), mỗi câu có nút bút chì mở hộp sửa; câu đã sửa có nhãn `info` "Đã sửa" (lời gốc) / "Đã sửa tay" (bản dịch).
-- **Hộp sửa câu:** hộp thoại 680px, hai ô nhiều dòng (Lời gốc, Bản dịch), gợi ý "để trống để quay về nội dung máy tạo"; sửa lời gốc thì có thêm nút "Lưu và dịch lại".
-- **Chromium chạy với `--lang=vi`** để ô chọn ngày và định dạng số theo tiếng Việt (dd/mm/yyyy).
+### History and meeting details (C13): built
+- **History:** page title + intro paragraph; the "Tìm cuộc họp" (Find meeting) board (5-field grid: keyword widest, name, client, from date, to date; filters as you type); the list board in timetable style: checkbox, name 15px/600 with an arrow + client 13px `text-2`, tabular start time and duration, a pair of language code chips, status plate (same pattern as the meeting-screen plate), "Có memo" (Has memo) `ok` / "Chưa có" (None yet) `text-2`. Gián đoạn (Interrupted) meetings get an extra row of Tiếp tục họp (Resume meeting) / Kết thúc (End) buttons. The Xóa (n) (Delete (n)) Danger button sits in the board head, confirmed in place in the board foot. Meetings that are Đang họp (In meeting) / Tạm dừng (Paused) cannot be selected.
+- **Details:** reuses the meeting-screen frame: board head (status plate, name, language code chips, Bản ghi (Transcript) / Memo tab group with a `line-strong` border and the selected tab on a `field` background, Về danh sách (Back to list) button), an info strip (12px `text-3` labels, 14px values) with a Sửa thông tin (Edit info) button (in-place two-column form), the two panels in review mode (no auto-scroll, last sentence not highlighted, no "Về câu mới nhất" (Back to latest sentence) button); each sentence has a pencil button that opens the edit dialog; edited sentences carry an `info` label "Đã sửa" (Edited) (source text) / "Đã sửa tay" (Edited by hand) (translation).
+- **Sentence edit dialog:** 680px dialog, two multi-line fields (Lời gốc (Source text), Bản dịch (Translation)), hint "để trống để quay về nội dung máy tạo" (leave empty to revert to the machine-generated content); editing the source text adds a "Lưu và dịch lại" (Save and retranslate) button.
+- **Chromium runs with `--lang=vi`** so date pickers and number formatting follow Vietnamese (dd/mm/yyyy).
 
-### Xuất Word (C14): đã build
-- Nút "Xuất Word" (Secondary, icon `FileDown`) ở đầu bảng màn Chi tiết mở thanh xuất ngay dưới đầu bảng (nền `panel-head`, kẻ dưới): hai ô chọn Memo / Bản ghi, nút chính "Chọn nơi lưu và xuất"; kết quả là nhãn `ok` hoặc thông báo `bad` nằm hàng riêng bên dưới. Chưa có memo thì thông báo có nút "Tạo memo" chuyển sang tab Memo; ghi lỗi thì nút chính đổi thành "Chọn nơi khác".
-- File .docx: tiêu đề (Title), mục "Thông tin cuộc họp", "Memo", "Bản ghi" (Heading 2); bảng 4 cột Giờ / Người nói / Lời gốc / Bản dịch, đầu bảng nền `DCE3EC`, câu quan trọng in đậm nền `FFF4CC`, ghi chú tay là hàng nghiêng nền `EEF2F7`. Font Arial (Latin, tiếng Việt) + Yu Gothic (Đông Á, Word/LibreOffice tự thay bằng font Nhật của máy).
+### Word export (C14): built
+- The "Xuất Word" (Export Word) button (Secondary, `FileDown` icon) in the Details screen board head opens an export bar right below the board head (`panel-head` background, bottom rule): two checkboxes Memo / Bản ghi (Transcript), primary button "Chọn nơi lưu và xuất" (Choose location and export); the result is an `ok` label or a `bad` notice on its own row below. If there is no memo yet, the notice has a "Tạo memo" (Create memo) button that switches to the Memo tab; on a write error the primary button changes to "Chọn nơi khác" (Choose another location).
+- .docx file: title (Title), sections "Thông tin cuộc họp" (Meeting information), "Memo", "Bản ghi" (Transcript) (Heading 2); a 4-column table Giờ / Người nói / Lời gốc / Bản dịch (Time / Speaker / Source text / Translation), table header background `DCE3EC`, important sentences in bold on `FFF4CC`, handwritten notes as italic rows on `EEF2F7`. Font Arial (Latin, Vietnamese) + Yu Gothic (East Asian; Word/LibreOffice substitute the machine's Japanese font).
 
-### Từ điển (C10): đã build
-- Tiêu đề trang + đoạn dẫn, nút "Tải file mẫu" bên phải. Hai cột: bảng "Bộ từ điển" (ô tạo bộ, danh sách bộ: tên 15px/600 + số thuật ngữ, bộ đang chọn nền `field`) và bảng thuật ngữ (đầu bảng: tên bộ, Đổi tên, Xóa bộ kiểu Danger; hàng nút: Thêm thuật ngữ là nút chính, Nhập Excel, Xuất Excel; bảng 4 cột với ô mã ngôn ngữ gốc trước thuật ngữ, nút bút chì / thùng rác).
-- Kết quả nhập Excel là thông báo `ok` (đủ) hoặc `warn` (có dòng lỗi, liệt kê "Dòng n: lý do"); sai mẫu là `bad`.
-- Hộp thêm / sửa thuật ngữ 640px, lưới hai cột; ô dịch trùng ngôn ngữ gốc được ẩn. Từ đoạn bôi đen (menu chuột phải "Thêm vào từ điển") hộp có thêm ô chọn bộ, thuật ngữ gốc và ngôn ngữ điền sẵn.
+### Glossary (C10): built
+- Page title + intro paragraph, "Tải file mẫu" (Download template file) button on the right. Two columns: the "Bộ từ điển" (Glossary sets) board (create-set field, list of sets: name 15px/600 + term count, selected set on a `field` background) and the term board (board head: set name, Đổi tên (Rename), Xóa bộ (Delete set) as Danger; button row: Thêm thuật ngữ (Add term) as the primary button, Nhập Excel (Import Excel), Xuất Excel (Export Excel); a 4-column table with the source-language code chip before the term, pencil / trash buttons).
+- The Excel import result is an `ok` notice (all rows) or `warn` (some rows failed, listing "Dòng n: lý do" (Row n: reason)); a wrong template is `bad`.
+- Add / edit term dialog 640px, two-column grid; the translation field for the same language as the source is hidden. When opened from highlighted text (right-click menu "Thêm vào từ điển" (Add to glossary)) the dialog adds a set picker, with the source term and language prefilled.
 
-### Cửa sổ nhỏ luôn nổi (C11): đã build
-- 460×210 (kéo giãn được, tối thiểu 320×140), không khung hệ điều hành, viền 1px `line-strong`, mặc định ở góc dưới phải màn hình chính.
-- Đầu cửa sổ là vùng kéo: nền `panel-head`, ray `rail` 3px phía dưới (cùng "tuyến" với thanh trên cửa sổ chính), biển trạng thái nhỏ, tên cuộc họp 13px `text-2`, nút `Maximize2` "Mở lại cửa sổ lớn".
-- 3 câu gần nhất xếp dưới cùng, chữ theo cỡ đã chọn (16 / 18 / 21 / 25px): câu mới nhất `text` 600, câu cũ `text-2`, bản dịch tạm nghiêng `text-3`. Câu thuộc ngôn ngữ đích hiện lời gốc.
-- Nút "Cửa sổ nhỏ" (`PictureInPicture2`, có chữ) ở đầu bảng màn họp, `aria-pressed` khi đang bật.
+### Always-on-top mini window (C11): built
+- 460×210 (resizable, minimum 320×140), no OS frame, 1px `line-strong` border, by default in the bottom-right corner of the primary display.
+- The window head is the drag area: `panel-head` background, 3px `rail` rail at the bottom (the same "line" as the main window's top bar), a small status plate, meeting name 13px `text-2`, `Maximize2` button "Mở lại cửa sổ lớn" (Reopen the large window).
+- The 3 most recent sentences are stacked at the bottom, text at the chosen size (16 / 18 / 21 / 25px): latest sentence `text` 600, older sentences `text-2`, provisional translation italic `text-3`. Sentences in the target language show the source text.
+- The "Cửa sổ nhỏ" (Mini window) button (`PictureInPicture2`, with text) in the meeting screen's board head, `aria-pressed` when on.
 
-### Kiểm tra thiết bị và khôi phục (C15): đã build
-- Tab "Kiểm tra thiết bị" thay tab tạm "Kiểm tra âm thanh (tạm)"; công cụ ghi WAV của C01 vẫn mở được bằng liên kết cuối trang.
-- Bảng "Kết nối và tài khoản": ba dòng (Internet, Key Soniox, Claude Code), tên 15px/600, kết quả là nhãn trạng thái icon + chữ; nút "Kiểm tra" ở đầu bảng.
-- Bảng "Thu thử và nhận dạng thử": chọn nguồn âm (Segmented) và micro, nút chính "Bắt đầu thu thử" / "Dừng"; thanh mức âm từng nguồn; ô lời nhận dạng nền `bg` viền `line`, mỗi câu có ô mã nguồn (Micro / Online), câu tạm nghiêng `text-3`.
-- Hộp "Có cuộc họp bị gián đoạn" khi mở app: hộp thoại (`showModal`), ba nút Để sau / Kết thúc và lưu / Tiếp tục cuộc họp (nút chính, được chọn sẵn).
-- Hàng nút của mọi hộp thoại (đặt ngay dưới bảng) có đệm 14px 20px 18px, kẻ trên `line`, nền `panel-head`.
+### Device check and recovery (C15): built
+- The "Kiểm tra thiết bị" (Device check) tab replaces the temporary "Kiểm tra âm thanh (tạm)" (Audio check (temporary)) tab; the C01 WAV recording tool can still be opened via a link at the bottom of the page.
+- The "Kết nối và tài khoản" (Connections and accounts) board: three rows (Internet, Key Soniox, Claude Code), name 15px/600, the result is an icon + text status label; "Kiểm tra" (Check) button in the board head.
+- The "Thu thử và nhận dạng thử" (Test recording and recognition) board: choose the audio source (Segmented) and microphone, primary button "Bắt đầu thu thử" (Start test recording) / "Dừng" (Stop); a level meter per source; a recognised-text box with a `bg` background and `line` border, each sentence with a source code chip (Micro / Online), provisional sentences italic `text-3`.
+- The "Có cuộc họp bị gián đoạn" (A meeting was interrupted) dialog when the app opens: dialog (`showModal`), three buttons Để sau (Later) / Kết thúc và lưu (End and save) / Tiếp tục cuộc họp (Resume meeting) (primary button, preselected).
+- The button row of every dialog (placed right below the board) has padding 14px 20px 18px, a `line` top rule and a `panel-head` background.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** đặt mọi màu qua biến `:root` trong `src/renderer/styles.css`; màu mới (màu người nói ở C08) thêm vào đó trước khi dùng.
-- **Do** cho mỗi bảng một đầu bảng có ô mã (STT, AI, DB, JA, EN, VI).
-- **Do** hiện trạng thái bằng icon lucide + chữ cùng màu tone; trạng thái bản dịch ở C08 cũng vậy.
-- **Do** giữ mỗi màn một nút chính biển trắng; nút bị chặn luôn có câu kết luận nói lý do.
-- **Do** tách lớp bằng bậc sắc độ `bg` → `panel` → `panel-head` → `field` và kẻ 1px.
-- **Do** giới hạn dòng chữ dài 68ch nhưng để bảng giãn theo cửa sổ.
+- **Do** set every colour via `:root` variables in `src/renderer/styles.css`; new colours (speaker colours in C08) are added there before use.
+- **Do** give each board a board head with a code chip (STT, AI, DB, JA, EN, VI).
+- **Do** show states with a lucide icon + text in the same tone colour; translation states in C08 likewise.
+- **Do** keep one white-sign primary button per screen; a blocked button always has a conclusion sentence stating the reason.
+- **Do** separate layers with the tone steps `bg` → `panel` → `panel-head` → `field` and 1px rules.
+- **Do** limit long lines of text to 68ch but let boards stretch with the window.
 
 ### Don't:
-- **Don't** dùng bóng đổ, gradient hay kính mờ.
-- **Don't** làm bong bóng chat có avatar hay dashboard thẻ bo tròn lớn; bo góc không quá 4px.
-- **Don't** báo trạng thái chỉ bằng màu.
-- **Don't** dùng vạch màu một bên (border-left) làm điểm nhấn cho thông báo hay dòng; thông báo viền đủ bốn cạnh. Ray và vạch tab trên thanh trên, vạch màu người nói (C08) là thiết bị riêng của thế giới này, không thuộc lệnh cấm.
-- **Don't** tô `rail` cho nút, nền bảng hay trạng thái "ổn" trong thân trang.
-- **Don't** dùng ký tự làm icon (★, ⇄ như trong sketch); dùng icon lucide.
-- **Don't** tải font từ mạng; mọi font đóng gói kèm app.
+- **Don't** use drop shadows, gradients or frosted glass.
+- **Don't** make chat bubbles with avatars or dashboards with large rounded cards; corner radius no more than 4px.
+- **Don't** signal state with colour alone.
+- **Don't** use a one-sided colour bar (border-left) as an accent for notices or rows; notices are bordered on all four sides. The rail and tab bar on the top bar, and the speaker colour bar (C08), are this world's own devices and are not covered by the ban.
+- **Don't** apply `rail` to buttons, board backgrounds or the "ok" state in the page body.
+- **Don't** use characters as icons (★, ⇄ as in the sketch); use lucide icons.
+- **Don't** load fonts from the network; all fonts are bundled with the app.
