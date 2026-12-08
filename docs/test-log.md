@@ -60,3 +60,29 @@ Mở app (bản `npm run dev` hoặc bản đóng gói), rồi đóng app. Thư 
 | 2026-12-07 | Unit test (kho khóa giả) | S3, tắt đột ngột | Đạt | Chép sang "tài khoản" khác → `key-unreadable`; kill -9 khi đang ghi 200 câu → mở lại được, không mất câu đã ghi xong |
 | | Windows 10/11 | S1–S3 | Chưa test | DPAPI |
 | | macOS | S1–S3 | Chưa test | Keychain; bản chưa ký số có thể hỏi quyền mỗi lần build lại |
+
+## C05: Cài đặt, key Soniox, Claude Code
+
+Phần tự động (unit + E2E) dùng bộ kiểm tra key giả và Claude Code giả. Test tay để thử với Soniox và Claude Code thật. Kiểm tra key chỉ gọi `GET https://api.soniox.com/v1/models`, không gửi âm thanh.
+
+### Cách test
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| K1 | Key đúng (FR-CFG-001, 003) | Cài đặt → dán key Soniox thật → Kiểm tra và lưu | "Key hợp lệ, đã lưu."; chỉ thấy 4 ký tự cuối; màn Trước khi họp cho bấm Bắt đầu |
+| K2 | Key sai (FR-CFG-002) | Sửa 1 ký tự của key rồi lưu | Báo Soniox từ chối, có mã 401; key cũ vẫn giữ nguyên |
+| K3 | Mất mạng (FR-CFG-001) | Tắt mạng, lưu key | Báo "chưa kiểm tra được", key vẫn được lưu |
+| K4 | Xóa key (FR-CFG-004, 005) | Xóa key → Trước khi họp | Nút Bắt đầu bị khóa, có hướng dẫn nhập key |
+| K5 | Claude Code (FR-CFG-007) | Mở Cài đặt khi đã cài + đăng nhập; rồi `claude auth logout` → Kiểm tra lại | Lần 1 "Sẵn sàng · bản x.y.z"; lần 2 "Chưa đăng nhập" kèm lệnh `claude auth login` |
+| K6 | App mở từ menu/Dock (FR-CFG-007) | Mở bản đóng gói từ menu ứng dụng (không mở từ Terminal) | Vẫn thấy Claude Code (app tự tìm trong `~/.local/bin`, `/opt/homebrew/bin`...) |
+| K7 | Key không vào log (NFR-SEC-002) | Chạy `npm run dev`, làm K1–K4, xem output Terminal | Không có key trong output |
+| K8 | Phóng to / thu nhỏ cửa sổ | Kéo cửa sổ to hết màn hình rồi thu về nhỏ nhất | Bảng giãn theo cửa sổ; không vỡ ở cỡ nhỏ nhất (900×600) |
+
+### Kết quả
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-07 | Ubuntu, AI chạy tự động (Fake) | K1–K5, K8 | Đạt | E2E + ảnh chụp ở 900×700, 1440×900 và cửa sổ rộng |
+| | Linux (key thật) | K1–K3, K5–K7 | Chưa test | |
+| | Windows 10/11 | K1–K8 | Chưa test | Bản npm của Claude Code là `claude.cmd`, app có xử lý riêng |
+| | macOS | K1–K8 | Chưa test | K6 quan trọng: app mở từ Dock không có PATH của shell |

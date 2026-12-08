@@ -23,6 +23,9 @@ import { logEvent } from './log';
 import { ElectronSecretBox } from './storage/electron-secret-box';
 import { isStorageError, openAppStorage, type AppStorage } from './storage';
 import { FakeSecretBox, type SecretBox } from './storage/secret-box';
+import { checkClaudeCode, createCommandRunner, fakeCommandRunner } from './setup/claude-code-status';
+import { SetupService } from './setup/setup-service';
+import { FakeSonioxKeyChecker, HttpSonioxKeyChecker } from './setup/soniox-key-checker';
 
 let mainWindow: BrowserWindow | null = null;
 let storage: AppStorage | null = null;
@@ -53,6 +56,9 @@ function createMainWindow(): BrowserWindow {
   const win = new BrowserWindow({
     width: 1200,
     height: 800,
+    minWidth: 900,
+    minHeight: 600,
+    backgroundColor: '#14181f',
     title: vi.app.title,
     show: false,
     webPreferences: {
@@ -123,6 +129,23 @@ async function initStorage(): Promise<void> {
   }
 }
 
+/**
+ * C05. E2E dùng bộ kiểm tra key giả và Claude Code giả (`TRANSLATE_APP_FAKE_CLAUDE=ready|missing|logged-out`, mặc định ready),
+ * không gọi Soniox hay chạy `claude` thật.
+ */
+function createSetupService(): SetupService {
+  const fakeClaude = process.env['TRANSLATE_APP_FAKE_CLAUDE'];
+  const runner = !e2e
+    ? createCommandRunner()
+    : fakeCommandRunner(fakeClaude === 'missing' || fakeClaude === 'logged-out' ? fakeClaude : 'ready');
+  return new SetupService({
+    settings: storage?.repos.settings ?? null,
+    storage: !storage ? 'error' : storage.protection === 'weak' ? 'weak' : 'ok',
+    keyChecker: e2e ? new FakeSonioxKeyChecker() : new HttpSonioxKeyChecker(),
+    checkClaudeCode: () => checkClaudeCode(runner),
+  });
+}
+
 function createAudioService(): AudioCaptureService {
   const probe: MediaAccessProbe = {
     getMediaAccessStatus: (type) =>
@@ -156,6 +179,7 @@ void app.whenReady().then(async () => {
   setupMediaPermissions();
   await initStorage();
   const audio = createAudioService();
+  const setup = createSetupService();
   const recordingsDir = join(app.getPath('userData'), 'debug-recordings');
 
   registerIpcHandlers(
@@ -183,6 +207,10 @@ void app.whenReady().then(async () => {
       'audio:set-monitor-volume-full': async () => ({
         percent: process.platform === 'linux' ? await setMonitorVolumeFull() : null,
       }),
+      'setup:get-status': (req) => setup.getStatus(req?.refreshClaudeCode === true),
+      'setup:save-soniox-key': (key) => setup.saveSonioxKey(key),
+      'setup:delete-soniox-key': () => setup.deleteSonioxKey(),
+      'setup:check-claude-code': async () => (await setup.getStatus(true)).claudeCode,
     },
     {
       'audio:frame': (kind, pcm) => {

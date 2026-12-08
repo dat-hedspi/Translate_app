@@ -10,7 +10,7 @@ function collectStrings(node: unknown): string[] {
 
 describe('i18n tiếng Việt', () => {
   it('FR-SYS-008: t() trả về chuỗi tiếng Việt cho tiêu đề app', () => {
-    expect(t('app.title')).toBe('Dịch họp realtime');
+    expect(t('app.title')).toBe('Dịch họp');
   });
 
   it('FR-SYS-008: mọi chuỗi trong vi.json đều không rỗng', () => {

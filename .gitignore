@@ -12,3 +12,4 @@ playwright-report/
 *.m4a
 tests/fixtures/audio/
 tests/fixtures/stt/
+.claude/settings.local.json

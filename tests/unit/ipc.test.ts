@@ -22,6 +22,10 @@ const handlers: IpcHandlers = {
   'audio:open-recordings-folder': notUsed,
   'audio:get-monitor-volume': notUsed,
   'audio:set-monitor-volume-full': notUsed,
+  'setup:get-status': notUsed,
+  'setup:save-soniox-key': notUsed,
+  'setup:delete-soniox-key': notUsed,
+  'setup:check-claude-code': notUsed,
 };
 
 function fakeIpc() {

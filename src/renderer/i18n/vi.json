@@ -1,18 +1,32 @@
 {
   "app": {
-    "title": "Dịch họp realtime",
+    "title": "Dịch họp",
     "tagline": "Dịch trực tiếp cuộc họp Việt, Anh, Nhật"
   },
   "nav": {
-    "home": "Trang chủ",
-    "audioDebug": "Kiểm tra âm thanh (tạm)"
+    "home": "Trước khi họp",
+    "settings": "Cài đặt",
+    "audioDebug": "Kiểm tra âm thanh (tạm)",
+    "label": "Điều hướng chính"
   },
   "home": {
-    "heading": "Xin chào",
-    "versionLabel": "Phiên bản",
-    "platformLabel": "Hệ điều hành",
-    "loading": "Đang tải…",
-    "loadError": "Không lấy được thông tin ứng dụng."
+    "heading": "Trước khi họp",
+    "loading": "Đang kiểm tra…",
+    "loadError": "Không lấy được thông tin ứng dụng.",
+    "statusError": "Không đọc được trạng thái cài đặt. Khởi động lại app rồi thử lại.",
+    "versionLine": "Phiên bản {version} · {platform}",
+    "start": "Bắt đầu cuộc họp",
+    "openSettings": "Mở Cài đặt",
+    "blockedKey": "Cần key Soniox để bắt đầu họp. Vào Cài đặt, dán key rồi bấm Kiểm tra và lưu.",
+    "blockedStorage": "Chưa mở được dữ liệu trên máy nên chưa thể bắt đầu họp. Khởi động lại app.",
+    "readyAll": "Đã sẵn sàng.",
+    "readyNoClaude": "Vẫn họp được, nhưng bản dịch sẽ không được Claude kiểm tra lại và không có memo tự động.",
+    "startPending": "Màn tạo cuộc họp đang được làm, sẽ có ở bản tiếp theo.",
+    "sub": "Ba điều kiện trước khi bắt đầu",
+    "langsLabel": "Ngôn ngữ hỗ trợ: Nhật, Anh, Việt",
+    "colCode": "Mã",
+    "colItem": "Hạng mục",
+    "colStatus": "Trạng thái"
   },
   "audio": {
     "heading": "Kiểm tra thu âm",
@@ -59,5 +73,95 @@
     },
     "linuxToolMissing": "Cần lệnh parec để thu âm thanh hệ thống. Mở Terminal và chạy: sudo apt install pulseaudio-utils",
     "captureFailed": "Không thu được nguồn âm này. Kiểm tra thiết bị phát (loa / tai nghe) đang bật rồi thử lại."
+  },
+  "setup": {
+    "soniox": {
+      "code": "STT",
+      "name": "Key Soniox",
+      "desc": "Nhận dạng giọng nói và dịch realtime",
+      "missing": "Chưa có key",
+      "valid": "Đã kiểm tra · {masked}",
+      "unverified": "Chưa kiểm tra được · {masked}",
+      "validShort": "Đã kiểm tra",
+      "unverifiedShort": "Chưa kiểm tra được"
+    },
+    "claude": {
+      "code": "AI",
+      "name": "Claude Code",
+      "desc": "Kiểm tra bản dịch theo ngữ cảnh, tạo memo. Không bắt buộc",
+      "ready": "Sẵn sàng · bản {version}",
+      "readyNoVersion": "Sẵn sàng",
+      "notInstalled": "Chưa cài",
+      "notLoggedIn": "Chưa đăng nhập",
+      "error": "Không đọc được trạng thái",
+      "checking": "Đang kiểm tra…"
+    },
+    "storage": {
+      "code": "DB",
+      "name": "Dữ liệu trên máy",
+      "desc": "Lịch sử họp và key, mã hóa trên máy này",
+      "ok": "Đã mã hóa",
+      "weak": "Bảo vệ yếu",
+      "error": "Không mở được"
+    }
+  },
+  "settings": {
+    "heading": "Cài đặt",
+    "lead": "Mọi thứ ở đây chỉ lưu trên máy này, đã mã hóa.",
+    "soniox": {
+      "title": "Soniox",
+      "sub": "Nhận dạng giọng nói và dịch",
+      "current": "Key đang dùng",
+      "none": "Chưa có key. Cần key để bắt đầu họp.",
+      "inputLabel": "Key Soniox",
+      "inputLabelReplace": "Thay bằng key mới",
+      "placeholder": "Dán key Soniox vào đây",
+      "save": "Kiểm tra và lưu",
+      "saving": "Đang kiểm tra với Soniox…",
+      "delete": "Xóa key",
+      "confirmDelete": "Xóa key? Sẽ không bắt đầu họp được cho tới khi nhập key mới.",
+      "confirmYes": "Xóa",
+      "confirmNo": "Giữ lại",
+      "hint": "Lấy key ở trang quản lý của Soniox (console.soniox.com → API Keys). Key được lưu mã hóa, chỉ hiện 4 ký tự cuối. Key mới áp dụng từ cuộc họp tiếp theo.",
+      "consoleLink": "Mở trang key của Soniox",
+      "savedValid": "Key hợp lệ, đã lưu.",
+      "savedUnverified": "Không kết nối được Soniox nên chưa kiểm tra được key. Key đã được lưu; nếu key sai, app sẽ báo khi bắt đầu họp.",
+      "invalid": "Soniox từ chối key này nên key chưa được lưu.",
+      "invalidReason": "Lý do Soniox trả về: {detail}",
+      "invalidHelp": "Kiểm tra lại key đã sao chép đủ chưa, hoặc tạo key mới trên trang của Soniox.",
+      "empty": "Key trống hoặc có khoảng trắng ở giữa. Dán lại key.",
+      "storage": "Không lưu được vì dữ liệu trên máy chưa mở được. Khởi động lại app.",
+      "deleted": "Đã xóa key.",
+      "failed": "Có lỗi khi lưu key. Thử lại."
+    },
+    "claude": {
+      "title": "Claude Code",
+      "sub": "Kiểm tra bản dịch theo ngữ cảnh và tạo memo",
+      "recheck": "Kiểm tra lại",
+      "readyHelp": "App gọi Claude Code đã đăng nhập trên máy này, tính vào hạn mức gói Claude của bạn.",
+      "notInstalledHelp": "Chưa tìm thấy Claude Code trên máy. Cài theo hướng dẫn chính thức, mở lại Terminal, rồi bấm Kiểm tra lại.",
+      "installLink": "Hướng dẫn cài Claude Code",
+      "notLoggedInHelp": "Claude Code đã cài nhưng chưa đăng nhập. Mở Terminal, chạy lệnh dưới đây và đăng nhập bằng tài khoản Claude, rồi bấm Kiểm tra lại.",
+      "loginCommand": "claude auth login",
+      "errorHelp": "Chạy được Claude Code nhưng không đọc được trạng thái. Cập nhật Claude Code lên bản mới nhất rồi bấm Kiểm tra lại.",
+      "optional": "Không có Claude Code thì vẫn họp được, chỉ không có bước kiểm tra bản dịch và memo tự động.",
+      "privacyTitle": "Tắt quyền dùng dữ liệu để huấn luyện",
+      "privacyBody": "Nội dung cuộc họp sẽ được gửi cho Claude để kiểm tra bản dịch và viết memo. Nếu bạn dùng gói cá nhân (Free, Pro, Max), hãy tắt mục cho phép Anthropic dùng dữ liệu để cải thiện mô hình.",
+      "privacyLink": "Mở cài đặt quyền riêng tư của Claude"
+    },
+    "storage": {
+      "title": "Dữ liệu trên máy",
+      "sub": "Lịch sử họp, ghi chú, memo và key",
+      "okHelp": "Dữ liệu được mã hóa, khóa giữ trong kho khóa của hệ điều hành và gắn với tài khoản đăng nhập máy.",
+      "weakHelp": "Máy này không có kho khóa (ví dụ GNOME Keyring hoặc KWallet) nên khóa dữ liệu chỉ được che, chưa được bảo vệ bằng tài khoản máy. Cài và bật kho khóa, rồi khởi động lại app.",
+      "errorHelp": "Không mở được dữ liệu trên máy nên chưa lưu được key và chưa bắt đầu họp được. Khởi động lại app. Nếu vẫn lỗi, đừng xóa thư mục dữ liệu; phần khôi phục sẽ có ở bản sau."
+    }
+  },
+  "plate": {
+    "checking": "Đang kiểm tra",
+    "ready": "Sẵn sàng họp",
+    "noClaude": "Họp được · chưa có Claude Code",
+    "noKey": "Thiếu key Soniox",
+    "storage": "Lỗi dữ liệu"
   }
 }

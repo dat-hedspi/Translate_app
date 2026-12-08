@@ -6,6 +6,7 @@
  * Preload chỉ cho phép các kênh có trong các danh sách `*_CHANNELS` bên dưới.
  */
 import type { AudioSourceKind, CaptureMode } from './audio/types';
+import type { ClaudeCodeStatus, SaveSonioxKeyResult, SetupStatus, SonioxKeyStatus } from './setup';
 
 export interface AppInfo {
   name: string;
@@ -54,6 +55,12 @@ export interface IpcContract {
   'audio:open-recordings-folder': { args: []; result: undefined };
   'audio:get-monitor-volume': { args: []; result: MonitorVolumeInfo };
   'audio:set-monitor-volume-full': { args: []; result: MonitorVolumeInfo };
+  /** C05. `refreshClaudeCode`: chạy lại kiểm tra Claude Code (FR-CFG-007). */
+  'setup:get-status': { args: [{ refreshClaudeCode: boolean }]; result: SetupStatus };
+  /** FR-CFG-001/002: kiểm tra với Soniox rồi mới lưu. Kết quả không chứa key. */
+  'setup:save-soniox-key': { args: [key: string]; result: SaveSonioxKeyResult };
+  'setup:delete-soniox-key': { args: []; result: SonioxKeyStatus };
+  'setup:check-claude-code': { args: []; result: ClaudeCodeStatus };
 }
 
 export interface IpcSendContract {
@@ -82,6 +89,10 @@ export const IPC_CHANNELS = [
   'audio:open-recordings-folder',
   'audio:get-monitor-volume',
   'audio:set-monitor-volume-full',
+  'setup:get-status',
+  'setup:save-soniox-key',
+  'setup:delete-soniox-key',
+  'setup:check-claude-code',
 ] as const satisfies readonly IpcChannel[];
 export const IPC_SEND_CHANNELS = ['audio:frame', 'audio:renderer-error'] as const satisfies readonly IpcSendChannel[];
 export const IPC_EVENT_CHANNELS = ['audio:level', 'audio:device-lost'] as const satisfies readonly IpcEventChannel[];
