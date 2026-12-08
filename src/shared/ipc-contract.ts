@@ -22,6 +22,15 @@ import type {
   SessionResult,
   SpeakerName,
 } from './meeting-live';
+import type {
+  DeleteMeetingsResult,
+  HistoryFilter,
+  HistoryItem,
+  MeetingDetail,
+  MeetingInfoInput,
+  RetranslateResult,
+  UpdateInfoResult,
+} from './history';
 import type { GenerateMemoResult, MemoView, PasteMemoResult } from './memo';
 import type { ClaudeCodeStatus, SaveSonioxKeyResult, SetupStatus, SonioxKeyStatus } from './setup';
 
@@ -117,6 +126,19 @@ export interface IpcContract {
   'memo:paste': { args: [meetingId: string, text: string]; result: PasteMemoResult | null };
   /** FR-MEMO-013: main ghi prompt + bản ghi vào clipboard. */
   'memo:copy-prompt': { args: [meetingId: string]; result: boolean };
+  /** C13: FR-HIS-001..003. */
+  'history:list': { args: [filter: HistoryFilter]; result: HistoryItem[] };
+  /** FR-HIS-004. null = không tìm thấy. */
+  'history:get': { args: [meetingId: string]; result: MeetingDetail | null };
+  /** FR-HIS-008. */
+  'history:update-info': { args: [meetingId: string, info: MeetingInfoInput]; result: UpdateInfoResult };
+  /** FR-HIS-010, 012. */
+  'history:delete': { args: [meetingIds: string[]]; result: DeleteMeetingsResult };
+  /** FR-HIS-005..007: chuỗi rỗng = bỏ bản sửa tay. */
+  'segment:edit-text': { args: [segmentId: number, text: string]; result: LiveSegment | null };
+  'segment:edit-translation': { args: [segmentId: number, text: string]; result: LiveSegment | null };
+  /** FR-HIS-005: dịch lại câu bằng Claude Code. */
+  'segment:retranslate': { args: [segmentId: number]; result: RetranslateResult };
 }
 
 export interface IpcSendContract {
@@ -177,6 +199,13 @@ export const IPC_CHANNELS = [
   'memo:save',
   'memo:paste',
   'memo:copy-prompt',
+  'history:list',
+  'history:get',
+  'history:update-info',
+  'history:delete',
+  'segment:edit-text',
+  'segment:edit-translation',
+  'segment:retranslate',
 ] as const satisfies readonly IpcChannel[];
 export const IPC_SEND_CHANNELS = ['audio:frame', 'audio:renderer-error'] as const satisfies readonly IpcSendChannel[];
 export const IPC_EVENT_CHANNELS = [

@@ -367,6 +367,12 @@ Icon lucide 16px (nét 2.25) + chữ 13px/600, cùng màu tone (`ok` / `warn` / 
 - **Trạng thái:** đang tạo = thông báo `info` có icon tải; lỗi = thông báo `bad` + khối "Tạo memo bằng ứng dụng Claude khác" (nút sao chép, ô dán, nút Dùng làm memo); tạo lại = xác nhận tại chỗ ở chân bảng (thông báo `warn` + hai nút), không hộp thoại nổi.
 - **Sửa memo:** ô nhập markdown giãn hết cột trái, chân bảng đổi thành Hủy / Lưu.
 
+### Lịch sử và chi tiết cuộc họp (C13): đã build
+- **Lịch sử:** tiêu đề trang + đoạn dẫn, bảng "Tìm cuộc họp" (lưới 5 ô: từ khóa rộng nhất, tên, khách hàng, từ ngày, đến ngày; lọc ngay khi gõ), bảng danh sách dạng bảng giờ tàu: ô chọn, tên 15px/600 kèm mũi tên + khách hàng 13px `text-2`, giờ bắt đầu và thời lượng tabular, cặp ô mã ngôn ngữ, biển trạng thái (cùng mẫu biển màn họp), "Có memo" `ok` / "Chưa có" `text-2`. Cuộc họp Gián đoạn có thêm hàng nút Tiếp tục họp / Kết thúc. Nút Xóa (n) kiểu Danger ở đầu bảng, xác nhận tại chỗ ở chân bảng. Cuộc họp Đang họp / Tạm dừng không chọn được.
+- **Chi tiết:** dùng lại khung màn họp: đầu bảng (biển trạng thái, tên, ô mã ngôn ngữ, nhóm tab Bản ghi / Memo viền `line-strong` với tab đang chọn nền `field`, nút Về danh sách), dải thông tin (nhãn 12px `text-3`, giá trị 14px) có nút Sửa thông tin (form hai cột tại chỗ), hai khung ở chế độ xem lại (không tự cuộn, không tô câu cuối, không có nút "Về câu mới nhất"), mỗi câu có nút bút chì mở hộp sửa; câu đã sửa có nhãn `info` "Đã sửa" (lời gốc) / "Đã sửa tay" (bản dịch).
+- **Hộp sửa câu:** hộp thoại 680px, hai ô nhiều dòng (Lời gốc, Bản dịch), gợi ý "để trống để quay về nội dung máy tạo"; sửa lời gốc thì có thêm nút "Lưu và dịch lại".
+- **Chromium chạy với `--lang=vi`** để ô chọn ngày và định dạng số theo tiếng Việt (dd/mm/yyyy).
+
 ## Do's and Don'ts
 
 ### Do:

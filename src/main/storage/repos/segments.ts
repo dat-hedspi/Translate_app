@@ -189,6 +189,17 @@ export class SegmentRepository {
     })();
   }
 
+  /** FR-HIS-005: người dùng chọn dịch lại sau khi sửa lời gốc; bản dịch mới thay cả bản sửa tay. */
+  setRetranslated(id: number, translation: string): Segment {
+    this.run(
+      `UPDATE segments SET translation = @translation, translation_state = 'done',
+         translation_mt = coalesce(translation_mt, @translation), translation_edited = NULL,
+         verify_status = 'checked', updated_at = @t WHERE id = @id`,
+      { id, translation },
+    );
+    return this.require(id);
+  }
+
   /** Người dùng sửa lời gốc (FR-HIS-005, 007). Truyền null để bỏ bản sửa. */
   editText(id: number, text: string | null): Segment {
     this.run('UPDATE segments SET text_edited = @text, updated_at = @t WHERE id = @id', { id, text });

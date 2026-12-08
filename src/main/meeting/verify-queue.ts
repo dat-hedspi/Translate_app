@@ -9,6 +9,7 @@
  * - FR-TRN-011 (C09): câu "Chưa dịch" gửi kèm với bản dịch rỗng, Claude Code dịch lại.
  * Không ghi nội dung câu vào log.
  */
+import type { RetranslateResult } from '@shared/history';
 import type { MeetingLiveEvent, VerifyErrorCode } from '@shared/meeting-live';
 import type { ClaudeCodeRunner } from '../claude/claude-code-runner';
 import verifyPrompt from '../prompts/verify.md?raw';
@@ -97,6 +98,25 @@ export class VerifyQueue {
       }
     }
     this.states.delete(meetingId);
+  }
+
+  /** FR-HIS-005: dịch lại một câu (sau khi sửa lời gốc) bằng Claude Code, kèm ngữ cảnh và từ điển. */
+  async retranslate(segmentId: number): Promise<RetranslateResult> {
+    const segments = this.deps.repos.segments;
+    const seg = segments.get(segmentId);
+    if (!seg || seg.translationState === 'skipped') return { ok: false, code: 'not-found' };
+    const prompt = this.buildPrompt(seg.meetingId, [{ ...seg, translationState: 'failed' }]);
+    if (!prompt) return { ok: false, code: 'not-found' };
+    let res = await this.deps.runner.run({ system: verifyPrompt, prompt, schema: verifyResultSchema });
+    if (!res.ok && res.code === 'bad-output') {
+      res = await this.deps.runner.run({ system: verifyPrompt, prompt, schema: verifyResultSchema });
+    }
+    if (!res.ok) return { ok: false, code: res.code };
+    const text = res.data.results.find((r) => r.id === segmentId)?.translation.trim();
+    if (!text) return { ok: false, code: 'bad-output' };
+    const segment = toLiveSegment(segments.setRetranslated(segmentId, text));
+    this.deps.emit({ type: 'segment', meetingId: seg.meetingId, segment, fixedNow: true });
+    return { ok: true, segment };
   }
 
   private state(meetingId: string): MeetingState {

@@ -300,7 +300,11 @@ describe('AT-C09: mất kết nối, giữ tạm, dịch bù', () => {
     push(50, 'mic', true);
     expect(events.filter((e) => e.type === 'silence')).toHaveLength(1);
     push(1);
-    expect(events.filter((e) => e.type === 'silence').at(-1)).toEqual({ type: 'silence', meetingId: id, silent: false });
+    expect(events.filter((e) => e.type === 'silence').at(-1)).toEqual({
+      type: 'silence',
+      meetingId: id,
+      silent: false,
+    });
   });
 
   it('FR-AUD-006: mất micro → Gián đoạn, báo lỗi, giữ phần đã ghi', async () => {
@@ -319,12 +323,12 @@ describe('ADR-002: lọc câu trùng giữa micro và âm thanh hệ thống', (
   it('giống nhau, cách ≤ 2 giây → trùng; khác nội dung hoặc quá xa → không', () => {
     expect(similarity('見積は来週送ります。', '見積は来週送ります')).toBe(1);
     expect(similarity('Tôi sẽ gửi báo giá vào thứ Sáu.', 'tôi sẽ gửi báo giá vào thứ sáu')).toBe(1);
-    expect(isEcho({ tStartMs: 1000, text: '見積は来週送ります。' }, { tStartMs: 2500, text: '見積は来週送りますね' })).toBe(
-      true,
-    );
-    expect(isEcho({ tStartMs: 1000, text: '見積は来週送ります。' }, { tStartMs: 4000, text: '見積は来週送ります。' })).toBe(
-      false,
-    );
+    expect(
+      isEcho({ tStartMs: 1000, text: '見積は来週送ります。' }, { tStartMs: 2500, text: '見積は来週送りますね' }),
+    ).toBe(true);
+    expect(
+      isEcho({ tStartMs: 1000, text: '見積は来週送ります。' }, { tStartMs: 4000, text: '見積は来週送ります。' }),
+    ).toBe(false);
     expect(isEcho({ tStartMs: 1000, text: 'Xin chào anh.' }, { tStartMs: 1200, text: 'Hẹn gặp lại.' })).toBe(false);
   });
 

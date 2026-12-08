@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   AArrowDown,
   AArrowUp,
@@ -9,7 +9,6 @@ import {
   Columns2,
   LoaderCircle,
   Mic,
-  NotebookPen,
   Pause,
   Play,
   Rows2,
@@ -25,14 +24,16 @@ import {
   type DisplayPrefs,
   type LiveNote,
   type LiveSegment,
-  type SpeakerName,
 } from '@shared/meeting-live';
 import { guidanceKey } from '../audio/guidance';
 import { useMicDevices } from '../audio/useMicDevices';
 import { Segmented } from '../components/Segmented';
 import { t } from '../i18n';
 import { clock, TwoPane, type Row } from '../meeting/TwoPane';
+import { NoteBar } from '../meeting/NoteBar';
+import { SpeakerDialog } from '../meeting/SpeakerDialog';
 import { useMeetingSession, type LivePartial } from '../meeting/useMeetingSession';
+import { useSpeakers } from '../meeting/useSpeakers';
 
 const PLATE_TONE: Record<MeetingSummary['status'], 'ok' | 'warn' | 'bad' | 'muted'> = {
   active: 'ok',
@@ -40,9 +41,6 @@ const PLATE_TONE: Record<MeetingSummary['status'], 'ok' | 'warn' | 'bad' | 'mute
   interrupted: 'bad',
   ended: 'muted',
 };
-
-/** Số màu người nói khai báo trong styles.css (--spk-0..5). */
-const SPEAKER_COLORS = 6;
 
 /**
  * Màn họp: hai khung lời gốc / bản dịch (C08) và điều khiển cuộc họp (C07).
@@ -69,7 +67,6 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
   };
   const [platform, setPlatform] = useState('');
   const [prefs, setPrefs] = useState<DisplayPrefs>(DEFAULT_DISPLAY_PREFS);
-  const [speakers, setSpeakers] = useState<SpeakerName[]>([]);
   const [notes, setNotes] = useState<LiveNote[]>([]);
   const [editing, setEditing] = useState<LiveSegment | null>(null);
 
@@ -81,32 +78,7 @@ export function MeetingPage({ meeting: initial, onEnded }: { meeting: MeetingSum
     })();
   }, [id]);
 
-  // Nhãn người nói mới xuất hiện thì tải lại danh sách (thứ tự = thứ tự xuất hiện trong cuộc họp).
-  const labelKey = useMemo(
-    () => [...new Set(segments.map((s) => s.speakerLabel).filter((l): l is string => l !== null))].join('|'),
-    [segments],
-  );
-  useEffect(() => {
-    void window.api.invoke('speaker:list', id).then(setSpeakers);
-  }, [id, labelKey]);
-
-  const speakerIndex = useMemo(() => new Map(speakers.map((s, i) => [s.label, i])), [speakers]);
-  const speakerName = useCallback(
-    (label: string | null) => {
-      if (label === null) return t('meeting.unknownSpeaker');
-      const i = speakerIndex.get(label);
-      const custom = i === undefined ? null : speakers[i]?.displayName;
-      return custom || t('meeting.speaker', { n: (i ?? speakerIndex.size) + 1 });
-    },
-    [speakerIndex, speakers],
-  );
-  const speakerColor = useCallback(
-    (label: string | null) => {
-      const i = label === null ? undefined : speakerIndex.get(label);
-      return i === undefined ? null : i % SPEAKER_COLORS;
-    },
-    [speakerIndex],
-  );
+  const { speakers, setSpeakers, speakerName, speakerColor } = useSpeakers(id, segments);
 
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = segments.map((seg) => ({
@@ -434,164 +406,5 @@ function MeetingClockView({ clock: c }: { clock: { elapsedMs: number; running: b
     <span className="meeting-clock" aria-label={t('meeting.clock', { time: text })} data-testid="meeting-clock">
       {text}
     </span>
-  );
-}
-
-/** FR-DSP-013: ghi chú tay, lưu kèm mốc thời gian họp. */
-function NoteBar({
-  meetingId,
-  notes,
-  onAdded,
-}: {
-  meetingId: string;
-  notes: LiveNote[];
-  onAdded: (n: LiveNote) => void;
-}) {
-  const [text, setText] = useState('');
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!text.trim()) return;
-    const note = await window.api.invoke('note:add', meetingId, text);
-    if (note) {
-      onAdded(note);
-      setText('');
-    }
-  };
-  return (
-    <form className="note-bar" onSubmit={(e) => void submit(e)}>
-      <NotebookPen size={16} aria-hidden="true" className="note-icon" />
-      <label className="sr-only" htmlFor="note-input">
-        {t('meeting.notes.label')}
-      </label>
-      <input
-        id="note-input"
-        className="input"
-        value={text}
-        maxLength={2000}
-        placeholder={t('meeting.notes.placeholder')}
-        onChange={(e) => setText(e.target.value)}
-      />
-      <button type="submit" className="btn" disabled={!text.trim()}>
-        {t('meeting.notes.add')}
-      </button>
-      {notes.length > 0 && (
-        <details className="note-list">
-          <summary data-testid="note-count">{t('meeting.notes.count', { n: notes.length })}</summary>
-          <ol>
-            {notes.map((n) => (
-              <li key={n.id}>
-                <span className="cell-time">{clock(n.tMs)}</span> {n.text}
-              </li>
-            ))}
-          </ol>
-        </details>
-      )}
-    </form>
-  );
-}
-
-/** FR-SPK-002 (đổi tên cho cả cuộc họp) và FR-SPK-003 (đổi người nói của riêng câu này). */
-function SpeakerDialog(props: {
-  meetingId: string;
-  seg: LiveSegment;
-  speakers: SpeakerName[];
-  speakerName: (label: string | null) => string;
-  onClose: () => void;
-  onRenamed: (list: SpeakerName[]) => void;
-  onReassigned: (s: LiveSegment) => void;
-}) {
-  const { seg, speakers, speakerName, onClose } = props;
-  const ref = useRef<HTMLDialogElement>(null);
-  const current = speakers.find((s) => s.label === seg.speakerLabel);
-  const [name, setName] = useState(current?.displayName ?? '');
-  const [target, setTarget] = useState<string>(seg.speakerLabel ?? '');
-
-  useEffect(() => {
-    const d = ref.current;
-    d?.showModal();
-    return () => d?.close();
-  }, []);
-
-  const rename = async (e: FormEvent) => {
-    e.preventDefault();
-    if (seg.speakerLabel === null) return;
-    props.onRenamed(await window.api.invoke('speaker:rename', props.meetingId, seg.speakerLabel, name));
-    onClose();
-  };
-  const reassign = async () => {
-    const updated = await window.api.invoke('segment:set-speaker', seg.id, target === '' ? null : target);
-    if (updated) props.onReassigned(updated);
-    onClose();
-  };
-
-  return (
-    <dialog
-      ref={ref}
-      className="confirm-dialog speaker-dialog"
-      aria-labelledby="speaker-dialog-title"
-      onClose={onClose}
-    >
-      <div className="panel">
-        <div className="panel-head">
-          <h2 id="speaker-dialog-title">{t('meeting.speakerEdit.title', { time: clock(seg.tStartMs) })}</h2>
-        </div>
-        <div className="panel-body">
-          {seg.speakerLabel !== null && (
-            <form className="field" onSubmit={(e) => void rename(e)}>
-              <label className="label" htmlFor="speaker-name">
-                {t('meeting.speakerEdit.renameLabel', { speaker: speakerName(seg.speakerLabel) })}
-              </label>
-              <div className="key-row">
-                <input
-                  id="speaker-name"
-                  className="input"
-                  value={name}
-                  maxLength={60}
-                  autoFocus
-                  placeholder={speakerName(seg.speakerLabel)}
-                  onChange={(e) => setName(e.target.value)}
-                />
-                <button type="submit" className="btn primary">
-                  {t('meeting.speakerEdit.rename')}
-                </button>
-              </div>
-            </form>
-          )}
-          <div className="field">
-            <label className="label" htmlFor="speaker-reassign">
-              {t('meeting.speakerEdit.reassignLabel')}
-            </label>
-            <div className="key-row">
-              <select
-                id="speaker-reassign"
-                className="input"
-                value={target}
-                onChange={(e) => setTarget(e.target.value)}
-              >
-                {speakers.map((s) => (
-                  <option key={s.label} value={s.label}>
-                    {speakerName(s.label)}
-                  </option>
-                ))}
-                <option value="">{t('meeting.speakerEdit.unknown')}</option>
-              </select>
-              <button
-                type="button"
-                className="btn"
-                disabled={target === (seg.speakerLabel ?? '')}
-                onClick={() => void reassign()}
-              >
-                {t('meeting.speakerEdit.reassign')}
-              </button>
-            </div>
-          </div>
-        </div>
-        <div className="dialog-actions">
-          <button type="button" className="btn" onClick={onClose}>
-            {t('meeting.speakerEdit.close')}
-          </button>
-        </div>
-      </div>
-    </dialog>
   );
 }

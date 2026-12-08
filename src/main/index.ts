@@ -32,6 +32,7 @@ import { SetupService } from './setup/setup-service';
 import { MeetingSetupService } from './meeting/meeting-setup';
 import { MeetingSessionManager } from './meeting/meeting-session';
 import { MeetingContentService } from './meeting/meeting-content';
+import { HistoryService } from './meeting/history';
 import { MemoService } from './meeting/memo-service';
 import { memoContentSchema } from './meeting/memo-format';
 import { VerifyQueue, verifyResultSchema } from './meeting/verify-queue';
@@ -49,6 +50,9 @@ let storage: AppStorage | null = null;
  * Chỉ dùng cho E2E (bản chưa đóng gói): thư mục dữ liệu tạm và bỏ qua hộp thoại quyền của hệ điều hành,
  * vì E2E dùng micro giả của Chromium (--use-fake-device-for-media-stream).
  */
+// Giao diện tiếng Việt: ô chọn ngày, định dạng số của Chromium theo vi (dd/mm/yyyy).
+app.commandLine.appendSwitch('lang', 'vi');
+
 const e2e = !app.isPackaged && process.env['TRANSLATE_APP_E2E'] === '1';
 const e2eUserData = process.env['TRANSLATE_APP_USER_DATA'];
 if (e2e && e2eUserData) app.setPath('userData', e2eUserData);
@@ -228,12 +232,14 @@ function createClaudeRunner(): ClaudeCodeRunner {
     if (mode === 'logged-out') return 'not-logged-in';
     if (!prompt.startsWith('{')) return fakeMemo(prompt); // C12: memo nhận bản ghi dạng văn bản
     if (verifyMode === 'quota') return 'quota';
-    const items = (JSON.parse(prompt) as { items: { id: number; translation: string }[] }).items;
+    const items = (JSON.parse(prompt) as { items: { id: number; src: string; translation: string }[] }).items;
     return verifyResultSchema.parse({
       results: items.map((i) =>
-        i.id % 4 === 0
-          ? { id: i.id, status: 'fixed', translation: `${i.translation} (đã sửa)` }
-          : { id: i.id, status: 'ok', translation: i.translation },
+        i.translation === '' // câu chưa dịch / dịch lại (C09, C13)
+          ? { id: i.id, status: 'fixed', translation: `Bản dịch lại: ${i.src}` }
+          : i.id % 4 === 0
+            ? { id: i.id, status: 'fixed', translation: `${i.translation} (đã sửa)` }
+            : { id: i.id, status: 'ok', translation: i.translation },
       ),
     });
   }, 50);
@@ -242,10 +248,12 @@ function createClaudeRunner(): ClaudeCodeRunner {
 /** C12: memo giả lấy mốc của câu đầu và câu quan trọng đầu tiên trong bản ghi để E2E bấm thử. */
 function fakeMemo(transcript: string): unknown {
   const times = [...transcript.matchAll(/^\[([\d:]+)\]/gm)].map((m) => m[1] ?? '');
-  const important = /^\[([\d:]+)\] \[QUAN TRỌNG\]/m.exec(transcript)?.[1];
+  // Câu quan trọng đầu tiên: lấy mốc và bản dịch (để E2E kiểm tra memo dùng nội dung đã sửa tay).
+  const imp = /^\[([\d:]+)\] \[QUAN TRỌNG\] [^\n]*?(?: => ([^\n]*))?$/m.exec(transcript);
+  const important = imp?.[1];
   return memoContentSchema.parse({
     summary: [{ text: `Cuộc họp có ${times.length} câu.`, source_times: times.slice(0, 1) }],
-    decisions: important ? [{ text: 'Chốt nội dung câu quan trọng.', source_times: [important] }] : [],
+    decisions: important ? [{ text: `Chốt: ${imp?.[2] ?? 'câu quan trọng'}`, source_times: [important] }] : [],
     action_items: [{ owner: '', task: 'Gửi báo giá.', due: '', source_times: times.slice(1, 2) }],
     open_issues: [],
   });
@@ -327,6 +335,11 @@ void app.whenReady().then(async () => {
     repos: storage?.repos ?? null,
     elapsedMs: (id) => sessions.elapsedMs(id),
   });
+  const history = new HistoryService({
+    repos: storage?.repos ?? null,
+    durationMs: (id) => sessions.elapsedMs(id),
+    forget: (id) => sessions.forget(id),
+  });
   const recordingsDir = join(app.getPath('userData'), 'debug-recordings');
 
   registerIpcHandlers(
@@ -382,6 +395,14 @@ void app.whenReady().then(async () => {
       'memo:save': (id, markdown) => memo?.save(id, markdown) ?? null,
       'memo:paste': (id, text) => memo?.paste(id, text) ?? null,
       'memo:copy-prompt': (id) => memo?.copyPrompt(id) ?? false,
+      'history:list': (filter) => history.list(filter),
+      'history:get': (id) => history.get(id),
+      'history:update-info': (id, info) => history.updateInfo(id, info),
+      'history:delete': (ids) => history.delete(ids),
+      'segment:edit-text': (id, text) => history.editText(id, text),
+      'segment:edit-translation': (id, text) => history.editTranslation(id, text),
+      'segment:retranslate': async (id) =>
+        verify && typeof id === 'number' ? verify.retranslate(id) : { ok: false, code: 'not-found' as const },
     },
     {
       'audio:frame': (kind, pcm) => {

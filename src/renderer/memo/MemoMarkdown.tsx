@@ -34,13 +34,15 @@ export function MemoMarkdown({ text, onJump }: { text: string; onJump: (ms: numb
 }
 
 function inline(text: string, onJump: (ms: number) => void): ReactNode[] {
-  return text.split(/(\*\*[^*]+\*\*)/g).map((part, i) =>
-    part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
-      <strong key={i}>{times(part.slice(2, -2), onJump)}</strong>
-    ) : (
-      <Fragment key={i}>{times(part, onJump)}</Fragment>
-    ),
-  );
+  return text
+    .split(/(\*\*[^*]+\*\*)/g)
+    .map((part, i) =>
+      part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+        <strong key={i}>{times(part.slice(2, -2), onJump)}</strong>
+      ) : (
+        <Fragment key={i}>{times(part, onJump)}</Fragment>
+      ),
+    );
 }
 
 function times(text: string, onJump: (ms: number) => void): ReactNode[] {

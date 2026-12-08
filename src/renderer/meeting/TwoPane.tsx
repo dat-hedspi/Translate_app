@@ -38,6 +38,10 @@ export interface TwoPaneProps {
   speakerName: (label: string | null) => string;
   speakerColor: (label: string | null) => number | null;
   onToggleImportant: (seg: LiveSegment) => void;
+  /** C13 (xem lại sau họp): không tự cuộn xuống câu mới nhất, không tô câu cuối. */
+  review?: boolean;
+  /** FR-HIS-005, 006: mở hộp sửa câu. */
+  onEditSegment?: (seg: LiveSegment) => void;
   onEditSpeaker: (seg: LiveSegment) => void;
 }
 
@@ -65,7 +69,7 @@ function firstVisibleIndex(v: Virtualizer<HTMLDivElement, Element>): number | nu
 
 export function TwoPane(props: TwoPaneProps) {
   const { rows, layout } = props;
-  const [follow, setFollow] = useState(true);
+  const [follow, setFollow] = useState(!props.review);
   const userAt = useRef(0);
   const markUser = useCallback(() => {
     userAt.current = Date.now();
@@ -178,7 +182,9 @@ export function TwoPane(props: TwoPaneProps) {
                 <div className="cell">{listening}</div>
               </div>
             ) : (
-              <VirtualList v={vLr}>{(i) => <LrRow row={rows[i]} last={i === count - 1} {...props} />}</VirtualList>
+              <VirtualList v={vLr}>
+                {(i) => <LrRow row={rows[i]} last={!props.review && i === count - 1} {...props} />}
+              </VirtualList>
             )}
           </div>
         </>
@@ -198,7 +204,7 @@ export function TwoPane(props: TwoPaneProps) {
                 <div className="cell">{listening}</div>
               ) : (
                 <VirtualList v={vSrc}>
-                  {(i) => <SourceCell row={rows[i]} last={i === count - 1} {...props} />}
+                  {(i) => <SourceCell row={rows[i]} last={!props.review && i === count - 1} {...props} />}
                 </VirtualList>
               )}
             </div>
@@ -217,14 +223,14 @@ export function TwoPane(props: TwoPaneProps) {
                 <div className="cell">{listening}</div>
               ) : (
                 <VirtualList v={vTr}>
-                  {(i) => <TargetCell row={rows[i]} last={i === count - 1} {...props} />}
+                  {(i) => <TargetCell row={rows[i]} last={!props.review && i === count - 1} {...props} />}
                 </VirtualList>
               )}
             </div>
           </section>
         </>
       )}
-      {!follow && (
+      {!follow && !props.review && (
         <button type="button" className="btn primary to-latest" onClick={resume}>
           <ArrowDown size={15} aria-hidden="true" />
           {t('meeting.toLatest')}
@@ -340,7 +346,24 @@ function SourceBody(p: TwoPaneProps & { row: Row }) {
             {t('meeting.lowConfidence')}
           </span>
         )}
+        {s.textEdited && (
+          <span className="status info" data-testid="text-edited">
+            <PencilLine size={13} aria-hidden="true" />
+            {t('history.edited')}
+          </span>
+        )}
         <span className="sp" />
+        {p.onEditSegment && (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={t('history.editSegment', { time: clock(s.tStartMs) })}
+            title={t('history.editSegmentShort')}
+            onClick={() => p.onEditSegment?.(s)}
+          >
+            <PencilLine size={14} aria-hidden="true" />
+          </button>
+        )}
         <button
           type="button"
           className={`icon-btn mark${s.important ? ' on' : ''}`}
@@ -387,6 +410,18 @@ const VERIFY_LABEL = {
 /** FR-TRN-018, 020: bản dịch hiện tại + trạng thái kiểm tra; câu đã sửa xem được bản máy ban đầu. */
 function TranslationBody({ s, draft }: { s: LiveSegment; draft: string | undefined }) {
   const [showMt, setShowMt] = useState(false);
+  if (s.translationEdited && s.translation) {
+    // FR-HIS-006, 007: bản dịch người dùng sửa tay.
+    return (
+      <>
+        <p className="cell-text">{s.translation}</p>
+        <p className="status info cell-note" data-testid="verify-status">
+          <PencilLine size={13} aria-hidden="true" />
+          {t('history.editedByUser')}
+        </p>
+      </>
+    );
+  }
   if (s.translationState === 'done' && s.translation) {
     const v = VERIFY_LABEL[s.verifyStatus];
     return (

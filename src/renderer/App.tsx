@@ -6,16 +6,19 @@ import { t } from './i18n';
 import { AudioDebugPage } from './pages/AudioDebugPage';
 import { HomePage } from './pages/HomePage';
 import { MeetingPage } from './pages/MeetingPage';
+import { HistoryPage } from './pages/HistoryPage';
+import { MeetingDetailPage, type DetailTab } from './pages/MeetingDetailPage';
 import { MemoPage } from './pages/MemoPage';
 import { NewMeetingPage } from './pages/NewMeetingPage';
 import { SettingsPage } from './pages/SettingsPage';
 import { ReadinessPlate } from './setup/status-view';
 
-type Page = 'home' | 'settings' | 'audio-debug' | 'new-meeting' | 'meeting' | 'memo';
-type TabPage = 'home' | 'settings' | 'audio-debug';
+type Page = 'home' | 'history' | 'settings' | 'audio-debug' | 'new-meeting' | 'meeting' | 'memo' | 'detail';
+type TabPage = 'home' | 'history' | 'settings' | 'audio-debug';
 
 const TABS: { id: TabPage; label: () => string }[] = [
   { id: 'home', label: () => t('nav.home') },
+  { id: 'history', label: () => t('nav.history') },
   { id: 'settings', label: () => t('nav.settings') },
   { id: 'audio-debug', label: () => t('nav.audioDebug') },
 ];
@@ -29,6 +32,7 @@ export function App() {
   const [claudeChecking, setClaudeChecking] = useState(false);
   const [unfinished, setUnfinished] = useState<MeetingSummary | null>(null);
   const [memoMeetingId, setMemoMeetingId] = useState<string | null>(null);
+  const [detail, setDetail] = useState<{ id: string; tab: DetailTab } | null>(null);
 
   const loadStatus = useCallback(async (refreshClaudeCode: boolean) => {
     if (refreshClaudeCode) setClaudeChecking(true);
@@ -71,7 +75,7 @@ export function App() {
             <button
               key={tab.id}
               className="tab"
-              aria-current={page === tab.id ? 'page' : undefined}
+              aria-current={page === tab.id || (tab.id === 'history' && page === 'detail') ? 'page' : undefined}
               onClick={() => go(tab.id)}
             >
               {tab.label()}
@@ -114,6 +118,35 @@ export function App() {
         />
       )}
       {page === 'memo' && memoMeetingId && <MemoPage meetingId={memoMeetingId} onBack={() => go('home')} />}
+      {page === 'history' && (
+        <HistoryPage
+          onOpen={(mid) => {
+            setDetail({ id: mid, tab: 'transcript' });
+            go('detail');
+          }}
+          onResume={(m) => {
+            setUnfinished(m);
+            go('meeting');
+          }}
+          onEnded={(mid) => {
+            setMemoMeetingId(mid);
+            setUnfinished(null);
+            go('memo');
+          }}
+        />
+      )}
+      {page === 'detail' && detail && (
+        <MeetingDetailPage
+          key={detail.id}
+          meetingId={detail.id}
+          initialTab={detail.tab}
+          onBack={() => go('history')}
+          onResume={(m) => {
+            setUnfinished(m);
+            go('meeting');
+          }}
+        />
+      )}
       {page === 'settings' && (
         <SettingsPage
           status={status}

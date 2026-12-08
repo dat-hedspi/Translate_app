@@ -50,6 +50,13 @@ const handlers: IpcHandlers = {
   'memo:save': notUsed,
   'memo:paste': notUsed,
   'memo:copy-prompt': notUsed,
+  'history:list': notUsed,
+  'history:get': notUsed,
+  'history:update-info': notUsed,
+  'history:delete': notUsed,
+  'segment:edit-text': notUsed,
+  'segment:edit-translation': notUsed,
+  'segment:retranslate': notUsed,
 };
 
 function fakeIpc() {

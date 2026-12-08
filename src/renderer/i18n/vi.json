@@ -7,7 +7,8 @@
     "home": "Trước khi họp",
     "settings": "Cài đặt",
     "audioDebug": "Kiểm tra âm thanh (tạm)",
-    "label": "Điều hướng chính"
+    "label": "Điều hướng chính",
+    "history": "Lịch sử"
   },
   "home": {
     "heading": "Trước khi họp",
@@ -440,5 +441,86 @@
       "notEnded": "Cuộc họp chưa kết thúc nên chưa tạo memo.",
       "code": "MEMO"
     }
+  },
+  "history": {
+    "heading": "Lịch sử cuộc họp",
+    "lead": "Mọi cuộc họp lưu trên máy này. Tìm theo tên, khách hàng, khoảng ngày hoặc từ khóa trong nội dung.",
+    "filter": {
+      "label": "Tìm cuộc họp",
+      "name": "Tên cuộc họp",
+      "customer": "Khách hàng",
+      "from": "Từ ngày",
+      "to": "Đến ngày",
+      "keyword": "Từ khóa trong nội dung",
+      "keywordHint": "Tìm trong lời gốc, bản dịch, ghi chú và memo; không phân biệt dấu.",
+      "search": "Tìm",
+      "clear": "Xóa bộ lọc"
+    },
+    "cols": {
+      "name": "Cuộc họp",
+      "started": "Bắt đầu",
+      "duration": "Thời lượng",
+      "langs": "Ngôn ngữ",
+      "status": "Trạng thái",
+      "memo": "Memo"
+    },
+    "memoYes": "Có memo",
+    "memoNo": "Chưa có",
+    "empty": "Chưa có cuộc họp nào được lưu.",
+    "notFound": "Không tìm thấy cuộc họp phù hợp.",
+    "count": "{n} cuộc họp",
+    "select": "Chọn {name}",
+    "selectAll": "Chọn tất cả",
+    "delete": "Xóa ({n})",
+    "deleteConfirm": "Xóa vĩnh viễn {n} cuộc họp đã chọn, gồm bản ghi, ghi chú và memo? Không khôi phục được.",
+    "deleteYes": "Xóa vĩnh viễn",
+    "cancel": "Hủy",
+    "deleted": "Đã xóa {n} cuộc họp.",
+    "deleteInProgress": "Không xóa được cuộc họp đang họp hoặc đang tạm dừng. Kết thúc cuộc họp đó trước.",
+    "deleteFailed": "Không xóa được. Thử lại.",
+    "open": "Mở cuộc họp {name}",
+    "resume": "Tiếp tục họp",
+    "endMeeting": "Kết thúc",
+    "endConfirm": "Kết thúc cuộc họp {name}? App sẽ tạo memo cho cuộc họp này.",
+    "endYes": "Kết thúc cuộc họp",
+    "noCustomer": "Chưa nhập khách hàng",
+    "back": "Về danh sách",
+    "tabs": {
+      "label": "Nội dung cuộc họp",
+      "transcript": "Bản ghi",
+      "memo": "Memo"
+    },
+    "info": {
+      "edit": "Sửa thông tin",
+      "save": "Lưu thông tin",
+      "cancel": "Hủy",
+      "saved": "Đã lưu thông tin cuộc họp.",
+      "emptyName": "Tên cuộc họp không được để trống.",
+      "started": "Bắt đầu",
+      "duration": "Thời lượng",
+      "customer": "Khách hàng",
+      "participants": "Người tham gia",
+      "topic": "Chủ đề",
+      "name": "Tên cuộc họp",
+      "none": "Chưa nhập"
+    },
+    "edited": "Đã sửa",
+    "editedByUser": "Đã sửa tay",
+    "editSegment": "Sửa câu lúc {time}",
+    "editSegmentShort": "Sửa câu",
+    "editDialog": {
+      "title": "Sửa câu lúc {time}",
+      "source": "Lời gốc",
+      "translation": "Bản dịch",
+      "hint": "Để trống để quay về nội dung máy tạo.",
+      "save": "Lưu",
+      "saveRetranslate": "Lưu và dịch lại",
+      "retranslateHint": "Đã sửa lời gốc: chọn \"Lưu và dịch lại\" để Claude Code dịch lại câu này (thay cả bản dịch đang có).",
+      "retranslating": "Đang dịch lại…",
+      "retranslateFailed": "Không dịch lại được: {reason} Phần đã sửa vẫn được lưu.",
+      "cancel": "Hủy"
+    },
+    "notFoundMeeting": "Không tìm thấy cuộc họp này. Có thể nó đã bị xóa.",
+    "noSegments": "Cuộc họp này chưa có câu nào."
   }
 }

@@ -30,6 +30,9 @@ export interface LiveSegment {
   verifyStatus: 'unchecked' | 'checked' | 'fixed';
   /** FR-TRN-020: bản dịch máy ban đầu, để xem lại khi Claude đã sửa. */
   translationMt: string | null;
+  /** FR-HIS-007: người dùng đã sửa tay lời gốc / bản dịch. */
+  textEdited: boolean;
+  translationEdited: boolean;
 }
 
 /** Lý do không kiểm tra được bằng Claude Code (FR-TRN-021). */

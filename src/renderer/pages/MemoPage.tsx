@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   CircleAlert,
   ClipboardCopy,
@@ -19,7 +19,14 @@ import { MemoMarkdown } from '../memo/MemoMarkdown';
  * C12: memo cuộc họp (FR-MEMO-001..013). Trái: memo (xem / sửa); phải: bản ghi, bấm mốc trong memo thì
  * cuộn tới câu tương ứng (FR-MEMO-007). Tạo memo chạy ở main, trạng thái về qua `memo:update`.
  */
-export function MemoPage({ meetingId, onBack }: { meetingId: string; onBack: () => void }) {
+export function MemoPanel({
+  meetingId,
+  head,
+}: {
+  meetingId: string;
+  /** Đầu bảng (màn Memo riêng); màn Chi tiết dùng đầu bảng của nó. */
+  head?: (memo: MemoView | null) => ReactNode;
+}) {
   const [memo, setMemo] = useState<MemoView | null>(null);
   const [segments, setSegments] = useState<LiveSegment[]>([]);
   const [speakers, setSpeakers] = useState<SpeakerName[]>([]);
@@ -115,192 +122,208 @@ export function MemoPage({ meetingId, onBack }: { meetingId: string; onBack: () 
     if (await window.api.invoke('memo:copy-prompt', meetingId)) show('copied');
   };
 
-  const name = memo?.meeting.name ?? '';
   const generating = memo?.status === 'generating';
   const hasMemo = memo?.markdown != null;
   const reason = memo?.error ? t(`meeting.verifyReasons.${memo.error}`) : '';
 
   return (
-    <main className="page memo-page">
-      <section className="panel memo-board" aria-labelledby="memo-title">
-        <div className="panel-head board-head">
-          <span className="code">{t('memo.page.code')}</span>
-          <h1 id="memo-title" className="board-title">
-            {t('memo.page.heading')}
-            <span className="memo-name">{name}</span>
-          </h1>
-          {memo?.edited && <span className="status">{t('memo.page.editedBadge')}</span>}
+    <>
+      {head?.(memo)}
+      <div className="memo-cols">
+        <div className="memo-main" data-testid="memo-main">
+          {generating && (
+            <div className="notice info" role="status" data-testid="memo-generating">
+              <LoaderCircle size={16} className="spin" aria-hidden="true" />
+              <p>{t('memo.page.generating')}</p>
+            </div>
+          )}
+          {memo?.status === 'failed' && (
+            <div className="notice bad" role="alert" data-testid="memo-error">
+              <CircleAlert size={16} aria-hidden="true" />
+              <p>
+                {t('memo.page.failed', { reason })} {hasMemo && t('memo.page.failedKeep')}
+              </p>
+            </div>
+          )}
+          {memo?.status === 'none' && (
+            <div className="notice info" role="status">
+              <FileText size={16} aria-hidden="true" />
+              <p>{memo.meeting.status === 'ended' ? t('memo.page.none') : t('memo.page.notEnded')}</p>
+            </div>
+          )}
+          {flash === 'saved' && (
+            <div className="notice ok" role="status">
+              <Save size={16} aria-hidden="true" />
+              <p>{t('memo.page.saved')}</p>
+            </div>
+          )}
+
+          {editing !== null ? (
+            <div className="memo-editor">
+              <label className="label" htmlFor="memo-edit">
+                {t('memo.page.editorLabel')}
+              </label>
+              <textarea
+                id="memo-edit"
+                className="input"
+                value={editing}
+                onChange={(e) => setEditing(e.target.value)}
+                spellCheck={false}
+              />
+            </div>
+          ) : (
+            hasMemo && <MemoMarkdown text={memo.markdown ?? ''} onJump={jump} />
+          )}
+
+          {memo?.status === 'failed' && (
+            <section className="memo-fallback" aria-labelledby="memo-fallback-title" data-testid="memo-fallback">
+              <h2 id="memo-fallback-title">{t('memo.page.fallbackTitle')}</h2>
+              <p className="hint">{t('memo.page.fallbackHelp')}</p>
+              <div className="row">
+                <button type="button" className="btn" onClick={() => void copyPrompt()}>
+                  <ClipboardCopy size={15} aria-hidden="true" />
+                  {t('memo.page.copyPrompt')}
+                </button>
+                {flash === 'copied' && (
+                  <span className="status ok" role="status">
+                    {t('memo.page.copied')}
+                  </span>
+                )}
+              </div>
+              <label className="label" htmlFor="memo-paste">
+                {t('memo.page.pasteLabel')}
+              </label>
+              <textarea
+                id="memo-paste"
+                className="input"
+                rows={6}
+                value={pasteText}
+                onChange={(e) => setPasteText(e.target.value)}
+              />
+              <div className="row">
+                <button type="button" className="btn" onClick={() => void paste()}>
+                  <ClipboardPaste size={15} aria-hidden="true" />
+                  {t('memo.page.pasteSubmit')}
+                </button>
+                {flash === 'pasteEmpty' && (
+                  <span className="status warn" role="status">
+                    {t('memo.page.pasteEmpty')}
+                  </span>
+                )}
+              </div>
+            </section>
+          )}
+        </div>
+
+        <section className="memo-transcript" aria-labelledby="memo-transcript-title">
+          <h2 id="memo-transcript-title" className="memo-side-title">
+            {t('memo.page.transcript')}
+          </h2>
+          <ol ref={listRef} data-testid="memo-transcript">
+            {segments.map((s) => (
+              <li
+                key={s.id}
+                data-seg={s.id}
+                tabIndex={-1}
+                className={`${s.important ? 'important ' : ''}${target === s.id ? 'is-target' : ''}`}
+              >
+                <div className="cell-meta">
+                  <span className="cell-time">{formatClock(s.tStartMs)}</span>
+                  <span>{speakerName(s.speakerLabel)}</span>
+                </div>
+                <p lang={s.lang?.split('-')[0]}>{s.text}</p>
+                {s.translation && <p className="tr">{s.translation}</p>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+
+      {confirmRegen ? (
+        <div className="board-foot">
+          <div className="notice warn" role="alertdialog" aria-labelledby="regen-text">
+            <TriangleAlert size={16} aria-hidden="true" />
+            <p id="regen-text">{t('memo.page.regenerateConfirm')}</p>
+          </div>
           <span className="sp" />
-          <button type="button" className="btn" onClick={onBack}>
-            {t('memo.page.back')}
+          <button type="button" className="btn" autoFocus onClick={() => setConfirmRegen(false)}>
+            {t('memo.page.cancel')}
+          </button>
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => {
+              setConfirmRegen(false);
+              setEditing(null);
+              void generate(true);
+            }}
+          >
+            <RefreshCw size={15} aria-hidden="true" />
+            {t('memo.page.regenerateYes')}
           </button>
         </div>
-
-        <div className="memo-cols">
-          <div className="memo-main" data-testid="memo-main">
-            {generating && (
-              <div className="notice info" role="status" data-testid="memo-generating">
-                <LoaderCircle size={16} className="spin" aria-hidden="true" />
-                <p>{t('memo.page.generating')}</p>
-              </div>
-            )}
-            {memo?.status === 'failed' && (
-              <div className="notice bad" role="alert" data-testid="memo-error">
-                <CircleAlert size={16} aria-hidden="true" />
-                <p>
-                  {t('memo.page.failed', { reason })} {hasMemo && t('memo.page.failedKeep')}
-                </p>
-              </div>
-            )}
-            {memo?.status === 'none' && (
-              <div className="notice info" role="status">
-                <FileText size={16} aria-hidden="true" />
-                <p>{memo.meeting.status === 'ended' ? t('memo.page.none') : t('memo.page.notEnded')}</p>
-              </div>
-            )}
-            {flash === 'saved' && (
-              <div className="notice ok" role="status">
-                <Save size={16} aria-hidden="true" />
-                <p>{t('memo.page.saved')}</p>
-              </div>
-            )}
-
-            {editing !== null ? (
-              <div className="memo-editor">
-                <label className="label" htmlFor="memo-edit">{t('memo.page.editorLabel')}</label>
-                <textarea
-                  id="memo-edit"
-                  className="input"
-                  value={editing}
-                  onChange={(e) => setEditing(e.target.value)}
-                  spellCheck={false}
-                />
-              </div>
-            ) : (
-              hasMemo && <MemoMarkdown text={memo.markdown ?? ''} onJump={jump} />
-            )}
-
-            {memo?.status === 'failed' && (
-              <section className="memo-fallback" aria-labelledby="memo-fallback-title" data-testid="memo-fallback">
-                <h2 id="memo-fallback-title">{t('memo.page.fallbackTitle')}</h2>
-                <p className="hint">{t('memo.page.fallbackHelp')}</p>
-                <div className="row">
-                  <button type="button" className="btn" onClick={() => void copyPrompt()}>
-                    <ClipboardCopy size={15} aria-hidden="true" />
-                    {t('memo.page.copyPrompt')}
-                  </button>
-                  {flash === 'copied' && (
-                    <span className="status ok" role="status">
-                      {t('memo.page.copied')}
-                    </span>
-                  )}
-                </div>
-                <label className="label" htmlFor="memo-paste">{t('memo.page.pasteLabel')}</label>
-                <textarea
-                  id="memo-paste"
-                  className="input"
-                  rows={6}
-                  value={pasteText}
-                  onChange={(e) => setPasteText(e.target.value)}
-                />
-                <div className="row">
-                  <button type="button" className="btn" onClick={() => void paste()}>
-                    <ClipboardPaste size={15} aria-hidden="true" />
-                    {t('memo.page.pasteSubmit')}
-                  </button>
-                  {flash === 'pasteEmpty' && (
-                    <span className="status warn" role="status">
-                      {t('memo.page.pasteEmpty')}
-                    </span>
-                  )}
-                </div>
-              </section>
-            )}
-          </div>
-
-          <section className="memo-transcript" aria-labelledby="memo-transcript-title">
-            <h2 id="memo-transcript-title" className="memo-side-title">
-              {t('memo.page.transcript')}
-            </h2>
-            <ol ref={listRef} data-testid="memo-transcript">
-              {segments.map((s) => (
-                <li
-                  key={s.id}
-                  data-seg={s.id}
-                  tabIndex={-1}
-                  className={`${s.important ? 'important ' : ''}${target === s.id ? 'is-target' : ''}`}
-                >
-                  <div className="cell-meta">
-                    <span className="cell-time">{formatClock(s.tStartMs)}</span>
-                    <span>{speakerName(s.speakerLabel)}</span>
-                  </div>
-                  <p lang={s.lang?.split('-')[0]}>{s.text}</p>
-                  {s.translation && <p className="tr">{s.translation}</p>}
-                </li>
-              ))}
-            </ol>
-          </section>
+      ) : editing !== null ? (
+        <div className="board-foot">
+          <span className="sp" />
+          <button type="button" className="btn" onClick={() => setEditing(null)}>
+            {t('memo.page.cancel')}
+          </button>
+          <button type="button" className="btn primary" onClick={() => void save()}>
+            <Save size={15} aria-hidden="true" />
+            {t('memo.page.save')}
+          </button>
         </div>
-
-        {confirmRegen ? (
-          <div className="board-foot">
-            <div className="notice warn" role="alertdialog" aria-labelledby="regen-text">
-              <TriangleAlert size={16} aria-hidden="true" />
-              <p id="regen-text">{t('memo.page.regenerateConfirm')}</p>
-            </div>
-            <span className="sp" />
-            <button type="button" className="btn" autoFocus onClick={() => setConfirmRegen(false)}>
-              {t('memo.page.cancel')}
+      ) : (
+        <div className="board-foot">
+          {hasMemo && (
+            <button type="button" className="btn" disabled={generating} onClick={() => setEditing(memo.markdown)}>
+              <PencilLine size={15} aria-hidden="true" />
+              {t('memo.page.edit')}
             </button>
+          )}
+          <span className="sp" />
+          {memo?.meeting.status === 'ended' && !generating && (
             <button
               type="button"
-              className="btn primary"
-              onClick={() => {
-                setConfirmRegen(false);
-                setEditing(null);
-                void generate(true);
-              }}
+              className={hasMemo ? 'btn' : 'btn primary'}
+              onClick={() => (hasMemo ? setConfirmRegen(true) : void generate(false))}
             >
               <RefreshCw size={15} aria-hidden="true" />
-              {t('memo.page.regenerateYes')}
+              {hasMemo
+                ? t('memo.page.regenerate')
+                : memo.status === 'failed'
+                  ? t('memo.page.retry')
+                  : t('memo.page.create')}
             </button>
-          </div>
-        ) : editing !== null ? (
-          <div className="board-foot">
-            <span className="sp" />
-            <button type="button" className="btn" onClick={() => setEditing(null)}>
-              {t('memo.page.cancel')}
-            </button>
-            <button type="button" className="btn primary" onClick={() => void save()}>
-              <Save size={15} aria-hidden="true" />
-              {t('memo.page.save')}
-            </button>
-          </div>
-        ) : (
-          <div className="board-foot">
-            {hasMemo && (
-              <button type="button" className="btn" disabled={generating} onClick={() => setEditing(memo.markdown)}>
-                <PencilLine size={15} aria-hidden="true" />
-                {t('memo.page.edit')}
+          )}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** C12: màn memo sau khi kết thúc họp (FR-MEMO-001). */
+export function MemoPage({ meetingId, onBack }: { meetingId: string; onBack: () => void }) {
+  return (
+    <main className="page memo-page">
+      <section className="panel memo-board" aria-labelledby="memo-title">
+        <MemoPanel
+          meetingId={meetingId}
+          head={(memo) => (
+            <div className="panel-head board-head">
+              <span className="code">{t('memo.page.code')}</span>
+              <h1 id="memo-title" className="board-title">
+                {t('memo.page.heading')}
+                <span className="memo-name">{memo?.meeting.name ?? ''}</span>
+              </h1>
+              {memo?.edited && <span className="status">{t('memo.page.editedBadge')}</span>}
+              <span className="sp" />
+              <button type="button" className="btn" onClick={onBack}>
+                {t('memo.page.back')}
               </button>
-            )}
-            <span className="sp" />
-            {memo?.meeting.status === 'ended' && !generating && (
-              <button
-                type="button"
-                className={hasMemo ? 'btn' : 'btn primary'}
-                onClick={() => (hasMemo ? setConfirmRegen(true) : void generate(false))}
-              >
-                <RefreshCw size={15} aria-hidden="true" />
-                {hasMemo
-                  ? t('memo.page.regenerate')
-                  : memo.status === 'failed'
-                    ? t('memo.page.retry')
-                    : t('memo.page.create')}
-              </button>
-            )}
-          </div>
-        )}
+            </div>
+          )}
+        />
       </section>
     </main>
   );

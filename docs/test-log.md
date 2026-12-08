@@ -195,3 +195,19 @@ Cần Claude Code đã cài và đăng nhập. Mỗi lần tạo memo tính vào
 | 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, Fake) | R1–R8 (logic) | Đạt | Unit: mất 2 phút đủ câu đúng mốc; mất 12 phút có khoảng trống 605–725 giây; âm thanh tạm bị xóa |
 | | Windows / macOS / Linux thật | R1–R8 | Chưa test | |
 
+## C13: Lịch sử và sửa bản ghi
+
+| Mã | Ca test | Cách làm | Kết quả mong đợi |
+|---|---|---|---|
+| H1 | Danh sách (FR-HIS-001) | Sau vài cuộc họp thật, mở Lịch sử | Mới nhất trước; đủ tên, khách hàng, giờ bắt đầu, thời lượng, ngôn ngữ, trạng thái, có memo hay chưa |
+| H2 | Tìm kiếm (FR-HIS-002, 003) | Gõ từ khóa tiếng Việt không dấu, tiếng Nhật; lọc theo khách hàng, khoảng ngày | Ra đúng cuộc họp; không có thì "Không tìm thấy cuộc họp phù hợp." |
+| H3 | Sửa câu, dịch lại (FR-HIS-005..007) | Mở chi tiết, sửa lời gốc một câu, chọn "Lưu và dịch lại" | Câu có nhãn "Đã sửa", bản dịch mới từ Claude Code |
+| H4 | Memo dùng nội dung đã sửa (FR-MEMO-008) | Sửa bản dịch câu quan trọng, tab Memo → Tạo lại | Memo mới dùng nội dung đã sửa |
+| H5 | Xóa (FR-HIS-010, 012) | Chọn nhiều cuộc họp → Xóa; thử với cuộc họp đang họp | Xác nhận rồi xóa hẳn; cuộc họp đang họp không chọn được |
+| H6 | Cuộc họp Gián đoạn (FR-HIS-011) | Đóng app khi đang họp (bấm Hủy ở hộp hỏi không được, dùng kill), mở lại, vào Lịch sử | Dòng "Gián đoạn" có Tiếp tục họp / Kết thúc |
+
+| Ngày | OS / máy | Ca | Kết quả | Ghi chú |
+|---|---|---|---|---|
+| 2026-12-08 | Ubuntu, AI chạy tự động (unit + E2E, Fake) | H1–H5 | Đạt | |
+| | Windows / macOS / Linux thật | H1–H6 | Chưa test | |
+

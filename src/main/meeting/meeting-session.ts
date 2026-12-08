@@ -154,6 +154,8 @@ export function toLiveSegment(s: Segment): LiveSegment {
     important: s.important,
     verifyStatus: s.verifyStatus,
     translationMt: s.translationMt,
+    textEdited: s.textEdited !== null,
+    translationEdited: s.translationEdited !== null,
   };
 }
 
@@ -310,6 +312,24 @@ export class MeetingSessionManager {
   listSegments(id: unknown): LiveSegment[] {
     if (!this.deps.repos || typeof id !== 'string') return [];
     return this.deps.repos.segments.listByMeeting(id).map(toLiveSegment);
+  }
+
+  /** C13: cuộc họp sắp bị xóa: đóng phiên nếu đang mở, xóa âm thanh tạm (NFR-SEC-005). */
+  forget(meetingId: string): Promise<void> {
+    return this.serial(async () => {
+      if (this.live?.meeting.id === meetingId) {
+        if (this.live.hold) this.wipeHold(this.live.hold);
+        this.live.hold = null;
+        await this.stopPipeline();
+        this.live = null;
+      }
+      for (const h of this.pending.get(meetingId) ?? []) this.wipeHold(h);
+      this.pending.delete(meetingId);
+      const timer = this.retries.get(meetingId);
+      if (timer !== undefined) this.clearTimer(timer);
+      this.retries.delete(meetingId);
+      this.notifyIfIdle(meetingId);
+    });
   }
 
   /** Đóng app: dừng thu âm, chốt câu còn chờ; trạng thái giữ nguyên để mở lại được (FR-MEET-016). */

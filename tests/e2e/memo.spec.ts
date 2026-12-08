@@ -63,7 +63,7 @@ test('AT-C12, FR-MEMO-001..010: kết thúc họp → memo tự tạo; bấm m�
     await expect(memo).toContainText('Người phụ trách: chưa rõ; Việc: Gửi báo giá.; Hạn: chưa rõ');
 
     // FR-MEMO-006, 007: quyết định trỏ về câu đã đánh dấu; bấm mốc thì câu đó được chọn trong bản ghi.
-    const decision = memo.getByRole('listitem').filter({ hasText: 'Chốt nội dung câu quan trọng.' });
+    const decision = memo.getByRole('listitem').filter({ hasText: 'Chốt: Câu dịch 3.' });
     await decision.getByRole('button').click();
     await expect(page.locator(`[data-seg="${important}"]`)).toHaveClass(/is-target/);
     await expect(page.locator(`[data-seg="${important}"]`)).toBeFocused();
