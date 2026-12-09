@@ -65,7 +65,7 @@ graph LR
 - **Applies to:** all FRs; FR-SYS-001, FR-DSP-011.
 
 ### ADR-002: Audio capture
-- **Microphone:** `getUserMedia` + AudioWorklet in the renderer. `echoCancellation`, `noiseSuppression`, `autoGainControl` enabled. The worklet downmixes to mono; the renderer's main thread resamples to PCM 16 kHz mono Int16 (`StreamingResampler`, windowed-sinc, with anti-aliasing filter) and sends 100 ms frames to main via `ipcRenderer.send('audio:frame')`.
+- **Microphone:** `getUserMedia` + AudioWorklet in the renderer. `echoCancellation`, `noiseSuppression` enabled; `autoGainControl` **disabled** (C18: on Linux Chromium's AGC changes the OS source volume, it lowered the monitor source to 8%). Devices named "Monitor of …" are filtered out of the microphone list (`isMicInput`). The worklet downmixes to mono; the renderer's main thread resamples to PCM 16 kHz mono Int16 (`StreamingResampler`, windowed-sinc, with anti-aliasing filter) and sends 100 ms frames to main via `ipcRenderer.send('audio:frame')`.
   - *Change from v1.1:* MessagePort dropped. 10 frames / second / source, 3.2 KB per frame, so plain IPC is sufficient and simpler. Switch to MessagePort only if C17 measures latency problems.
 - **System audio (spike C01 results, Electron 45.6.1):**
 

@@ -14,12 +14,15 @@ export class CaptureError extends Error {
   }
 }
 
-/** Micro qua getUserMedia (ADR-002): bật khử vọng và lọc ồn. */
+/**
+ * Micro qua getUserMedia (ADR-002): bật khử vọng và lọc ồn.
+ * Tắt tự chỉnh âm lượng: trên Linux nó đổi âm lượng nguồn thu của hệ điều hành (đã gặp: hạ còn 8%).
+ */
 export async function openMicStream(deviceId: string | null): Promise<MediaStream> {
   const audio: MediaTrackConstraints = {
     echoCancellation: true,
     noiseSuppression: true,
-    autoGainControl: true,
+    autoGainControl: false,
     channelCount: 1,
   };
   if (deviceId) audio.deviceId = { exact: deviceId };

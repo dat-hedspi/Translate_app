@@ -30,7 +30,9 @@ test.afterAll(async () => {
 test('FR-SYS-008: cửa sổ chính có tiêu đề tiếng Việt và gọi được kênh IPC mẫu', async () => {
   await expect(page).toHaveTitle('Dịch họp');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Trước khi họp');
-  await expect(page.getByTestId('app-version-line')).toContainText('0.1.0');
+  await expect(page.getByTestId('app-version-line')).toContainText(
+    (JSON.parse(readFileSync(resolve('package.json'), 'utf8')) as { version: string }).version,
+  );
 });
 
 test('AT-C04 / NFR-SEC-001: khởi động tạo CSDL mã hóa và file khóa đã bọc', async () => {

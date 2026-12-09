@@ -1,6 +1,6 @@
 # Software Requirements Specification (SRS): Real-time Meeting Translation Application
 
-> Version: 1.3 · Status: Finalized (amended) · Updated: 2026-12-07
+> Version: 1.4 · Status: Finalized (amended) · Updated: 2026-12-09
 > Requirement syntax: EARS (English rendering of EARS-VI)
 
 ## Revision history
@@ -10,6 +10,7 @@
 | 1.1 | 2026-12-07 | BA (Claude) with the user | Context changed to a personal project, coded by AI (USER-P4-1..4). Amended FR-CFG-001, 005, 006 (the user's own API keys, 2 services); DEP-01. Filled in proposed values, applied provisionally, for NFR-ACC-003/004, NFR-PERF-001..004 and TBD-01..11; added TBD-12, TBD-13. No IDs deleted. |
 | 1.2 | 2026-12-07 | BA (Claude) with the user | Changed the translation and memo approach to reduce cost (USER-P4-5, USER-P4-6): real-time translation via Azure Translator; Claude Code running in the background (the user's Claude plan) performs the context check of translations and generates memos. Amended FR-TRN-007, FR-CFG-001, FR-CFG-005, NFR-ACC-001, NFR-SEC-004, DEP-01, USER-P4-4. Added FR-TRN-018..022, FR-MEMO-013, FR-CFG-007, NFR-PERF-005. |
 | 1.3 | 2026-12-07 | BA (Claude) with the user | Changed provider after the research in C02 (USER-P4-7): **Soniox** performs speech recognition and translation in a single stream, replacing Azure AI Speech + Azure AI Translator. Reason: the Azure Speech free F0 tier allows only 1 concurrent session (so the "Cả hai" (Both) mode cannot run) and has no real-time speaker diarization. Amended USER-P4-4, USER-P4-6, DEP-01, FR-CFG-001, FR-CFG-005, IF-SW-01, IF-SW-02, NFR-SEC-004, TBD-05. Added USER-P4-7. |
+| 1.4 | 2026-12-09 | BA (Claude) with the user | Acceptance testing (C18): amended FR-AUD-001 ("Monitor of …" loopback sources are not listed as microphones). |
 
 ## 1. Introduction
 ### 1.1 Purpose of this document
@@ -196,7 +197,7 @@ Meeting lifecycle: `Đang họp` (In progress) ⇄ `Tạm dừng` (Paused) → `
 
 | ID | Requirement | Priority | Status | Source | Notes / rules |
 |---|---|---|---|---|---|
-| FR-AUD-001 | When the user selects an audio source that includes the microphone, the system shall list the microphone devices connected to the computer for the user to select. | Must | Active | USER-P2-5 | |
+| FR-AUD-001 | When the user selects an audio source that includes the microphone, the system shall list the microphone devices connected to the computer for the user to select. | Must | Active | USER-P2-5 | Loopback sources named "Monitor of …" (Linux) are not microphones and are not listed (v1.4). |
 | FR-AUD-002 | Where the "âm thanh hệ thống" (System audio) audio source is selected, the system shall capture the audio being played on the computer, including the audio of online meeting applications. | Must | Active | USER-P1-2 | |
 | FR-AUD-003 | Where the "cả hai" (Both) audio source is selected, the system shall capture the microphone and system audio simultaneously in the same meeting. | Must | Active | USER-P2-5 | |
 | FR-AUD-004 | While the meeting is in the "Đang họp" (In progress) state, the system shall display the input volume level of each audio source being captured. | Should | Active | USER-P2-5 | |
